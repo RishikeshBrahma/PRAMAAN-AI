@@ -1,0 +1,80 @@
+import logging
+import secrets
+import time
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.api.v1.routes import router
+from app.core.config import Settings, get_settings
+from app.core.errors import AppError, ErrorResponse
+from app.core.logging import configure_logging
+from app.repositories.base import TaskRepository
+from app.repositories.mock import InMemoryTaskRepository
+from app.services.tasks import TaskService
+
+logger = logging.getLogger('pramaan.api')
+
+
+def create_app(settings: Settings | None = None, repository: TaskRepository | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+    repository = repository or InMemoryTaskRepository()
+    app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='Phase 2 mock-backed API foundation')
+    app.state.settings = settings
+    app.state.repository = repository
+    app.state.task_service = TaskService(repository)
+    app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)
+
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_allowed_origins,
+                       allow_credentials=False, allow_methods=['GET', 'POST', 'OPTIONS'],
+                       allow_headers=['Authorization', 'Content-Type', 'Idempotency-Key'],
+                       expose_headers=['X-Request-ID'])
+
+    @app.middleware('http')
+    async def request_context(request: Request, call_next):
+        request.state.request_id = str(uuid4())
+        started = time.monotonic()
+        response = await call_next(request)
+        response.headers['X-Request-ID'] = request.state.request_id
+        route = request.scope.get('route')
+        logger.info('request_id=%s method=%s route=%s status=%s duration_ms=%.1f',
+                    request.state.request_id, request.method, getattr(route, 'path', 'unmatched'),
+                    response.status_code, (time.monotonic() - started) * 1000)
+        return response
+
+    def error_response(request: Request, status: int, code: str, message: str, details=None) -> JSONResponse:
+        request_id = getattr(request.state, 'request_id', str(uuid4()))
+        body = ErrorResponse(code=code, message=message, request_id=request_id, details=details)
+        headers = {'X-Request-ID': request_id}
+        if status == 401:
+            headers['WWW-Authenticate'] = 'Bearer'
+        return JSONResponse(status_code=status, content=body.model_dump(exclude_none=True), headers=headers)
+
+    @app.exception_handler(AppError)
+    async def application_error(request: Request, exc: AppError):
+        return error_response(request, exc.status, exc.code, exc.message)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        errors = [{'location': list(e['loc']), 'type': e['type']} for e in exc.errors()]
+        return error_response(request, 422, 'validation_error', 'Request validation failed.', {'errors': errors})
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        return error_response(request, exc.status_code, 'http_error', 'The requested operation is unavailable.')
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception):
+        logger.error('request_id=%s unhandled_error_type=%s', getattr(request.state, 'request_id', 'unknown'), type(exc).__name__)
+        return error_response(request, 500, 'internal_error', 'An unexpected error occurred.')
+
+    app.include_router(router, prefix=settings.api_prefix)
+    return app
+
+
+app = create_app()

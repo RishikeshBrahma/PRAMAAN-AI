@@ -1,0 +1,74 @@
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+
+from app.repositories.mock import MOCK_TEMPLATE_ID, MOCK_USERS
+
+CONTRACT_PATH = Path(__file__).resolve().parents[3] / 'PRAMAAN_Codex_Implementation_Pack/contracts/openapi.yaml'
+CONTRACT = yaml.safe_load(CONTRACT_PATH.read_text(encoding='utf-8-sig'))
+IMPLEMENTED = {
+    '/health': ['get'], '/me': ['get'], '/templates': ['get'],
+    '/work-orders': ['get', 'post'], '/work-orders/my': ['get'],
+    '/work-orders/{order_id}/assign': ['post'], '/work-orders/{order_id}/start': ['post'],
+    '/sessions/{session_id}': ['get'],
+}
+
+
+def validate_payload(schema_name, payload):
+    schema = {'$ref': f'#/components/schemas/{schema_name}', 'components': CONTRACT['components']}
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(payload)
+
+
+def shape(schema):
+    """Compare the contract's value types while allowing optional fields to be omitted."""
+    if 'anyOf' in schema:
+        return sorted((shape(item) for item in schema['anyOf'] if item.get('type') != 'null'), key=str)
+    types = schema.get('type', [])
+    if isinstance(types, str):
+        types = [types]
+    types = sorted(t for t in types if t != 'null')
+    return (tuple(types), schema.get('format'), tuple(schema.get('enum', [])), schema.get('$ref'))
+
+
+def test_generated_openapi_matches_implemented_contract(client):
+    generated = client.get('/openapi.json').json()
+    for path, methods in IMPLEMENTED.items():
+        for method in methods:
+            expected = CONTRACT['paths'][path][method]
+            actual = generated['paths']['/api/v1' + path][method]
+            assert actual['operationId'] == expected['operationId']
+            assert set(expected['responses']) <= set(actual['responses'])
+            assert actual.get('security', []) == expected.get('security', CONTRACT.get('security', []))
+            expected_headers = {p['name'].lower() for p in expected.get('parameters', []) if p['in'] == 'header' and p['required']}
+            actual_headers = {p['name'].lower() for p in actual.get('parameters', []) if p['in'] == 'header' and p['required']}
+            assert actual_headers == expected_headers
+    for name in ['Health', 'Profile', 'Template', 'CreateOrder', 'Assign', 'Order', 'Session', 'Action']:
+        expected = CONTRACT['components']['schemas'][name]
+        actual = generated['components']['schemas'][name]
+        assert set(actual['properties']) == set(expected['properties'])
+        assert set(actual.get('required', [])) == set(expected.get('required', []))
+        for field in expected['properties']:
+            actual_shape = shape(actual['properties'][field])
+            expected_shape = shape(expected['properties'][field])
+            if isinstance(actual_shape, list):
+                actual_shape = actual_shape[0]
+            if isinstance(expected_shape, list):
+                expected_shape = expected_shape[0]
+            assert actual_shape == expected_shape, f'{name}.{field}'
+
+
+def test_mock_responses_validate_against_contract(client, headers):
+    validate_payload('Health', client.get('/api/v1/health').json())
+    validate_payload('Error', client.get('/api/v1/me').json())
+    validate_payload('Profile', client.get('/api/v1/me', headers=headers('worker')).json())
+    for template in client.get('/api/v1/templates', headers=headers('supervisor')).json():
+        validate_payload('Template', template)
+    order = client.post('/api/v1/work-orders', headers=headers('supervisor', 'create'),
+                        json={'template_id': str(MOCK_TEMPLATE_ID), 'site': 'Synthetic', 'priority': 'low'}).json()
+    validate_payload('Order', order)
+    assigned = client.post(f"/api/v1/work-orders/{order['id']}/assign", headers=headers('supervisor', 'assign'),
+                           json={'worker_id': str(MOCK_USERS['worker'])}).json()
+    validate_payload('Order', assigned)
+    session = client.post(f"/api/v1/work-orders/{order['id']}/start", headers=headers('worker', 'start')).json()
+    validate_payload('Session', session)
