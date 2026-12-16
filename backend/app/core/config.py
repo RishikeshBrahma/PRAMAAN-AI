@@ -9,10 +9,21 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore', enable_decoding=False)
+    model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore', enable_decoding=False, hide_input_in_errors=True)
 
     app_env: Literal['local', 'test', 'staging', 'production'] = 'local'
     ai_mode: Literal['mock'] = 'mock'
+    enable_paid_llm: bool = False
+    persistence_mode: Literal['memory', 'postgres'] = 'memory'
+    auth_mode: Literal['mock', 'supabase'] = 'mock'
+    database_url: SecretStr | None = None
+    supabase_url: str | None = None
+    supabase_publishable_key: SecretStr | None = None
+    supabase_service_role_key: SecretStr | None = None
+    supabase_jwt_issuer: str | None = None
+    supabase_jwt_audience: str = 'authenticated'
+    supabase_jwks_url: str | None = None
+    supabase_storage_bucket: str | None = None
     api_prefix: str = '/api/v1'
     cors_allowed_origins: list[str] = Field(default_factory=lambda: ['http://localhost:3000', 'http://localhost:8501'])
     mock_jwt_secret: SecretStr | None = None
@@ -37,8 +48,24 @@ class Settings(BaseSettings):
 
     @model_validator(mode='after')
     def validate_local_mode(self) -> 'Settings':
-        if self.app_env not in {'local', 'test'}:
-            raise ValueError('Phase 2 mock authentication is restricted to local and test environments')
+        if self.enable_paid_llm:
+            raise ValueError('Paid LLM calls are disabled in this phase')
+        if self.auth_mode == 'mock' and self.app_env not in {'local', 'test'}:
+            raise ValueError('Mock authentication is restricted to local and test environments')
+        if self.persistence_mode == 'postgres' and not self.database_url:
+            raise ValueError('PostgreSQL requires DATABASE_URL')
+        if self.persistence_mode == 'postgres' and self.auth_mode == 'mock':
+            raise ValueError('PostgreSQL requires Supabase authentication')
+        if self.auth_mode == 'supabase':
+            if self.persistence_mode != 'postgres':
+                raise ValueError('Supabase authentication requires PostgreSQL profiles')
+            if not (self.supabase_url and self.supabase_url.startswith('https://') and self.supabase_jwt_issuer
+                    and self.supabase_jwks_url and self.supabase_service_role_key and self.supabase_publishable_key
+                    and self.supabase_storage_bucket):
+                raise ValueError('Supabase configuration is incomplete')
+            base = self.supabase_url.rstrip('/')
+            if self.supabase_jwt_issuer.rstrip('/') != base + '/auth/v1' or self.supabase_jwks_url != base + '/auth/v1/.well-known/jwks.json':
+                raise ValueError('Supabase issuer and JWKS must match the configured project')
         if self.mock_jwt_secret and len(self.mock_jwt_secret.get_secret_value()) < 32:
             raise ValueError('MOCK_JWT_SECRET must contain at least 32 characters')
         if any('*' in origin for origin in self.cors_allowed_origins):

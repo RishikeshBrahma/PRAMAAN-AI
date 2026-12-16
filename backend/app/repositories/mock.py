@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.core.errors import AppError
-from app.repositories.base import OrderRecord
+from app.repositories.base import EvidenceRecord, OrderRecord
 from app.schemas.tasks import Profile, Session, Template
 
 T = TypeVar('T', bound=BaseModel)
@@ -40,10 +40,15 @@ class InMemoryTaskRepository:
         )]
         self._orders: dict[UUID, OrderRecord] = {}
         self._sessions: dict[UUID, Session] = {}
+        self._evidence: dict[UUID, EvidenceRecord] = {}
+        self.audit_events: list[tuple[UUID, str, dict]] = []
         self._requests: dict[tuple[str, str, str], tuple[str, BaseModel]] = {}
 
     def transaction(self) -> AbstractContextManager:
         return self._lock
+
+    def ready(self) -> bool:
+        return bool(self._templates)
 
     def profile(self, user_id: UUID) -> Profile | None:
         value = self._profiles.get(user_id)
@@ -58,7 +63,7 @@ class InMemoryTaskRepository:
     def order(self, order_id: UUID) -> OrderRecord | None:
         return self._orders.get(order_id)
 
-    def save_order(self, record: OrderRecord) -> None:
+    def save_order(self, record: OrderRecord, actor_id: UUID) -> None:
         self._orders[record.order.id] = record
 
     def session(self, session_id: UUID) -> Session | None:
@@ -70,6 +75,15 @@ class InMemoryTaskRepository:
 
     def save_session(self, session: Session) -> None:
         self._sessions[session.id] = session.model_copy(deep=True)
+
+    def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
+        return self._evidence.get(evidence_id)
+
+    def save_evidence(self, record: EvidenceRecord) -> None:
+        self._evidence[record.evidence.id] = record
+
+    def append_audit(self, actor_id: UUID, action: str, references: dict) -> None:
+        self.audit_events.append((actor_id, action, references))
 
     def once(self, scope: tuple[str, str, str], fingerprint: str, action: Callable[[], T]) -> T:
         with self._lock:

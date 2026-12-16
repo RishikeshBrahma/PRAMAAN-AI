@@ -1,11 +1,11 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, File, Form, Header, Request, UploadFile
 
 from app.core.errors import AppError, ErrorResponse
 from app.core.security import CurrentProfile
-from app.schemas.tasks import Assign, CreateOrder, Health, Order, Profile, Session, Template
+from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
 
 ERROR_RESPONSES = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -19,8 +19,10 @@ def health(request: Request) -> Health:
 
 @router.get('/ready', response_model=Health, operation_id='readiness', tags=['system'])
 def readiness(request: Request) -> Health:
-    if not request.app.state.mock_secret or not request.app.state.repository.templates():
-        raise AppError(503, 'not_ready', 'The local task repository is not ready.')
+    if not request.app.state.repository.ready() or not request.app.state.storage.ready():
+        raise AppError(503, 'not_ready', 'The task repository or private storage is not ready.')
+    if request.app.state.settings.auth_mode == 'supabase' and not request.app.state.verifier.ready():
+        raise AppError(503, 'not_ready', 'Authentication signing keys are unavailable.')
     return Health(status='ready', mode=request.app.state.settings.ai_mode)
 
 
@@ -62,3 +64,23 @@ def start_session(order_id: UUID, key: IdempotencyKey, request: Request, actor: 
 @router.get('/sessions/{session_id}', response_model=Session, response_model_exclude_none=True, operation_id='getSession', tags=['sessions'])
 def get_session(session_id: UUID, request: Request, actor: CurrentProfile) -> Session:
     return request.app.state.task_service.get_session(actor, session_id)
+
+
+@router.post('/sessions/{session_id}/evidence', response_model=Evidence, response_model_exclude_none=True,
+             status_code=202, operation_id='uploadEvidence', tags=['evidence'])
+def upload_evidence(session_id: UUID, request: Request, actor: CurrentProfile, key: IdempotencyKey,
+                    file: Annotated[UploadFile, File()], modality: Annotated[Literal['audio', 'image', 'document'], Form()]) -> Evidence:
+    data = file.file.read(request.app.state.settings.max_upload_bytes + 1)
+    return request.app.state.evidence_service.ingest(actor, session_id, key, modality, data)
+
+
+@router.post('/sessions/{session_id}/text', response_model=Evidence, response_model_exclude_none=True,
+             status_code=202, operation_id='textEvidence', tags=['evidence'])
+def text_evidence(session_id: UUID, body: TextEvidence, request: Request, actor: CurrentProfile, key: IdempotencyKey) -> Evidence:
+    return request.app.state.evidence_service.ingest(actor, session_id, key, 'text', body.text.encode('utf-8'), text=True)
+
+
+@router.get('/sessions/{session_id}/evidence/{evidence_id}', response_model=Evidence, response_model_exclude_none=True,
+            operation_id='getEvidence', tags=['evidence'])
+def get_evidence(session_id: UUID, evidence_id: UUID, request: Request, actor: CurrentProfile) -> Evidence:
+    return request.app.state.evidence_service.get(actor, session_id, evidence_id)

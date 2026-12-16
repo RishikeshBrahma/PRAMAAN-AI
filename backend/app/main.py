@@ -1,6 +1,7 @@
 import logging
 import secrets
 import time
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -13,22 +14,47 @@ from app.api.v1.routes import router
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.core.logging import configure_logging
+from app.core.security import SupabaseVerifier
+from app.database.engine import make_engine, make_session_factory
 from app.repositories.base import TaskRepository
 from app.repositories.mock import InMemoryTaskRepository
+from app.repositories.postgres import PostgresTaskRepository
+from app.services.evidence import EvidenceService
 from app.services.tasks import TaskService
+from app.storage.private import EvidenceStorage, MemoryEvidenceStorage, SupabasePrivateStorage
 
 logger = logging.getLogger('pramaan.api')
 
 
-def create_app(settings: Settings | None = None, repository: TaskRepository | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, repository: TaskRepository | None = None,
+               storage: EvidenceStorage | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
-    repository = repository or InMemoryTaskRepository()
-    app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='Phase 2 mock-backed API foundation')
+    engine = None
+    if repository is None:
+        if settings.persistence_mode == 'postgres':
+            engine = make_engine(settings)
+            repository = PostgresTaskRepository(make_session_factory(engine), allow_simulated=settings.app_env in {'local', 'test'})
+        else:
+            repository = InMemoryTaskRepository()
+    if storage is None:
+        storage = SupabasePrivateStorage(settings) if settings.auth_mode == 'supabase' else MemoryEvidenceStorage()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        if engine is not None:
+            engine.dispose()
+
+    app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='PRAMAAN backend API', lifespan=lifespan)
     app.state.settings = settings
     app.state.repository = repository
     app.state.task_service = TaskService(repository)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)
+    if settings.auth_mode == 'supabase':
+        app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
+    app.state.storage = storage
+    app.state.evidence_service = EvidenceService(repository, app.state.task_service, storage, settings.max_upload_bytes)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_allowed_origins,
                        allow_credentials=False, allow_methods=['GET', 'POST', 'OPTIONS'],
@@ -39,7 +65,15 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     async def request_context(request: Request, call_next):
         request.state.request_id = str(uuid4())
         started = time.monotonic()
-        response = await call_next(request)
+        try:
+            length = request.headers.get('content-length')
+            if length and length.isdigit() and int(length) > settings.max_upload_bytes + 1_048_576:
+                response = error_response(request, 413, 'invalid_size', 'Request exceeds the upload limit.')
+            else:
+                response = await call_next(request)
+        except Exception as exc:
+            logger.error('request_id=%s unhandled_error_type=%s', request.state.request_id, type(exc).__name__)
+            response = error_response(request, 500, 'internal_error', 'An unexpected error occurred.')
         response.headers['X-Request-ID'] = request.state.request_id
         route = request.scope.get('route')
         logger.info('request_id=%s method=%s route=%s status=%s duration_ms=%.1f',

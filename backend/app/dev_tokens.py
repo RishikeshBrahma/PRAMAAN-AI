@@ -24,6 +24,8 @@ def main() -> None:
         print('Created local .env with a generated mock signing secret.')
         return
     settings = Settings()
+    if settings.auth_mode != 'mock' or settings.persistence_mode != 'memory':
+        parser.error('Local tokens require AUTH_MODE=mock and PERSISTENCE_MODE=memory.')
     if not settings.mock_jwt_secret:
         parser.error('Initialize .env or configure MOCK_JWT_SECRET before issuing a token.')
     print(issue_mock_token(MOCK_USERS[args.identity], settings.mock_jwt_secret.get_secret_value(),

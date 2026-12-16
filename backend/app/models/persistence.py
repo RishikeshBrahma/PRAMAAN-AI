@@ -1,0 +1,112 @@
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+SCHEMA = 'pramaan'
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ProfileRow(Base):
+    __tablename__ = 'profiles'
+    __table_args__ = (CheckConstraint("role IN ('admin','supervisor','worker','expert')", name='ck_profile_role'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    role: Mapped[str] = mapped_column(String(20))
+    display_name: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TemplateRow(Base):
+    __tablename__ = 'task_templates'
+    __table_args__ = {'schema': SCHEMA}
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(200))
+    simulated: Mapped[bool] = mapped_column(Boolean)
+    approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    fields: Mapped[list] = mapped_column(JSONB)
+    rules: Mapped[list] = mapped_column(JSONB)
+    actions: Mapped[list] = mapped_column(JSONB)
+
+
+class OrderRow(Base):
+    __tablename__ = 'work_orders'
+    __table_args__ = (CheckConstraint("priority IN ('low','medium','high')", name='ck_order_priority'),
+                      CheckConstraint('revision > 0', name='ck_order_revision'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    template_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_templates.id'))
+    created_by: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    site: Mapped[str] = mapped_column(String(200))
+    priority: Mapped[str] = mapped_column(String(20))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(30))
+    revision: Mapped[int] = mapped_column(Integer)
+
+
+class AssignmentRow(Base):
+    __tablename__ = 'task_assignments'
+    __table_args__ = (Index('uq_active_assignment', 'order_id', unique=True, postgresql_where=text('active')),
+                      Index('ix_assignment_worker_active', 'worker_id', 'active'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    order_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.work_orders.id'))
+    worker_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    assigned_by: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    active: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SessionRow(Base):
+    __tablename__ = 'task_sessions'
+    __table_args__ = (UniqueConstraint('order_id'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    order_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.work_orders.id'))
+    worker_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    status: Mapped[str] = mapped_column(String(30))
+    revision: Mapped[int] = mapped_column(Integer)
+    completed: Mapped[int] = mapped_column(Integer)
+    required: Mapped[int] = mapped_column(Integer)
+    next_action: Mapped[dict | None] = mapped_column(JSONB)
+    issues: Mapped[list] = mapped_column(JSONB)
+
+
+class EvidenceRow(Base):
+    __tablename__ = 'evidence'
+    __table_args__ = (Index('ix_evidence_session_id', 'session_id'), UniqueConstraint('session_id', 'idempotency_key', name='uq_evidence_request'),
+                      CheckConstraint('size_bytes > 0', name='ck_evidence_size'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_sessions.id'))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    modality: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    object_key: Mapped[str] = mapped_column(Text, unique=True)
+    sha256: Mapped[str] = mapped_column(String(64))
+    mime: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    idempotency_key: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IdempotencyRow(Base):
+    __tablename__ = 'idempotency_keys'
+    __table_args__ = {'schema': SCHEMA}
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'), primary_key=True)
+    operation: Mapped[str] = mapped_column(String(80), primary_key=True)
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    response: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuditRow(Base):
+    __tablename__ = 'audit_events'
+    __table_args__ = (Index('ix_pramaan_audit_created_at', 'created_at'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    action: Mapped[str] = mapped_column(String(80))
+    references: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

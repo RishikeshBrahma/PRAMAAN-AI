@@ -1,0 +1,171 @@
+import hashlib
+from contextlib import contextmanager
+from contextvars import ContextVar
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.errors import AppError
+from app.models.persistence import (AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow,
+                                    ProfileRow, SessionRow, TemplateRow)
+from app.repositories.base import EvidenceRecord, OrderRecord
+from app.schemas.tasks import Evidence, Order, Profile, Session as TaskSession, Template
+
+
+class PostgresTaskRepository:
+    def __init__(self, factory: sessionmaker[Session], allow_simulated: bool = False):
+        self.factory = factory
+        self.allow_simulated = allow_simulated
+        self._current: ContextVar[Session | None] = ContextVar('pramaan_session', default=None)
+        self._writing: ContextVar[bool] = ContextVar('pramaan_writing', default=False)
+
+    def ready(self) -> bool:
+        try:
+            with self._db() as db:
+                db.execute(select(ProfileRow.id).limit(1))
+            return True
+        except SQLAlchemyError:
+            return False
+
+    @contextmanager
+    def transaction(self):
+        if self._current.get() is not None:
+            yield
+            return
+        with self.factory.begin() as db:
+            token = self._current.set(db)
+            try:
+                yield
+            finally:
+                self._current.reset(token)
+
+    @contextmanager
+    def _db(self):
+        current = self._current.get()
+        if current is not None:
+            yield current
+        else:
+            with self.factory() as db:
+                yield db
+
+    def profile(self, user_id: UUID) -> Profile | None:
+        with self._db() as db:
+            row = db.get(ProfileRow, user_id)
+            return Profile(id=row.id, role=row.role, display_name=row.display_name) if row else None
+
+    def templates(self) -> list[Template]:
+        with self._db() as db:
+            visible = or_(TemplateRow.approved.is_(True), TemplateRow.simulated.is_(True)) if self.allow_simulated else TemplateRow.approved.is_(True)
+            rows = db.scalars(select(TemplateRow).where(visible).order_by(TemplateRow.id)).all()
+            return [Template(id=r.id, version=r.version, name=r.name, simulated=r.simulated, fields=r.fields,
+                             rules=r.rules, actions=r.actions) for r in rows if self.allow_simulated or not r.simulated]
+
+    @staticmethod
+    def _active_assignment(db: Session, order_id: UUID) -> AssignmentRow | None:
+        return db.scalar(select(AssignmentRow).where(AssignmentRow.order_id == order_id, AssignmentRow.active.is_(True)))
+
+    def _record(self, db: Session, row: OrderRow) -> OrderRecord:
+        assignment = self._active_assignment(db, row.id)
+        order = Order(id=row.id, template_id=row.template_id, site=row.site, status=row.status,
+                      worker_id=assignment.worker_id if assignment else None, revision=row.revision)
+        return OrderRecord(order, row.created_by, row.priority, row.due_at)
+
+    def orders(self) -> list[OrderRecord]:
+        with self._db() as db:
+            return [self._record(db, row) for row in db.scalars(select(OrderRow).order_by(OrderRow.id))]
+
+    def order(self, order_id: UUID) -> OrderRecord | None:
+        with self._db() as db:
+            query = select(OrderRow).where(OrderRow.id == order_id)
+            if self._writing.get():
+                query = query.with_for_update()
+            row = db.scalar(query)
+            return self._record(db, row) if row else None
+
+    def save_order(self, record: OrderRecord, actor_id: UUID) -> None:
+        with self._db() as db:
+            order = record.order
+            row = db.get(OrderRow, order.id)
+            if row is None:
+                row = OrderRow(id=order.id, template_id=order.template_id, created_by=record.created_by,
+                               site=order.site, priority=record.priority, due_at=record.due_at,
+                               status=order.status, revision=order.revision)
+                db.add(row)
+                db.flush()
+            else:
+                row.status, row.revision = order.status, order.revision
+            assignment = self._active_assignment(db, order.id)
+            if order.worker_id and (assignment is None or assignment.worker_id != order.worker_id):
+                if assignment:
+                    assignment.active = False
+                    db.flush()
+                db.add(AssignmentRow(id=uuid4(), order_id=order.id, worker_id=order.worker_id,
+                                     assigned_by=actor_id, active=True))
+
+    @staticmethod
+    def _session(row: SessionRow | None) -> TaskSession | None:
+        if not row:
+            return None
+        return TaskSession(id=row.id, order_id=row.order_id, status=row.status, revision=row.revision,
+                           completed=row.completed, required=row.required, next_action=row.next_action, issues=row.issues)
+
+    def session(self, session_id: UUID) -> TaskSession | None:
+        with self._db() as db:
+            return self._session(db.get(SessionRow, session_id))
+
+    def session_for_order(self, order_id: UUID) -> TaskSession | None:
+        with self._db() as db:
+            return self._session(db.scalar(select(SessionRow).where(SessionRow.order_id == order_id)))
+
+    def save_session(self, session: TaskSession) -> None:
+        with self._db() as db:
+            assignment = self._active_assignment(db, session.order_id)
+            if not assignment:
+                raise AppError(409, 'invalid_state', 'An assigned worker is required.')
+            values = session.model_dump(mode='json')
+            values.update(id=session.id, order_id=session.order_id, worker_id=assignment.worker_id)
+            db.add(SessionRow(**values))
+
+    def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
+        with self._db() as db:
+            row = db.get(EvidenceRow, evidence_id)
+            if not row:
+                return None
+            evidence = Evidence(id=row.id, session_id=row.session_id, modality=row.modality, status=row.status)
+            return EvidenceRecord(evidence, row.object_key, row.sha256, row.mime, row.size_bytes, row.actor_id, row.idempotency_key)
+
+    def save_evidence(self, record: EvidenceRecord) -> None:
+        with self._db() as db:
+            db.add(EvidenceRow(id=record.evidence.id, session_id=record.evidence.session_id,
+                               actor_id=record.actor_id, modality=record.evidence.modality, status=record.evidence.status,
+                               object_key=record.object_key, sha256=record.sha256, mime=record.mime,
+                               size_bytes=record.size_bytes, idempotency_key=record.idempotency_key))
+
+    def append_audit(self, actor_id: UUID, action: str, references: dict) -> None:
+        with self._db() as db:
+            db.add(AuditRow(id=uuid4(), actor_id=actor_id, action=action, references=references))
+
+    def once(self, scope, fingerprint, action):
+        actor, operation, key = scope
+        lock = int.from_bytes(hashlib.sha256('\0'.join(scope).encode()).digest()[:8], 'big', signed=True)
+        with self.transaction(), self._db() as db:
+            db.execute(select(func.pg_advisory_xact_lock(lock)))
+            identity = (UUID(actor), operation, key)
+            previous = db.get(IdempotencyRow, identity)
+            if previous:
+                if previous.fingerprint != fingerprint:
+                    raise AppError(409, 'idempotency_conflict', 'Idempotency key was used with a different request.')
+                model = {'createOrder': Order, 'assignOrder': Order, 'startSession': TaskSession,
+                         'uploadEvidence': Evidence, 'textEvidence': Evidence}[operation]
+                return model.model_validate(previous.response)
+            token = self._writing.set(True)
+            try:
+                result = action()
+                db.add(IdempotencyRow(actor_id=UUID(actor), operation=operation, key=key,
+                                      fingerprint=fingerprint, response=result.model_dump(mode='json')))
+                db.flush()
+                return result
+            finally:
+                self._writing.reset(token)

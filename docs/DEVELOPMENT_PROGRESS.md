@@ -21,3 +21,11 @@ Verification on Python 3.11.15
 - Core dependencies were present. `jsonschema` and its dependencies were added for contract tests, and the core lock snapshot was refreshed.
 
 Phase 3 remains open. PostgreSQL persistence, migrations, Supabase JWT verification and private storage require a disposable environment and authorized configuration. The organizer task pack remains unavailable. The only template is explicitly synthetic. See [authentication design](AUTHENTICATION.md) for the proposed client flow.
+
+## Phase 3
+
+Implemented PostgreSQL repositories and SQLAlchemy models, the initial Alembic migration, Supabase JWT verification, private evidence storage, persistent idempotency and append only audit events. Evidence upload and text routes retain original bytes and record metadata with a SHA-256 hash. Processing remains pending.
+
+The additive migration was applied to the configured database. The private bucket was created and verified. The local configuration now selects PostgreSQL and Supabase authentication. The synthetic template remains marked as simulated and unapproved.
+
+The full suite passed 17 tests with PostgreSQL and Supabase Storage tests enabled. The migration matched the SQLAlchemy metadata, and the configured application passed readiness. See [Phase 3 verification](PHASE3_REVIEW.md) for the checks and remaining integration limits.

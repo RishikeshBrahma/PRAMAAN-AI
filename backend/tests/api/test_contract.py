@@ -12,6 +12,8 @@ IMPLEMENTED = {
     '/work-orders': ['get', 'post'], '/work-orders/my': ['get'],
     '/work-orders/{order_id}/assign': ['post'], '/work-orders/{order_id}/start': ['post'],
     '/sessions/{session_id}': ['get'],
+    '/sessions/{session_id}/evidence': ['post'], '/sessions/{session_id}/text': ['post'],
+    '/sessions/{session_id}/evidence/{evidence_id}': ['get'],
 }
 
 
@@ -43,7 +45,7 @@ def test_generated_openapi_matches_implemented_contract(client):
             expected_headers = {p['name'].lower() for p in expected.get('parameters', []) if p['in'] == 'header' and p['required']}
             actual_headers = {p['name'].lower() for p in actual.get('parameters', []) if p['in'] == 'header' and p['required']}
             assert actual_headers == expected_headers
-    for name in ['Health', 'Profile', 'Template', 'CreateOrder', 'Assign', 'Order', 'Session', 'Action']:
+    for name in ['Health', 'Profile', 'Template', 'CreateOrder', 'Assign', 'Order', 'Session', 'Action', 'Evidence', 'TextEvidence']:
         expected = CONTRACT['components']['schemas'][name]
         actual = generated['components']['schemas'][name]
         assert set(actual['properties']) == set(expected['properties'])
@@ -72,3 +74,5 @@ def test_mock_responses_validate_against_contract(client, headers):
     validate_payload('Order', assigned)
     session = client.post(f"/api/v1/work-orders/{order['id']}/start", headers=headers('worker', 'start')).json()
     validate_payload('Session', session)
+    evidence = client.post(f"/api/v1/sessions/{session['id']}/text", headers=headers('worker', 'text'), json={'text': 'Synthetic note'}).json()
+    validate_payload('Evidence', evidence)

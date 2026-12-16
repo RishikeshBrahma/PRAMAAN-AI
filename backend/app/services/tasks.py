@@ -27,10 +27,20 @@ class TaskService:
     def _fingerprint(payload: object) -> str:
         return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str, separators=(',', ':')).encode()).hexdigest()
 
-    def _once(self, actor: Profile, operation: str, key: str, payload: object, action: Callable[[], T]) -> T:
+    def once(self, actor: Profile, operation: str, key: str, payload: object, action: Callable[[], T]) -> T:
         if not key.strip() or len(key) > 200:
             raise AppError(400, 'invalid_idempotency_key', 'Idempotency-Key must contain 1 to 200 characters.')
-        return self.repository.once((str(actor.id), operation, key), self._fingerprint(payload), action)
+        def audited() -> T:
+            result = action()
+            refs = {'resource_id': str(result.id)}
+            if hasattr(result, 'session_id'):
+                refs['session_id'] = str(result.session_id)
+            if hasattr(result, 'order_id'):
+                refs['order_id'] = str(result.order_id)
+            self.repository.append_audit(actor.id, operation, refs)
+            return result
+
+        return self.repository.once((str(actor.id), operation, key), self._fingerprint(payload), audited)
 
     def _order(self, order_id: UUID) -> OrderRecord:
         record = self.repository.order(order_id)
@@ -57,10 +67,10 @@ class TaskService:
             if not any(t.id == body.template_id for t in self.repository.templates()):
                 raise AppError(404, 'not_found', 'Task template not found.')
             order = Order(id=uuid4(), template_id=body.template_id, site=body.site, status='created', revision=1)
-            self.repository.save_order(OrderRecord(order, actor.id, body.priority, body.due_at))
+            self.repository.save_order(OrderRecord(order, actor.id, body.priority, body.due_at), actor.id)
             return order
 
-        return self._once(actor, 'createOrder', key, body.model_dump(mode='json'), create)
+        return self.once(actor, 'createOrder', key, body.model_dump(mode='json'), create)
 
     def assign(self, actor: Profile, order_id: UUID, body: Assign, key: str) -> Order:
         self._role(actor, 'supervisor', 'admin')
@@ -75,10 +85,10 @@ class TaskService:
             if record.order.status not in {'created', 'assigned'}:
                 raise AppError(409, 'invalid_state', 'An active work order cannot be reassigned.')
             order = record.order.model_copy(update={'worker_id': worker.id, 'status': 'assigned', 'revision': record.order.revision + 1})
-            self.repository.save_order(replace(record, order=order))
+            self.repository.save_order(replace(record, order=order), actor.id)
             return order
 
-        return self._once(actor, 'assignOrder', key, [str(order_id), str(body.worker_id)], assign_worker)
+        return self.once(actor, 'assignOrder', key, [str(order_id), str(body.worker_id)], assign_worker)
 
     def start(self, actor: Profile, order_id: UUID, key: str) -> Session:
         self._role(actor, 'worker')
@@ -98,11 +108,11 @@ class TaskService:
                               completed=0, required=sum(bool(f.get('required')) for f in template.fields),
                               next_action=action, issues=[])
             order = record.order.model_copy(update={'status': 'in_progress', 'revision': record.order.revision + 1})
-            self.repository.save_order(replace(record, order=order))
+            self.repository.save_order(replace(record, order=order), actor.id)
             self.repository.save_session(session)
             return session
 
-        return self._once(actor, 'startSession', key, str(order_id), start_session)
+        return self.once(actor, 'startSession', key, str(order_id), start_session)
 
     def get_session(self, actor: Profile, session_id: UUID) -> Session:
         with self.repository.transaction():
@@ -110,3 +120,10 @@ class TaskService:
             if session is None or not self._visible(actor, self._order(session.order_id)):
                 raise AppError(404, 'not_found', 'Session not found.')
             return session
+
+    def require_worker_session(self, actor: Profile, session_id: UUID) -> Session:
+        self._role(actor, 'worker')
+        session = self.get_session(actor, session_id)
+        if self._order(session.order_id).order.worker_id != actor.id:
+            raise AppError(404, 'not_found', 'Session not found.')
+        return session

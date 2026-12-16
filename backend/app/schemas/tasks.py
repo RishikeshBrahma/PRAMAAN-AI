@@ -64,3 +64,15 @@ class Session(BaseModel):
     required: int
     next_action: Action | None = None
     issues: list[dict[str, Any]]
+
+
+class Evidence(BaseModel):
+    id: UUID
+    session_id: UUID
+    modality: Literal['audio', 'image', 'document', 'text']
+    status: Literal['received', 'processing', 'processed', 'failed']
+    error_code: str | None = None
+
+
+class TextEvidence(BaseModel):
+    text: str = Field(min_length=1, max_length=10000)
