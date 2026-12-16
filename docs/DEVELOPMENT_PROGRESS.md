@@ -29,3 +29,9 @@ Implemented PostgreSQL repositories and SQLAlchemy models, the initial Alembic m
 The additive migration was applied to the configured database. The private bucket was created and verified. The local configuration now selects PostgreSQL and Supabase authentication. The synthetic template remains marked as simulated and unapproved.
 
 The full suite passed 17 tests with PostgreSQL and Supabase Storage tests enabled. The migration matched the SQLAlchemy metadata, and the configured application passed readiness. See [Phase 3 verification](PHASE3_REVIEW.md) for the checks and remaining integration limits.
+
+## Phase 4
+
+Implemented typed observations, evidence quality checks, unit normalization, dependency graphs, registered validation rules, contradiction detection, confidence assessment, action planning and workflow transitions. Added immutable PostgreSQL observation history and intelligence snapshots, plus the observation and confirmation API routes. The synthetic rectangle fixture exercises conflict resolution and recomputation.
+
+See [Phase 4 review](PHASE4_REVIEW.md) for verification results, limitations and the remaining organizer task pack dependency. AI providers and orchestration remain disabled.

@@ -28,7 +28,15 @@ Swagger is available at `http://127.0.0.1:8000/docs`. Health and readiness are a
 
 ## Tests
 
-Run `python -m pytest -q` from the root for local tests. Set `RUN_POSTGRES_TESTS=1` to opt into the PostgreSQL integration test. It uses an outer transaction and rolls back its synthetic records. The database must already have the foundation migration. Set `RUN_SUPABASE_STORAGE_TESTS=1` to verify the private bucket with the retained synthetic probe described in the Phase 3 review.
+Run `python -m pytest -q` from the root for local tests. Set `RUN_POSTGRES_TESTS=1` to opt into PostgreSQL integration tests. They use outer transactions and roll back synthetic records. Apply the latest Alembic migration first. Set `RUN_SUPABASE_STORAGE_TESTS=1` to verify the private bucket with the retained synthetic probe described in the Phase 3 review.
+
+## Deterministic intelligence
+
+The API accepts manually supplied observation candidates linked to evidence in the same session. Assigned workers can confirm or correct candidates. The graph, next action and session state are available through the versioned API. Confirmation records a worker assertion and never constitutes professional approval.
+
+The in-memory repository includes a synthetic rectangle fixture. For local PostgreSQL testing, an operator may create it once with `python -m app.database.manage seed-synthetic-rectangle` from `backend`. This command only creates a new simulated, unapproved template. It refuses to overwrite an existing record.
+
+Provider keys use `OPENAI_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `SARVAM_API_KEY`. The legacy `GOOGLE_API_KEY` is accepted as a Gemini alias. Keep keys in the local root `.env`. Keep `AI_MODE=mock` and `ENABLE_PAID_LLM=false`. Provider integration is reserved for Phase 6.
 
 ## Architecture
 
@@ -38,4 +46,4 @@ Run `python -m pytest -q` from the root for local tests. Set `RUN_POSTGRES_TESTS
 - Deterministic domain logic remains separate from future AI extraction and orchestration.
 - Streamlit calls FastAPI over HTTP. React remains reserved for the frontend teammate.
 
-See [development progress](docs/DEVELOPMENT_PROGRESS.md) and [Phase 3 verification](docs/PHASE3_REVIEW.md). The organizer task pack remains unavailable. Local fixtures are explicitly synthetic.
+See [development progress](docs/DEVELOPMENT_PROGRESS.md), [Phase 3 verification](docs/PHASE3_REVIEW.md) and [Phase 4 review](docs/PHASE4_REVIEW.md). The organizer task pack remains unavailable. Local fixtures are explicitly synthetic.

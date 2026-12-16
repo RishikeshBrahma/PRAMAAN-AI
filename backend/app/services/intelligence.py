@@ -1,0 +1,133 @@
+from uuid import UUID, uuid4
+
+from app.core.errors import AppError
+from app.intelligence import engine, planner, workflow
+from app.intelligence.normalization import normalize
+from app.intelligence.schemas import Confirmation, FieldSpec, Graph, Observation, ObservationInput, Snapshot
+from app.intelligence.validation import RuleSpec
+from app.repositories.base import TaskRepository
+from app.schemas.tasks import Profile, Session
+from app.services.tasks import TaskService
+
+
+class IntelligenceService:
+    def __init__(self, repository: TaskRepository, tasks: TaskService):
+        self.repository, self.tasks = repository, tasks
+
+    def _template(self, session: Session):
+        order = self.repository.order(session.order_id)
+        if order is None:
+            raise AppError(404, 'not_found', 'Work order not found.')
+        template = next((t for t in self.repository.templates() if t.id == order.order.template_id), None)
+        if not template:
+            raise AppError(409, 'template_unavailable', 'Task template is unavailable.')
+        try:
+            fields = [FieldSpec.model_validate(f) for f in template.fields]
+            rules = [RuleSpec.model_validate(r) for r in template.rules]
+            engine.validate_fields(fields)
+            if len({f.key for f in fields}) != len(fields) or any(k not in {f.key for f in fields} for r in rules for k in r.inputs):
+                raise ValueError
+            return template, fields, rules
+        except ValueError:
+            raise AppError(409, 'invalid_template', 'Task template configuration is invalid.') from None
+
+    def observations(self, actor: Profile, session_id: UUID) -> list[Observation]:
+        self.tasks.get_session(actor, session_id)
+        return self.repository.observations(session_id)
+
+    def graph(self, actor: Profile, session_id: UUID) -> Graph:
+        session = self.tasks.get_session(actor, session_id)
+        _, fields, rules = self._template(session)
+        return engine.evaluate(fields, rules, self.repository.observations(session_id)).graph
+
+    def _recompute(self, session: Session, observations: list[Observation]) -> Session:
+        template, fields, rules = self._template(session)
+        snapshot = engine.evaluate(fields, rules, observations)
+        try:
+            action, snapshot = planner.plan_snapshot(template.actions, fields, snapshot, observations)
+        except (ValueError, TypeError):
+            raise AppError(409, 'invalid_template', 'Task action configuration is invalid.') from None
+        target = workflow.assessed_state(unresolved=bool(snapshot.issues), escalate=bool(action and action.type == 'escalate'))
+        try:
+            workflow.transition(session.status, target)
+        except ValueError:
+            raise AppError(409, 'invalid_state', 'Session cannot be updated in its current state.') from None
+        updated = session.model_copy(update={'status': target, 'revision': session.revision + 1,
+            'completed': sum(f.required and f.key in snapshot.canonical for f in fields),
+            'required': sum(f.required for f in fields), 'next_action': action,
+            'issues': [i.model_dump(mode='json') for i in snapshot.issues]})
+        self.repository.save_session(updated)
+        self.repository.save_snapshot(updated.id, updated.revision, snapshot)
+        return updated
+
+    def record(self, actor: Profile, session_id: UUID, body: ObservationInput, key: str) -> Observation:
+        self.tasks.require_worker_session(actor, session_id)
+
+        def create():
+            session = self.repository.lock_session(session_id)
+            if not session or session.status in {'escalated', 'submitted'}:
+                raise AppError(409, 'invalid_state', 'Session cannot accept observations.')
+            _, fields, _ = self._template(session)
+            field = next((f for f in fields if f.key == body.field_key), None)
+            if field is None:
+                raise AppError(422, 'unknown_field', 'Field is not in the task template.')
+            history = self.repository.observations(session_id)
+            if field.prerequisites:
+                _, _, rules = self._template(session)
+                completed = engine.evaluate(fields, rules, history).canonical
+                if not set(field.prerequisites) <= completed.keys():
+                    raise AppError(409, 'prerequisite_required', 'Complete prerequisite fields first.')
+            seen = set()
+            quality = []
+            for source in body.sources:
+                evidence = self.repository.evidence(source.evidence_id)
+                if (not evidence or evidence.evidence.session_id != session_id or
+                    evidence.evidence.modality != source.modality or source.evidence_id in seen):
+                    raise AppError(422, 'invalid_source', 'Evidence source is unavailable or mismatched.')
+                if evidence.quality and evidence.quality.get('status') == 'poor':
+                    raise AppError(422, 'poor_evidence', 'Evidence quality requires recapture.')
+                quality.append((evidence.quality or {}).get('status', 'unknown'))
+                seen.add(source.evidence_id)
+            normalized = normalize(body.raw_value, body.unit, field)
+            revision = max((o.revision for o in history if o.field_key == field.key), default=0) + 1
+            obs = Observation(id=uuid4(), field_key=field.key, raw_value=body.raw_value,
+                normalized_value=normalized.value, unit=normalized.unit, raw_unit=body.unit, context=body.context,
+                status='invalid' if normalized.error else 'unconfirmed', revision=revision, sources=body.sources,
+                source_quality=tuple(quality))
+            self.repository.save_observation(session_id, obs)
+            self._recompute(session, history + [obs])
+            return obs
+
+        return self.tasks.once(actor, 'recordObservation', key, [str(session_id), body.model_dump(mode='json')], create)
+
+    def confirm(self, actor: Profile, session_id: UUID, body: Confirmation, key: str) -> Session:
+        self.tasks.require_worker_session(actor, session_id)
+
+        def resolve():
+            session = self.repository.lock_session(session_id)
+            if not session or session.status in {'escalated', 'submitted'}:
+                raise AppError(409, 'invalid_state', 'Session cannot accept confirmations.')
+            history = self.repository.observations(session_id)
+            obs = next((o for o in history if o.id == body.observation_id), None)
+            if not obs:
+                raise AppError(404, 'not_found', 'Observation not found.')
+            revision = max(o.revision for o in history if o.field_key == obs.field_key)
+            if revision != body.expected_revision:
+                raise AppError(409, 'revision_conflict', 'Observation revision has changed.')
+            _, fields, _ = self._template(session)
+            field = next(f for f in fields if f.key == obs.field_key)
+            raw = body.corrected_value if body.decision == 'correct' else obs.raw_value
+            if body.decision == 'correct' and not body.reason:
+                raise AppError(422, 'reason_required', 'A correction reason is required.')
+            normalized = normalize(raw, obs.raw_unit, field)
+            if normalized.error:
+                raise AppError(422, 'invalid_value', 'A valid observation is required.')
+            if field.require_context and not all(obs.context.model_dump().values()):
+                raise AppError(422, 'context_required', 'Measurement context is required.')
+            replacement = obs.model_copy(update={'id': uuid4(), 'raw_value': raw,
+                'normalized_value': normalized.value, 'status': 'confirmed', 'revision': revision + 1,
+                'supersedes_id': obs.id, 'resolution_reason': body.reason})
+            self.repository.save_observation(session_id, replacement)
+            return self._recompute(session, history + [replacement])
+
+        return self.tasks.once(actor, 'confirmObservation', key, [str(session_id), body.model_dump(mode='json')], resolve)

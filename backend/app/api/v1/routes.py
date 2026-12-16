@@ -6,6 +6,8 @@ from fastapi import APIRouter, File, Form, Header, Request, UploadFile
 from app.core.errors import AppError, ErrorResponse
 from app.core.security import CurrentProfile
 from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
+from app.schemas.tasks import Action
+from app.intelligence.schemas import Confirmation, Graph, Observation, ObservationInput
 
 ERROR_RESPONSES = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -84,3 +86,35 @@ def text_evidence(session_id: UUID, body: TextEvidence, request: Request, actor:
             operation_id='getEvidence', tags=['evidence'])
 def get_evidence(session_id: UUID, evidence_id: UUID, request: Request, actor: CurrentProfile) -> Evidence:
     return request.app.state.evidence_service.get(actor, session_id, evidence_id)
+
+
+@router.get('/sessions/{session_id}/observations', response_model=list[Observation],
+            operation_id='listObservations', tags=['intelligence'])
+def observations(session_id: UUID, request: Request, actor: CurrentProfile) -> list[Observation]:
+    return request.app.state.intelligence_service.observations(actor, session_id)
+
+
+@router.post('/sessions/{session_id}/observations', response_model=Observation, status_code=201,
+             operation_id='recordObservation', tags=['intelligence'])
+def record_observation(session_id: UUID, body: ObservationInput, key: IdempotencyKey,
+                       request: Request, actor: CurrentProfile) -> Observation:
+    return request.app.state.intelligence_service.record(actor, session_id, body, key)
+
+
+@router.get('/sessions/{session_id}/evidence-graph', response_model=Graph,
+            operation_id='getGraph', tags=['intelligence'])
+def evidence_graph(session_id: UUID, request: Request, actor: CurrentProfile) -> Graph:
+    return request.app.state.intelligence_service.graph(actor, session_id)
+
+
+@router.get('/sessions/{session_id}/next-action', response_model=Action | None,
+            operation_id='nextAction', tags=['intelligence'])
+def next_action(session_id: UUID, request: Request, actor: CurrentProfile) -> Action | None:
+    return request.app.state.task_service.get_session(actor, session_id).next_action
+
+
+@router.post('/sessions/{session_id}/confirmations', response_model=Session,
+             operation_id='confirmObservation', tags=['intelligence'])
+def confirm_observation(session_id: UUID, body: Confirmation, key: IdempotencyKey,
+                        request: Request, actor: CurrentProfile) -> Session:
+    return request.app.state.intelligence_service.confirm(actor, session_id, body, key)

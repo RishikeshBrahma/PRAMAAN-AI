@@ -2,14 +2,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore', enable_decoding=False, hide_input_in_errors=True)
+    model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore', enable_decoding=False, hide_input_in_errors=True, populate_by_name=True)
 
     app_env: Literal['local', 'test', 'staging', 'production'] = 'local'
     ai_mode: Literal['mock'] = 'mock'
@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     persistence_mode: Literal['memory', 'postgres'] = 'memory'
     auth_mode: Literal['mock', 'supabase'] = 'mock'
     database_url: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias=AliasChoices('GEMINI_API_KEY', 'GOOGLE_API_KEY'))
+    sarvam_api_key: SecretStr | None = None
     supabase_url: str | None = None
     supabase_publishable_key: SecretStr | None = None
     supabase_service_role_key: SecretStr | None = None

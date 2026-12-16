@@ -20,6 +20,7 @@ from app.repositories.base import TaskRepository
 from app.repositories.mock import InMemoryTaskRepository
 from app.repositories.postgres import PostgresTaskRepository
 from app.services.evidence import EvidenceService
+from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
 from app.storage.private import EvidenceStorage, MemoryEvidenceStorage, SupabasePrivateStorage
 
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     app.state.settings = settings
     app.state.repository = repository
     app.state.task_service = TaskService(repository)
+    app.state.intelligence_service = IntelligenceService(repository, app.state.task_service)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)
     if settings.auth_mode == 'supabase':
         app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
@@ -95,7 +97,12 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        errors = [{'location': list(e['loc']), 'type': e['type']} for e in exc.errors()]
+        errors = []
+        for error in exc.errors():
+            location = list(error['loc'])
+            if error['type'] == 'extra_forbidden' and location:
+                location[-1] = 'unknown_field'
+            errors.append({'location': location, 'type': error['type']})
         return error_response(request, 422, 'validation_error', 'Request validation failed.', {'errors': errors})
 
     @app.exception_handler(StarletteHTTPException)

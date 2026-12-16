@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
 from app.models.persistence import (AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow,
-                                    ProfileRow, SessionRow, TemplateRow)
+                                    ObservationRow, ProfileRow, SessionRow, SnapshotRow, TemplateRow)
+from app.intelligence.schemas import Observation, Snapshot
 from app.repositories.base import EvidenceRecord, OrderRecord
 from app.schemas.tasks import Evidence, Order, Profile, Session as TaskSession, Template
 
@@ -115,6 +116,27 @@ class PostgresTaskRepository:
         with self._db() as db:
             return self._session(db.get(SessionRow, session_id))
 
+    def lock_session(self, session_id: UUID) -> TaskSession | None:
+        with self._db() as db:
+            return self._session(db.scalar(select(SessionRow).where(SessionRow.id == session_id).with_for_update()))
+
+    def observations(self, session_id: UUID) -> list[Observation]:
+        with self._db() as db:
+            rows = db.scalars(select(ObservationRow).where(ObservationRow.session_id == session_id)
+                              .order_by(ObservationRow.field_key, ObservationRow.revision))
+            return [Observation.model_validate(row.payload) for row in rows]
+
+    def save_observation(self, session_id: UUID, observation: Observation) -> None:
+        with self._db() as db:
+            db.add(ObservationRow(id=observation.id, session_id=session_id, field_key=observation.field_key,
+                revision=observation.revision, supersedes_id=observation.supersedes_id,
+                payload=observation.model_dump(mode='json')))
+
+    def save_snapshot(self, session_id: UUID, revision: int, snapshot: Snapshot) -> None:
+        with self._db() as db:
+            db.flush()
+            db.add(SnapshotRow(session_id=session_id, revision=revision, payload=snapshot.model_dump(mode='json')))
+
     def session_for_order(self, order_id: UUID) -> TaskSession | None:
         with self._db() as db:
             return self._session(db.scalar(select(SessionRow).where(SessionRow.order_id == order_id)))
@@ -126,7 +148,12 @@ class PostgresTaskRepository:
                 raise AppError(409, 'invalid_state', 'An assigned worker is required.')
             values = session.model_dump(mode='json')
             values.update(id=session.id, order_id=session.order_id, worker_id=assignment.worker_id)
-            db.add(SessionRow(**values))
+            row = db.get(SessionRow, session.id)
+            if row is None:
+                db.add(SessionRow(**values))
+            else:
+                for key in ('status', 'revision', 'completed', 'required', 'next_action', 'issues'):
+                    setattr(row, key, values[key])
 
     def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
         with self._db() as db:
@@ -134,14 +161,14 @@ class PostgresTaskRepository:
             if not row:
                 return None
             evidence = Evidence(id=row.id, session_id=row.session_id, modality=row.modality, status=row.status)
-            return EvidenceRecord(evidence, row.object_key, row.sha256, row.mime, row.size_bytes, row.actor_id, row.idempotency_key)
+            return EvidenceRecord(evidence, row.object_key, row.sha256, row.mime, row.size_bytes, row.actor_id, row.idempotency_key, row.quality)
 
     def save_evidence(self, record: EvidenceRecord) -> None:
         with self._db() as db:
             db.add(EvidenceRow(id=record.evidence.id, session_id=record.evidence.session_id,
                                actor_id=record.actor_id, modality=record.evidence.modality, status=record.evidence.status,
                                object_key=record.object_key, sha256=record.sha256, mime=record.mime,
-                               size_bytes=record.size_bytes, idempotency_key=record.idempotency_key))
+                               size_bytes=record.size_bytes, idempotency_key=record.idempotency_key, quality=record.quality))
 
     def append_audit(self, actor_id: UUID, action: str, references: dict) -> None:
         with self._db() as db:
@@ -158,7 +185,8 @@ class PostgresTaskRepository:
                 if previous.fingerprint != fingerprint:
                     raise AppError(409, 'idempotency_conflict', 'Idempotency key was used with a different request.')
                 model = {'createOrder': Order, 'assignOrder': Order, 'startSession': TaskSession,
-                         'uploadEvidence': Evidence, 'textEvidence': Evidence}[operation]
+                         'uploadEvidence': Evidence, 'textEvidence': Evidence,
+                         'recordObservation': Observation, 'confirmObservation': TaskSession}[operation]
                 return model.model_validate(previous.response)
             token = self._writing.set(True)
             try:

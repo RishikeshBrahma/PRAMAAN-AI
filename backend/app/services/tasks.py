@@ -8,8 +8,11 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel
 
 from app.core.errors import AppError
+from app.intelligence import engine, planner
+from app.intelligence.schemas import FieldSpec
+from app.intelligence.validation import RuleSpec
 from app.repositories.base import OrderRecord, TaskRepository
-from app.schemas.tasks import Action, Assign, CreateOrder, Order, Profile, Session, Template
+from app.schemas.tasks import Assign, CreateOrder, Order, Profile, Session, Template
 
 T = TypeVar('T', bound=BaseModel)
 
@@ -103,13 +106,20 @@ class TaskService:
             if record.order.status != 'assigned':
                 raise AppError(409, 'invalid_state', 'Work order must be assigned before starting.')
             template = next(t for t in self.repository.templates() if t.id == record.order.template_id)
-            action = Action.model_validate(template.actions[0]) if template.actions else None
+            try:
+                fields = [FieldSpec.model_validate(f) for f in template.fields]
+                rules = [RuleSpec.model_validate(r) for r in template.rules]
+                snapshot = engine.evaluate(fields, rules, [])
+                action, snapshot = planner.plan_snapshot(template.actions, fields, snapshot, [])
+            except (ValueError, TypeError):
+                raise AppError(409, 'invalid_template', 'Task template configuration is invalid.') from None
             session = Session(id=uuid4(), order_id=order_id, status='collecting', revision=1,
                               completed=0, required=sum(bool(f.get('required')) for f in template.fields),
                               next_action=action, issues=[])
             order = record.order.model_copy(update={'status': 'in_progress', 'revision': record.order.revision + 1})
             self.repository.save_order(replace(record, order=order), actor.id)
             self.repository.save_session(session)
+            self.repository.save_snapshot(session.id, session.revision, snapshot)
             return session
 
         return self.once(actor, 'startSession', key, str(order_id), start_session)

@@ -1,7 +1,9 @@
 import hashlib
+from dataclasses import asdict
 from uuid import UUID, uuid5
 
 from app.core.errors import AppError
+from app.intelligence.quality import assess
 from app.repositories.base import EvidenceRecord, TaskRepository
 from app.schemas.tasks import Evidence, Profile
 from app.services.tasks import TaskService
@@ -49,7 +51,8 @@ class EvidenceService:
             self.storage.put(object_key, data, mime)
             evidence = Evidence(id=evidence_id, session_id=session_id, modality=modality, status='received')
             request_key = hashlib.sha256((operation + ':' + key).encode()).hexdigest()
-            self.repository.save_evidence(EvidenceRecord(evidence, object_key, digest, mime, len(data), actor.id, request_key))
+            quality = asdict(assess(data, modality, max_bytes=self.max_bytes))
+            self.repository.save_evidence(EvidenceRecord(evidence, object_key, digest, mime, len(data), actor.id, request_key, quality))
             return evidence
 
         return self.tasks.once(actor, operation, key, [str(session_id), modality, digest], store)

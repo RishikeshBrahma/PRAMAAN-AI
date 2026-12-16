@@ -14,6 +14,10 @@ IMPLEMENTED = {
     '/sessions/{session_id}': ['get'],
     '/sessions/{session_id}/evidence': ['post'], '/sessions/{session_id}/text': ['post'],
     '/sessions/{session_id}/evidence/{evidence_id}': ['get'],
+    '/sessions/{session_id}/observations': ['get', 'post'],
+    '/sessions/{session_id}/evidence-graph': ['get'],
+    '/sessions/{session_id}/next-action': ['get'],
+    '/sessions/{session_id}/confirmations': ['post'],
 }
 
 
@@ -76,3 +80,13 @@ def test_mock_responses_validate_against_contract(client, headers):
     validate_payload('Session', session)
     evidence = client.post(f"/api/v1/sessions/{session['id']}/text", headers=headers('worker', 'text'), json={'text': 'Synthetic note'}).json()
     validate_payload('Evidence', evidence)
+    path = f"/api/v1/sessions/{session['id']}"
+    candidate = {'field_key': 'sample_note', 'raw_value': 'Synthetic note',
+                 'sources': [{'evidence_id': evidence['id'], 'modality': 'text'}]}
+    validate_payload('ObservationInput', candidate)
+    observation = client.post(path + '/observations', headers=headers('worker', 'candidate'), json=candidate).json()
+    validate_payload('Observation', observation)
+    validate_payload('Graph', client.get(path + '/evidence-graph', headers=headers('worker')).json())
+    confirmation = {'observation_id': observation['id'], 'expected_revision': 1, 'decision': 'confirm'}
+    validate_payload('Confirmation', confirmation)
+    validate_payload('Session', client.post(path + '/confirmations', headers=headers('worker', 'confirm'), json=confirmation).json())

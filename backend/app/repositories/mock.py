@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from app.core.errors import AppError
 from app.repositories.base import EvidenceRecord, OrderRecord
 from app.schemas.tasks import Profile, Session, Template
+from app.intelligence.schemas import Observation, Snapshot
+from app.task_packs.simulated.rectangle import rectangle
 
 T = TypeVar('T', bound=BaseModel)
 
@@ -37,10 +39,12 @@ class InMemoryTaskRepository:
             id=MOCK_TEMPLATE_ID, version=1, name='Synthetic workflow smoke fixture', simulated=True,
             fields=[{'key': 'sample_note', 'required': True}], rules=[],
             actions=[{'type': 'ask', 'field_key': 'sample_note', 'instruction': 'Provide the synthetic sample note.', 'reason': 'Required synthetic field'}],
-        )]
+        ), rectangle()]
         self._orders: dict[UUID, OrderRecord] = {}
         self._sessions: dict[UUID, Session] = {}
         self._evidence: dict[UUID, EvidenceRecord] = {}
+        self._observations: dict[UUID, list[Observation]] = {}
+        self._snapshots: dict[tuple[UUID, int], Snapshot] = {}
         self.audit_events: list[tuple[UUID, str, dict]] = []
         self._requests: dict[tuple[str, str, str], tuple[str, BaseModel]] = {}
 
@@ -75,6 +79,18 @@ class InMemoryTaskRepository:
 
     def save_session(self, session: Session) -> None:
         self._sessions[session.id] = session.model_copy(deep=True)
+
+    def lock_session(self, session_id: UUID) -> Session | None:
+        return self.session(session_id)
+
+    def observations(self, session_id: UUID) -> list[Observation]:
+        return [o.model_copy(deep=True) for o in self._observations.get(session_id, [])]
+
+    def save_observation(self, session_id: UUID, observation: Observation) -> None:
+        self._observations.setdefault(session_id, []).append(observation.model_copy(deep=True))
+
+    def save_snapshot(self, session_id: UUID, revision: int, snapshot: Snapshot) -> None:
+        self._snapshots[session_id, revision] = snapshot.model_copy(deep=True)
 
     def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
         return self._evidence.get(evidence_id)

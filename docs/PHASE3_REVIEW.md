@@ -22,12 +22,32 @@ Checks run on Python 3.11.15
 - With `RUN_POSTGRES_TESTS=1` and `RUN_SUPABASE_STORAGE_TESTS=1` set, `python -m pytest -q` passed **17 tests**. The PostgreSQL test exercises orders, assignments, sessions, evidence metadata, idempotency and audit events in a transaction that is rolled back. Phase 2 tests remain included.
 - `python -m alembic check` reported no new upgrade operations after aligning an index name in the models.
 - `python -m pip check` and `python -m compileall -q backend/app backend/migrations backend/tests` passed.
+- After adding the development provisioning tools, the full suite passed **19 tests** with both integration flags enabled. The Windows DPAPI round trip and protection against changing an existing role passed.
 - The generated OpenAPI document passed `openapi-spec-validator`, and contract tests cover the implemented routes and payloads.
 - JWT tests use locally generated signing keys and reject invalid claims and algorithms. Storage write and retry behavior is covered with HTTP mocks. A live private storage round trip retained the synthetic object `verification/phase3-storage-probe-v1.txt` for repeatable verification.
 
+## Live authentication verification
+
+Created six development Auth identities for an administrator, supervisor, worker, expert and separate worker and supervisor ownership checks. Their application roles are stored in `pramaan.profiles`. The provisioning tool verifies each Auth user ID and refuses to change an existing profile to a different role. It never writes roles to user metadata.
+
+Generated passwords are stored in `local_data/dev-auth.dpapi`, encrypted with Windows DPAPI for the current Windows user. The directory is ignored by Git. The tool binds the vault to the configured Supabase project and can resume interrupted provisioning. The development Auth users and profiles remain in the configured project.
+
+The live verification passed password sign-in, access token acquisition, JWT signature and claim verification, and profile role checks for all six identities. The supervisor created and assigned an order, the assigned worker started its session, and the administrator, owner supervisor and assigned worker could read it. The other worker, other supervisor and expert received 404 for that session. A worker creation request received 403, an anonymous request received 401, and the other worker could not start the order. An authentic signed token was rejected with 401 when the verifier clock was advanced past its expiry. This expiry check used a simulated clock.
+
+The workflow requests used real Supabase tokens and PostgreSQL with a transaction rolled back after verification. The earlier storage round trip used the server credential and a synthetic probe. A worker authenticated storage upload was not part of this verification.
+
+Run from `backend` with the virtual environment activated.
+
+```powershell
+python -m app.devtools.provision_users create-dev-users --confirm-dev-project
+python -m app.devtools.verify_auth
+```
+
+Use `python -m app.devtools.provision_users map-user --user-id <uuid> --role <role> --name <name>` to map an existing Auth user. The `administrator` role maps to the database value `admin`. Creation requires a local or test environment and the configured Supabase and PostgreSQL modes. Run the creation command only against a development project.
+
 ## Limits and remaining work
 
-No real user access token was available for an authenticated end to end API request. The storage round trip used the server credential and a synthetic probe, not a worker session. Provision real application profiles for Supabase users before using the workflow.
+Provision additional application profiles explicitly for other Supabase users.
 
 The PostgreSQL lifecycle test rolls back its synthetic records. It verifies reads through fresh repository instances within that transaction. The synthetic template was created separately as a local fixture and remains in the configured database. Production environments exclude simulated templates.
 

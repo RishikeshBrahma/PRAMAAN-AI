@@ -88,6 +88,7 @@ class EvidenceRow(Base):
     mime: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(Integer)
     idempotency_key: Mapped[str] = mapped_column(String(200))
+    quality: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -109,4 +110,26 @@ class AuditRow(Base):
     actor_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
     action: Mapped[str] = mapped_column(String(80))
     references: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ObservationRow(Base):
+    __tablename__ = 'observations'
+    __table_args__ = (UniqueConstraint('session_id', 'field_key', 'revision', name='uq_observation_revision'),
+                      CheckConstraint('revision > 0', name='ck_observation_revision'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_sessions.id'))
+    field_key: Mapped[str] = mapped_column(String(100))
+    revision: Mapped[int] = mapped_column(Integer)
+    supersedes_id: Mapped[UUID | None] = mapped_column(ForeignKey('pramaan.observations.id'))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SnapshotRow(Base):
+    __tablename__ = 'intelligence_snapshots'
+    __table_args__ = (CheckConstraint('revision > 0', name='ck_snapshot_revision'), {'schema': SCHEMA})
+    session_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_sessions.id'), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
