@@ -1,0 +1,13 @@
+# Install after backend/requirements.txt. Keep OCR heavyweight runtimes optional.
+langchain>=0.3,<2
+langchain-core>=0.3,<2
+langgraph>=0.2,<2
+langchain-groq>=0.2,<1
+langchain-google-genai>=2,<5
+langchain-openai>=0.3,<2
+langgraph-checkpoint-postgres>=2,<4
+networkx>=3.4,<4
+pint>=0.24,<1
+opencv-python-headless>=4.10,<5
+PyMuPDF>=1.25,<2
+reportlab>=4.2,<5
