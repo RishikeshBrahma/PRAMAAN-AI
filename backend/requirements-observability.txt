@@ -1,0 +1,3 @@
+# Optional Future AGI manual tracing. Use the combined lock for this environment.
+-r requirements.txt
+fi-instrumentation-otel==1.5.2

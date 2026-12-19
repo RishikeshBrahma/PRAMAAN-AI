@@ -53,7 +53,8 @@ QUOTA_CODES = {
 }
 RATE_CODES = {'rate_limit_exceeded', 'rate_limit_error', 'too_many_requests', 'resource_exhausted', 'slow_down'}
 INPUT_CODES = {'invalid_request_error', 'invalid_argument', 'invalid_input', 'context_length_exceeded',
-               'unprocessable_entity', 'model_not_found', 'unsupported_parameter'}
+               'unprocessable_entity', 'unsupported_parameter'}
+UNSUPPORTED_CODES = {'model_not_found', 'unsupported_model', 'model_not_supported', 'unsupported_capability'}
 REFUSAL_CODES = {'content_policy_violation', 'safety', 'refusal', 'blocked'}
 
 
@@ -63,6 +64,8 @@ def classify(provider: Provider, error: AdapterFailure, now: datetime) -> tuple[
         return 'refusal', None
     if error.kind in {'invalid_input', 'invalid_output'}:
         return error.kind, None
+    if code in UNSUPPORTED_CODES:
+        return 'unsupported', Impact(Status.DISABLED, 'unsupported_model')
     if code in INPUT_CODES:
         return 'invalid_input', None
     retry = retry_time(error.retry_after, now)
@@ -71,7 +74,7 @@ def classify(provider: Provider, error: AdapterFailure, now: datetime) -> tuple[
         if reset is not None:
             reset = reset.astimezone(timezone.utc) if reset.tzinfo is not None and reset > now else None
         return 'quota_exhausted', Impact(Status.QUOTA_EXHAUSTED, 'quota_exhausted', retry, reset)
-    if error.status in {401, 403} or code in {'invalid_api_key', 'authentication_error', 'unauthenticated', 'permission_denied'}:
+    if error.status in {401, 403} or code in {'invalid_api_key', 'api_key_invalid', 'authentication_error', 'unauthenticated', 'permission_denied'}:
         return 'auth_failed', Impact(Status.AUTH_FAILED, 'auth_failed')
     if error.status in {400, 404, 422}:
         return 'invalid_input', None

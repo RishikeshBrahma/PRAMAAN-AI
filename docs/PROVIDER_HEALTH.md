@@ -52,8 +52,10 @@ Reset only after verifying credentials or quota recovery. The status command laz
 
 - The persistent registry depends on PostgreSQL. AI routing fails closed when registry access fails. Deterministic endpoints remain usable when their own repository is available.
 - Provider-wide scopes assume one credential and billing account per provider per deployment. Multiple accounts would require a non-secret account identifier.
-- Error classification has been tested with synthetic metadata. Live SDK error codes, headers, quota reset semantics and billing behavior remain unverified.
+- Error classification has been tested with synthetic metadata, including Google ErrorInfo and unsupported model responses. Live provider error codes, headers, quota reset semantics and billing behavior remain unverified.
 - The offline console report uses a memory registry and fake adapters. It cannot establish current provider availability or quota.
+
+The administrator-only `GET /api/v1/provider-diagnostics` endpoint reads health without probing providers. Recent request reports are bounded to the current process. Model identifiers are fingerprints. Unknown costs remain null. A disabled model scope requires an operator reset after configuration is corrected.
 
 ## Reference material
 

@@ -55,6 +55,8 @@ class ConsoleTests(unittest.TestCase):
             self.calls.append((method, path, key, kwargs))
             if path == '/me':
                 return {'role': self.role, 'id': OID}
+            if path == '/provider-diagnostics':
+                return {'future_agi': 'disabled', 'providers': [], 'recent': []}
             if path == '/templates':
                 return [{'id': EID, 'name': 'Synthetic', 'simulated': True}]
             if path == '/work-orders':
@@ -148,6 +150,18 @@ class ConsoleTests(unittest.TestCase):
         next(b for b in at.form_submit_button if b.label == 'Assign worker').click().run()
         self.assertFalse(at.exception)
         self.assertTrue(any(path.endswith('/assign') and key for _, path, key, _ in self.calls))
+
+    def test_admin_backend_diagnostics(self):
+        self.role = 'admin'
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('admin@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        at.radio[0].set_value('Provider diagnostics').run()
+        next(b for b in at.button if b.label == 'Inspect backend diagnostics').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(method == 'GET' and path == '/provider-diagnostics'
+                            for method, path, _, _ in self.calls))
 
     def test_token_login_failure_does_not_establish_session(self):
         at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()

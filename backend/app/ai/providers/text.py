@@ -63,6 +63,20 @@ def token_count(value: object) -> int | None:
     return value if type(value) is int and 0 <= value <= 1_000_000_000 else None
 
 
+def error_code(error: dict) -> str | None:
+    # Google may put a specific ErrorInfo reason alongside a generic status.
+    details = error.get('details')
+    if isinstance(details, list):
+        for detail in details:
+            if isinstance(detail, dict) and detail.get('@type') == 'type.googleapis.com/google.rpc.ErrorInfo':
+                reason = detail.get('reason')
+                if isinstance(reason, str) and reason in {'API_KEY_INVALID', 'BILLING_DISABLED', 'RATE_LIMIT_EXCEEDED',
+                              'QUOTA_EXHAUSTED', 'MODEL_NOT_FOUND'}:
+                    return reason
+    return next((value for value in (error.get('code'), error.get('type'), error.get('status'))
+                 if isinstance(value, str) and len(value) <= 100), None)
+
+
 class TextAdapter:
     """One HTTP request per execution, with no transport retries or redirects."""
     is_mock = False
@@ -143,8 +157,7 @@ class TextAdapter:
             try:
                 error = response.json().get('error', {})
                 if isinstance(error, dict):
-                    code = next((value for value in (error.get('code'), error.get('type'), error.get('status'))
-                                 if isinstance(value, str) and len(value) <= 100), None)
+                    code = error_code(error)
             except (ValueError, AttributeError):
                 pass
             raise AdapterFailure.from_http(response.status_code, code, response.headers)

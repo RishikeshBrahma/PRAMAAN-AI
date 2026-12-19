@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
 
+from app.ai.observability import DiagnosticsReport, Observability, ProviderStatusReport, Run
 from app.ai.providers.failures import AdapterFailure, classify
 from app.ai.providers.health import Capability, HealthRegistry, Provider, Scope, Status
 from app.core.config import Settings
@@ -66,6 +67,7 @@ class RouteResult:
     attempts: int
     latency_ms: float
     usage: TokenUsage | None = None
+    trace_id: UUID | None = None
 
 
 class ProviderUnavailable(AppError):
@@ -74,10 +76,12 @@ class ProviderUnavailable(AppError):
 
 
 class ProviderRouter:
-    def __init__(self, settings: Settings, registry: HealthRegistry, registrations: tuple[Registration, ...] = ()):
+    def __init__(self, settings: Settings, registry: HealthRegistry, registrations: tuple[Registration, ...] = (),
+                 observability: Observability | None = None):
         self.settings = settings
         self.registry = registry
         self.registrations = registrations
+        self.observability = observability or Observability()
         identities = [(r.scope.provider, r.scope.capability) for r in registrations]
         if len(set(identities)) != len(identities):
             raise ValueError('Register one model per provider and capability')
@@ -111,12 +115,36 @@ class ProviderRouter:
 
     async def route(self, request: RouteRequest, schema: type[BaseModel]) -> RouteResult:
         started = time.monotonic()
+        run = Run()
         budget = (self.settings.llm_text_deadline_seconds if request.capability == 'text' else
                   self.settings.llm_vision_deadline_seconds if request.capability == 'vision' else
                   self.settings.voice_deadline_seconds)
         try:
-            async with asyncio.timeout(budget):
-                return await self._route(request, schema, started, started + budget)
+            with self.observability.span('ai.extraction', {'trace_id': str(run.trace_id),
+                    'capability': request.capability}, root=True) as annotate:
+                try:
+                    async with asyncio.timeout(budget):
+                        result = await self._route(request, schema, started, started + budget, run)
+                    run.outcome = 'success'
+                    run.selected_provider = result.scope.provider
+                    annotate({'provider': result.scope.provider, 'model_fingerprint': result.scope.log_id().split(':')[-1],
+                              'input_tokens': result.usage.input_tokens if result.usage else None,
+                              'output_tokens': result.usage.output_tokens if result.usage else None,
+                              'cost_usd': result.usage.estimated_cost_usd if result.usage else None})
+                    return RouteResult(result.value, result.scope, result.attempts, result.latency_ms,
+                                       result.usage, run.trace_id)
+                except asyncio.CancelledError:
+                    run.outcome = 'cancelled'
+                    raise
+                except AppError as error:
+                    if error.code == 'ai_request_refused':
+                        run.outcome = 'refusal'
+                    elif error.code == 'invalid_ai_request':
+                        run.outcome = 'invalid_input'
+                    raise
+                finally:
+                    annotate({'outcome': run.outcome, 'attempts': len(run.attempts),
+                              'duration_ms': (time.monotonic() - started) * 1000})
         except (TimeoutError, ProviderUnavailable):
             logger.info('request=%s outcome=unavailable latency_ms=%.1f', request.request_id, (time.monotonic() - started) * 1000)
             raise ProviderUnavailable() from None
@@ -124,18 +152,46 @@ class ProviderRouter:
             logger.info('request=%s outcome=%s latency_ms=%.1f', request.request_id, error.code,
                         (time.monotonic() - started) * 1000)
             raise
+        finally:
+            try:
+                self.observability.publish(run, (time.monotonic() - started) * 1000)
+            except Exception:
+                logger.warning('diagnostics_publish_failed')
 
-    async def _route(self, request: RouteRequest, schema: type[BaseModel], started: float, deadline: float) -> RouteResult:
+    def diagnostics(self) -> DiagnosticsReport:
+        providers = []
+        for registration in self.registrations:
+            scope = registration.scope
+            try:
+                global_state = self.registry.peek(Scope.provider_wide(scope.provider))
+                state = self.registry.peek(scope)
+                status = (global_state.status.value if global_state and global_state.status != Status.AVAILABLE
+                          else state.status.value if state else 'unobserved')
+            except Exception:
+                status = 'registry_unavailable'
+            policy = self._policy(registration, RouteRequest(UUID(int=0), scope.capability, None, consent=True)) if scope.capability != 'all' else 'capability'
+            providers.append(ProviderStatusReport(provider=scope.provider, capability=scope.capability,
+                model_fingerprint=scope.log_id().split(':')[-1], status=status, policy=policy))
+        for provider in ('groq', 'gemini', 'openai'):
+            if not any(p.provider == provider and p.capability == 'text' for p in providers):
+                providers.append(ProviderStatusReport(provider=provider, capability='text',
+                    model_fingerprint=None, status='unconfigured', policy='not_registered'))
+        return DiagnosticsReport(future_agi=self.observability.status, providers=providers,
+                                 recent=self.observability.recent())
+
+    async def _route(self, request: RouteRequest, schema: type[BaseModel], started: float, deadline: float, run: Run) -> RouteResult:
         attempts = 0
         for name in self.orders[request.capability]:
             provider = cast(Provider, name)  # _order validates against the provider allowlist.
             registration = next((r for r in self.registrations if r.scope.provider == provider
                                  and r.scope.capability == request.capability), None)
             if registration is None:
+                run.skip(provider, 'not_registered')
                 logger.info('request=%s provider=%s skipped=not_registered', request.request_id, provider)
                 continue
             reason = self._policy(registration, request)
             if reason:
+                run.skip(provider, reason)
                 logger.info('request=%s scope=%s skipped=%s', request.request_id, registration.scope.log_id(), reason)
                 continue
             remaining = deadline - time.monotonic()
@@ -143,6 +199,7 @@ class ProviderRouter:
                 break
             global_lease, reason = await self._acquire(Scope.provider_wide(provider), remaining)
             if global_lease is None:
+                run.skip(provider, reason)
                 logger.info('request=%s provider=%s skipped=provider_%s', request.request_id, provider, reason)
                 continue
             try:
@@ -152,6 +209,7 @@ class ProviderRouter:
                     await self._update(self.registry.neutral, global_lease)
                 raise
             if lease is None:
+                run.skip(provider, reason)
                 if global_lease.probe_token:
                     await self._update(self.registry.neutral, global_lease)
                 logger.info('request=%s scope=%s skipped=%s', request.request_id, registration.scope.log_id(), reason)
@@ -164,18 +222,33 @@ class ProviderRouter:
                 attempts += 1
                 logger.info('request=%s selected=%s attempt=%d recovery=%s', request.request_id,
                             registration.scope.log_id(), attempts, bool(lease.probe_token or global_lease.probe_token))
-                try:
-                    attempt_budget = max(0.001, remaining - min(0.05, remaining * 0.1))
-                    result = await asyncio.wait_for(registration.adapter.execute(request, schema),
-                        timeout=min(attempt_budget, self.settings.provider_attempt_timeout_seconds))
-                    empty_candidates = result.payload == {'candidates': []}
-                    if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids and not empty_candidates):
-                        raise AdapterFailure(kind='invalid_output')
-                    if isinstance(result.payload, dict) and not set(result.payload) <= set(schema.model_fields):
-                        raise AdapterFailure(kind='invalid_output')
-                    value = schema.model_validate(result.payload)
-                except ValidationError:
-                    raise AdapterFailure(kind='invalid_output') from None
+                with self.observability.span('ai.attempt', {'trace_id': str(run.trace_id), 'provider': provider,
+                        'model_fingerprint': registration.scope.log_id().split(':')[-1],
+                        'capability': request.capability, 'attempt': attempts}) as annotate:
+                    try:
+                        attempt_budget = max(0.001, remaining - min(0.05, remaining * 0.1))
+                        result = await asyncio.wait_for(registration.adapter.execute(request, schema),
+                            timeout=min(attempt_budget, self.settings.provider_attempt_timeout_seconds))
+                        empty_candidates = result.payload == {'candidates': []}
+                        if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids and not empty_candidates):
+                            raise AdapterFailure(kind='invalid_output')
+                        if isinstance(result.payload, dict) and not set(result.payload) <= set(schema.model_fields):
+                            raise AdapterFailure(kind='invalid_output')
+                        try:
+                            value = schema.model_validate(result.payload)
+                        except ValidationError:
+                            raise AdapterFailure(kind='invalid_output') from None
+                    except (AdapterFailure, TimeoutError) as exc:
+                        failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
+                        category, _ = classify(provider, failure, self.registry.clock())
+                        annotate({'outcome': category, 'duration_ms': (time.monotonic() - attempt_started) * 1000})
+                        raise
+                    else:
+                        annotate({'outcome': 'success', 'duration_ms': (time.monotonic() - attempt_started) * 1000,
+                                  'input_tokens': result.usage.input_tokens if result.usage else None,
+                                  'output_tokens': result.usage.output_tokens if result.usage else None,
+                                  'cost_usd': result.usage.estimated_cost_usd if result.usage else None})
+                run.attempt(registration.scope, 'success', (time.monotonic() - attempt_started) * 1000, result.usage)
                 await self._update(self.registry.success, lease)
                 await self._update(self.registry.success, global_lease)
                 logger.info('request=%s scope=%s outcome=success attempts=%d latency_ms=%.1f total_ms=%.1f input_tokens=%s output_tokens=%s cost_usd=%s',
@@ -188,6 +261,7 @@ class ProviderRouter:
             except (AdapterFailure, TimeoutError) as exc:
                 failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                 category, impact = classify(provider, failure, self.registry.clock())
+                run.attempt(registration.scope, category, (time.monotonic() - attempt_started) * 1000)
                 if impact:
                     if impact.status in {Status.AUTH_FAILED, Status.QUOTA_EXHAUSTED}:
                         await self._update(self.registry.failure, global_lease, impact)
@@ -207,6 +281,7 @@ class ProviderRouter:
             except (ProviderUnavailable, asyncio.CancelledError):
                 raise
             except Exception:
+                run.attempt(registration.scope, 'adapter_error', (time.monotonic() - attempt_started) * 1000)
                 logger.warning('request=%s scope=%s outcome=adapter_error', request.request_id, registration.scope.log_id())
                 raise ProviderUnavailable() from None
             finally:

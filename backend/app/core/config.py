@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     ai_mode: Literal['mock', 'live'] = 'mock'
     enable_live_llm: bool = False
     enable_paid_llm: bool = False
+    enable_future_agi: bool = False
+    fi_api_key: SecretStr | None = None
+    fi_secret_key: SecretStr | None = None
     persistence_mode: Literal['memory', 'postgres'] = 'memory'
     auth_mode: Literal['mock', 'supabase'] = 'mock'
     database_url: SecretStr | None = None

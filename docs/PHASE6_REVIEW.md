@@ -36,6 +36,24 @@ These are documentation checks as of 2026-12-19. Model availability and schema a
 - Five Streamlit tests passed. The corrected reference OpenAPI document passed the OpenAPI spec validator. Python type checks and dependency compatibility checks passed.
 - No live AI provider calls were made.
 
+## Phase 6.2 outcome
+
+Added offline configuration inspection and an explicitly gated single-request verification utility in `backend/app/devtools/verify_providers.py`. It checks model syntax and documented examples, and can check a synthetic length candidate after separate approval. A billing label and allowlist are operator attestations. Neither establishes account eligibility or guarantees zero charges.
+
+The current offline inspection found no configured keys or text model IDs for Groq, Gemini or OpenAI. Billing eligibility is unknown. No live request was made. Official documentation describes supported model families and structured outputs, but account access, schema acceptance and actual error behavior remain unverified. Live verification requires explicit approval of provider, model, request count and data, plus an authorized configuration.
+
+Extended sanitized error handling and existing deterministic fallback, including unsupported model scopes and Google structured error reasons. Recovery leases, deadline limits and billing gates remain in place. Simulated errors cover rate limits, quota, credentials, timeouts, server failures, refusals and invalid output. No provider was deliberately exhausted.
+
+Added optional manual Future AGI tracing, disabled by default, and administrator-only sanitized diagnostics. The Streamlit console reads the existing backend diagnostics endpoint. Traces use an allowlist of metadata. See [Future AGI setup and privacy](FUTURE_AGI_INTEGRATION.md).
+
+## Phase 6.2 verification
+
+- PostgreSQL-enabled backend regression passed 97 tests and skipped 2 in 115.56 seconds. The private storage probe requires separate opt-in. The optional Future AGI SDK test is skipped in the core environment.
+- The optional SDK was tested with an in-memory exporter. No hosted traces were sent. A separate optional-environment backend run passed 94 tests and skipped 4 without PostgreSQL or storage opt-in.
+- Six Streamlit tests passed using mocked API responses.
+- Reference and generated OpenAPI specifications passed validation. Contract response tests and type checks passed.
+- No live AI calls were made. Defaults remain `AI_MODE=mock`, `ENABLE_PAID_LLM=false` and `ENABLE_FUTURE_AGI=false`.
+
 ## Remaining work
 
-Phase 6.2 will verify and expand provider-specific error handling using sanitized fixtures. Speech, vision, document extraction, durable usage and cost accounting, and end-to-end persistence remain pending. The adapters have no live account verification. The app does not yet expose an extraction endpoint or connect candidates to task sessions.
+Live provider compatibility, account billing eligibility, provider error metadata and hosted trace delivery remain unverified. Speech, vision, document extraction, durable usage and cost accounting, and end-to-end candidate persistence remain pending. The app does not expose an extraction endpoint or connect AI candidates to task sessions.

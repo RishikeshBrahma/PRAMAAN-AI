@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.routes import router
+from app.ai.observability import Observability
 from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
 from app.ai.providers.router import ProviderRouter, Registration
@@ -48,21 +49,26 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         yield
+        app.state.observability.close()
         if engine is not None:
             engine.dispose()
 
     app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='PRAMAAN backend API', lifespan=lifespan)
     app.state.settings = settings
+    app.state.observability = Observability.from_settings(settings)
     app.state.repository = repository
     health_store = PostgresHealthStore(repository.factory) if isinstance(repository, PostgresTaskRepository) else MemoryHealthStore()
     app.state.provider_router = ProviderRouter(settings, HealthRegistry(health_store,
         rate_seconds=settings.provider_rate_cooldown_seconds,
         degraded_seconds=settings.provider_degraded_cooldown_seconds,
-        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or text_registrations(settings))
+        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or text_registrations(settings),
+        app.state.observability)
     app.state.task_service = TaskService(repository)
-    app.state.intelligence_service = IntelligenceService(repository, app.state.task_service)
+    app.state.intelligence_service = IntelligenceService(repository, app.state.task_service, app.state.observability)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)
     if settings.auth_mode == 'supabase':
+        if not settings.supabase_jwt_issuer or not settings.supabase_jwks_url:
+            raise ValueError('Supabase verification configuration is incomplete')
         app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
     app.state.storage = storage
     app.state.evidence_service = EvidenceService(repository, app.state.task_service, storage, settings.max_upload_bytes)

@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import datetime
-from typing import Iterator
+from typing import Generator
 from uuid import uuid4
 
 from sqlalchemy import select, text
@@ -17,8 +17,18 @@ class PostgresHealthStore:
     def __init__(self, factory: sessionmaker[Session]):
         self.factory = factory
 
+    def peek(self, scope: Scope) -> Health | None:
+        with self.factory() as db:
+            row = db.scalar(select(ProviderHealthRow).filter_by(**asdict(scope)))
+            if row is None:
+                return None
+            return Health(status=Status(row.status), updated_at=row.updated_at, last_success_at=row.last_success_at,
+                last_failure_at=row.last_failure_at, consecutive_failures=row.consecutive_failures,
+                failure_reason=row.failure_reason, cooldown_until=row.cooldown_until, generation=row.generation,
+                probe_token=row.probe_token, probe_until=row.probe_until)
+
     @contextmanager
-    def locked(self, scope: Scope, now: datetime) -> Iterator[tuple[Health, list[Event]]]:
+    def locked(self, scope: Scope, now: datetime) -> Generator[tuple[Health, list[Event]], None, None]:
         key = asdict(scope)
         with self.factory.begin() as db:
             db.execute(text("SET LOCAL lock_timeout = '2s'"))

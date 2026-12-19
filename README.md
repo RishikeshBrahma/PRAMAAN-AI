@@ -38,6 +38,8 @@ The in-memory repository includes a synthetic rectangle fixture. For local Postg
 
 Provider keys use `OPENAI_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `SARVAM_API_KEY`. The legacy `GOOGLE_API_KEY` is accepted when the Gemini key is empty. Keep keys in the local root `.env`. Defaults remain `AI_MODE=mock`, `ENABLE_LIVE_LLM=false` and `ENABLE_PAID_LLM=false`. Phase 6.1 adds opt-in text adapters. See the [Phase 6 review](docs/PHASE6_REVIEW.md) for configuration and limits.
 
+Phase 6.2 adds an offline configuration check, gated live verification and optional metadata-only tracing. From the root, run `$env:PYTHONPATH='backend'; python -m app.devtools.verify_providers` to inspect configuration without contacting providers. Future AGI is disabled by default. See the [tracing setup](docs/FUTURE_AGI_INTEGRATION.md) and [Phase 6 review](docs/PHASE6_REVIEW.md) for safeguards and verification status.
+
 Phase 4.1 adds a deterministic routing boundary and PostgreSQL provider health registry. See the [provider health guide](docs/PROVIDER_HEALTH.md) and [Phase 4.1 review](docs/PHASE4_1_REVIEW.md) for recovery policy, configuration and verification.
 
 Phase 5 adds the [temporary Streamlit testing console](test_ui/README.md). It calls the existing API and displays offline mock provider diagnostics. See the [Phase 5 review](docs/PHASE5_REVIEW.md).

@@ -245,7 +245,16 @@ def intelligence():
 
 def diagnostics():
     st.subheader('Provider diagnostics')
-    st.caption('Offline mock report. No live provider calls or production diagnostics endpoints.')
+    if st.session_state.profile['role'] == 'admin':
+        if st.button('Inspect backend diagnostics'):
+            report = call('GET', '/provider-diagnostics')
+            st.caption('Process-local request history. Model identifiers are fingerprints.')
+            st.write('Future AGI', report['future_agi'])
+            st.dataframe(report['providers'], hide_index=True, alt='Configured provider health and policy')
+            st.json(report['recent'])
+    else:
+        st.info('Backend diagnostics require an administrator account.')
+    st.caption('Offline mock scenarios below. Viewing diagnostics never calls providers.')
     path = Path(__file__).parent / 'fixtures' / 'provider_diagnostics.json'
     if not path.exists():
         st.info('Generate the mock report using the command in the console README.')

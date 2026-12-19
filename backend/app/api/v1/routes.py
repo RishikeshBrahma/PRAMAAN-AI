@@ -1,15 +1,16 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, Request, UploadFile
 
+from app.ai.observability import DiagnosticsReport
 from app.core.errors import AppError, ErrorResponse
 from app.core.security import CurrentProfile
 from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
 from app.schemas.tasks import Action
 from app.intelligence.schemas import Confirmation, Graph, Observation, ObservationInput
 
-ERROR_RESPONSES = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
 IdempotencyKey = Annotated[str, Header(alias='Idempotency-Key')]
 
@@ -31,6 +32,13 @@ def readiness(request: Request) -> Health:
 @router.get('/me', response_model=Profile, response_model_exclude_none=True, operation_id='getProfile', tags=['identity'])
 def profile(actor: CurrentProfile) -> Profile:
     return actor
+
+
+@router.get('/provider-diagnostics', response_model=DiagnosticsReport, operation_id='providerDiagnostics', tags=['system'])
+def provider_diagnostics(request: Request, actor: CurrentProfile) -> DiagnosticsReport:
+    if actor.role != 'admin':
+        raise AppError(403, 'forbidden', 'Administrator access is required.')
+    return request.app.state.provider_router.diagnostics()
 
 
 @router.get('/templates', response_model=list[Template], operation_id='listTemplates', tags=['tasks'])

@@ -1,5 +1,6 @@
 from uuid import UUID, uuid4
 
+from app.ai.observability import Observability
 from app.core.errors import AppError
 from app.intelligence import engine, planner, workflow
 from app.intelligence.normalization import normalize
@@ -11,8 +12,19 @@ from app.services.tasks import TaskService
 
 
 class IntelligenceService:
-    def __init__(self, repository: TaskRepository, tasks: TaskService):
+    def __init__(self, repository: TaskRepository, tasks: TaskService, observability: Observability | None = None):
         self.repository, self.tasks = repository, tasks
+        self.observability = observability or Observability()
+
+    def _evaluate(self, fields, rules, observations):
+        with self.observability.span('intelligence.evaluate', {'attempts': len(observations)}, root=True) as annotate:
+            try:
+                result = engine.evaluate(fields, rules, observations)
+            except ValueError:
+                annotate({'outcome': 'invalid_input'})
+                raise
+            annotate({'outcome': 'success'})
+            return result
 
     def _template(self, session: Session):
         order = self.repository.order(session.order_id)
@@ -38,11 +50,11 @@ class IntelligenceService:
     def graph(self, actor: Profile, session_id: UUID) -> Graph:
         session = self.tasks.get_session(actor, session_id)
         _, fields, rules = self._template(session)
-        return engine.evaluate(fields, rules, self.repository.observations(session_id)).graph
+        return self._evaluate(fields, rules, self.repository.observations(session_id)).graph
 
     def _recompute(self, session: Session, observations: list[Observation]) -> Session:
         template, fields, rules = self._template(session)
-        snapshot = engine.evaluate(fields, rules, observations)
+        snapshot = self._evaluate(fields, rules, observations)
         try:
             action, snapshot = planner.plan_snapshot(template.actions, fields, snapshot, observations)
         except (ValueError, TypeError):
@@ -74,7 +86,7 @@ class IntelligenceService:
             history = self.repository.observations(session_id)
             if field.prerequisites:
                 _, _, rules = self._template(session)
-                completed = engine.evaluate(fields, rules, history).canonical
+                completed = self._evaluate(fields, rules, history).canonical
                 if not set(field.prerequisites) <= completed.keys():
                     raise AppError(409, 'prerequisite_required', 'Complete prerequisite fields first.')
             seen = set()

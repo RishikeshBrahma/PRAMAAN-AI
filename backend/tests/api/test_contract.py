@@ -8,7 +8,7 @@ from app.repositories.mock import MOCK_TEMPLATE_ID, MOCK_USERS
 CONTRACT_PATH = Path(__file__).resolve().parents[3] / 'PRAMAAN_Codex_Implementation_Pack/contracts/openapi.yaml'
 CONTRACT = yaml.safe_load(CONTRACT_PATH.read_text(encoding='utf-8-sig'))
 IMPLEMENTED = {
-    '/health': ['get'], '/me': ['get'], '/templates': ['get'],
+    '/health': ['get'], '/provider-diagnostics': ['get'], '/me': ['get'], '/templates': ['get'],
     '/work-orders': ['get', 'post'], '/work-orders/my': ['get'],
     '/work-orders/{order_id}/assign': ['post'], '/work-orders/{order_id}/start': ['post'],
     '/sessions/{session_id}': ['get'],
@@ -66,6 +66,7 @@ def test_generated_openapi_matches_implemented_contract(client):
 
 def test_mock_responses_validate_against_contract(client, headers):
     validate_payload('Health', client.get('/api/v1/health').json())
+    validate_payload('DiagnosticsReport', client.get('/api/v1/provider-diagnostics', headers=headers('admin')).json())
     validate_payload('Error', client.get('/api/v1/me').json())
     validate_payload('Profile', client.get('/api/v1/me', headers=headers('worker')).json())
     for template in client.get('/api/v1/templates', headers=headers('supervisor')).json():

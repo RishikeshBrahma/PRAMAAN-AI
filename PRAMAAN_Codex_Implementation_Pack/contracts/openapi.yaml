@@ -10,6 +10,30 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /provider-diagnostics:
+    get:
+      operationId: providerDiagnostics
+      summary: Inspect sanitized provider diagnostics
+      description: Administrator only. Reads health without probing providers. Recent traces are process-local.
+      responses:
+        '200':
+          description: Sanitized diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiagnosticsReport'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Administrator access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /health:
     get:
       operationId: health
@@ -1539,6 +1563,54 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    DiagnosticsReport:
+      type: object
+      required: [future_agi, providers, recent]
+      properties:
+        future_agi: {type: string}
+        providers:
+          type: array
+          items:
+            type: object
+            required: [provider, capability, model_fingerprint, status]
+            properties:
+              provider: {type: string}
+              capability: {type: string}
+              model_fingerprint: {type: [string, 'null']}
+              status: {type: string}
+              policy: {type: [string, 'null']}
+        recent:
+          type: array
+          items:
+            type: object
+            required: [trace_id, outcome, latency_ms, attempts, skipped]
+            properties:
+              trace_id: {type: string, format: uuid}
+              selected_provider: {type: [string, 'null']}
+              outcome: {type: string}
+              fallback_reason: {type: [string, 'null']}
+              latency_ms: {type: number}
+              attempts:
+                type: array
+                items:
+                  type: object
+                  required: [provider, model_fingerprint, outcome, latency_ms]
+                  properties:
+                    provider: {type: string}
+                    model_fingerprint: {type: string}
+                    outcome: {type: string}
+                    latency_ms: {type: number}
+                    input_tokens: {type: [integer, 'null']}
+                    output_tokens: {type: [integer, 'null']}
+                    estimated_cost_usd: {type: [number, 'null']}
+              skipped:
+                type: array
+                items:
+                  type: object
+                  required: [provider, reason]
+                  properties:
+                    provider: {type: string}
+                    reason: {type: string}
     Error:
       type: object
       properties:

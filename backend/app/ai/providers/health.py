@@ -6,7 +6,7 @@ from enum import StrEnum
 import logging
 import re
 from threading import RLock
-from typing import Callable, Iterator, Literal, Protocol
+from typing import Callable, Generator, Literal, Protocol
 from uuid import UUID, uuid4
 
 logger = logging.getLogger('pramaan.provider_health')
@@ -34,7 +34,10 @@ class Scope:
             raise ValueError('Invalid provider scope')
         if (self.capability == 'all') != (self.model == 'all-models'):
             raise ValueError('Invalid provider-wide scope')
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', self.model) or self.model.lower().startswith(('sk-', 'gsk_', 'aiza', 'aq.', 'bearer')):
+        parts = self.model.split('/')
+        if (len(self.model) > 80 or len(parts) > (2 if self.provider == 'groq' else 1)
+                or any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', part)
+                       or part.lower().startswith(('sk-', 'gsk_', 'aiza', 'aq.', 'bearer')) for part in parts)):
             raise ValueError('Invalid model identifier')
 
     @classmethod
@@ -86,7 +89,7 @@ class Impact:
     quota_reset_at: datetime | None = None
 
     def __post_init__(self):
-        if self.reason not in {'rate_limited', 'quota_exhausted', 'auth_failed', 'timeout', 'connection', 'server_error'}:
+        if self.reason not in {'rate_limited', 'quota_exhausted', 'auth_failed', 'timeout', 'connection', 'server_error', 'unsupported_model'}:
             raise ValueError('Invalid health reason')
         if any(value is not None and value.tzinfo is None for value in (self.retry_at, self.quota_reset_at)):
             raise ValueError('Health timestamps must be timezone-aware')
@@ -94,6 +97,7 @@ class Impact:
 
 class HealthStore(Protocol):
     def locked(self, scope: Scope, now: datetime): ...
+    def peek(self, scope: Scope) -> Health | None: ...
 
 
 class MemoryHealthStore:
@@ -103,13 +107,18 @@ class MemoryHealthStore:
         self.lock = RLock()
 
     @contextmanager
-    def locked(self, scope: Scope, now: datetime) -> Iterator[tuple[Health, list[Event]]]:
+    def locked(self, scope: Scope, now: datetime) -> Generator[tuple[Health, list[Event]], None, None]:
         with self.lock:
             state = replace(self.states.get(scope, Health(Status.AVAILABLE, now)))
             events: list[Event] = []
             yield state, events
             self.states[scope] = state
             self.events.extend((scope, event) for event in events)
+
+    def peek(self, scope: Scope) -> Health | None:
+        with self.lock:
+            state = self.states.get(scope)
+            return replace(state) if state else None
 
 
 class HealthRegistry:
@@ -172,7 +181,7 @@ class HealthRegistry:
                 events.append(Event(previous, state.status, 'recovery_succeeded', None, now))
 
     def failure(self, lease: Lease, impact: Impact) -> None:
-        if impact.status not in {Status.RATE_LIMITED, Status.QUOTA_EXHAUSTED, Status.DEGRADED, Status.AUTH_FAILED}:
+        if impact.status not in {Status.RATE_LIMITED, Status.QUOTA_EXHAUSTED, Status.DEGRADED, Status.AUTH_FAILED, Status.DISABLED}:
             raise ValueError('Invalid health impact')
         with self._locked(lease.scope) as (state, events, now):
             if not self._matches(state, lease):
@@ -222,3 +231,7 @@ class HealthRegistry:
     def inspect(self, scope: Scope) -> Health:
         with self._locked(scope) as (state, _, _):
             return replace(state)
+
+    def peek(self, scope: Scope) -> Health | None:
+        """Read-only diagnostics. Unseen scopes are not initialized."""
+        return self.store.peek(scope)
