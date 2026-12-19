@@ -12,6 +12,8 @@ class Quality:
     status: Literal['acceptable', 'poor', 'unknown']
     signals: tuple[str, ...]
     sharpness: float | None = None
+    brightness: float | None = None
+    contrast: float | None = None
 
 
 def image_dimensions(data: bytes) -> tuple[int, int] | None:
@@ -61,8 +63,16 @@ def assess(data: bytes, modality: Modality, *, max_bytes: int, min_sharpness: fl
             if image is None or image.size == 0:
                 return Quality('poor', ('image_decode_failed',))
             sharpness = float(cv2.Laplacian(image, cv2.CV_64F).var())
-            return Quality('acceptable' if sharpness >= min_sharpness else 'poor',
-                           ('image_sharpness_measured',), sharpness)
+            brightness, contrast = float(image.mean()), float(image.std())
+            signals = ['image_sharpness_measured']
+            if sharpness < min_sharpness:
+                signals.append('image_blurred')
+            if brightness < 35:
+                signals.append('image_low_light')
+            if contrast < 8:
+                signals.append('image_low_contrast')
+            return Quality('poor' if len(signals) > 1 else 'acceptable',
+                           tuple(signals), sharpness, brightness, contrast)
         except cv2.error:
             return Quality('poor', ('image_decode_failed',))
     if modality == 'document':

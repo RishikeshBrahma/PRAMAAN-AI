@@ -84,3 +84,9 @@ PRAMAAN-AI/
 ```
 ## Component interfaces
 TaskService.create_order(template_version, site, supervisor), assign(order, worker), start(order, actor), resume(session, actor). EvidenceService.ingest(session, file, idempotency_key), process(evidence_id), confirm(session, observation_id, revision, actor). ProviderRouter.extract(request, schema), returns candidate fields + provider metadata, never writes DB. Normalizer.normalize(candidate), EvidenceGraph.add_revision(), RuleEngine.evaluate(snapshot, rules), ConflictDetector.compare(), EvidencePlanner.select(), ReportService.generate(snapshot), ReviewService.record_decision(). All services enforce authorization at API/service boundary. Repositories own persistence, not business decisions. Use transaction-scoped writes with optimistic revision checks and idempotency keys; external inference outside DB transactions; recheck revision before applying results. Process evidence via bounded request for MVP or durable job with polling if slow; do not rely on volatile background jobs for guaranteed completion. REST contract returns explicit processing/failed states.
+
+## Phase 6.4 implementation notes
+
+Image quality uses the existing OpenCV service. An optional local Tesseract CLI supplies source regions and text lines. The existing provider router handles explicitly approved vision model scopes and call budgets. Original evidence remains in private storage, while unconfirmed observations and provenance use the existing intelligence persistence.
+
+The image analysis cache uses the existing actor-scoped idempotency store. As with speech transcription, bounded inference runs while the idempotency transaction is held to serialize identical requests. This is an exception to the general preference above for inference outside database transactions. A future design can revisit connection occupancy if concurrent workloads require it.

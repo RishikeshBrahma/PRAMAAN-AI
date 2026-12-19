@@ -10,6 +10,48 @@ servers:
 security:
 - bearerAuth: []
 paths:
+
+  /sessions/{session_id}/images/{image_id}/quality:
+    get:
+      operationId: imageQuality
+      description: Inspect measured image quality and duplicate information.
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: image_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Image quality signals
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+        default:
+          description: Error
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /sessions/{session_id}/images/{image_id}/analyze:
+    post:
+      operationId: analyzeImage
+      description: Local-first analysis. External processing requires explicit consent and server policy. Optional recording creates unconfirmed observations.
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: image_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImageOptions'}
+      responses:
+        '200':
+          description: Source-linked image analysis
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImageAnalysis'}
+        default:
+          description: Error
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
   /sessions/{session_id}/text/extract:
     post:
       operationId: extractTextEvidence
@@ -1974,6 +2016,10 @@ components:
     Observation:
       type: object
       properties:
+        provenance:
+          anyOf:
+            - {$ref: '#/components/schemas/ExtractionProvenance'}
+            - {type: 'null'}
         id: *id002
         field_key: *id001
         raw_value: {}
@@ -2095,3 +2141,289 @@ components:
         text: *id001
       required:
       - text
+
+    ImageOptions:
+      properties:
+        field_keys:
+          items:
+            type: string
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Field Keys
+        context:
+          $ref: '#/components/schemas/Context'
+        allow_external:
+          type: boolean
+          title: Allow External
+          default: false
+        approved_models:
+          items:
+            $ref: '#/components/schemas/ApprovedVisionModel'
+          type: array
+          maxItems: 3
+          title: Approved Models
+        max_external_calls:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Max External Calls
+          default: 1
+        record_candidates:
+          type: boolean
+          title: Record Candidates
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - field_keys
+      title: ImageOptions
+
+    ApprovedVisionModel:
+      properties:
+        provider:
+          type: string
+          enum:
+          - gemini
+          - openai
+          - groq
+          title: Provider
+        model:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Model
+      additionalProperties: false
+      type: object
+      required:
+      - provider
+      - model
+      title: ApprovedVisionModel
+
+    ImageAnalysis:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        source_id:
+          type: string
+          format: uuid
+          title: Source Id
+        quality:
+          additionalProperties: true
+          type: object
+          title: Quality
+        ocr_status:
+          type: string
+          enum:
+          - completed
+          - unavailable
+          - disabled
+          title: Ocr Status
+        spans:
+          items:
+            $ref: '#/components/schemas/OCRSpan'
+          type: array
+          title: Spans
+        candidates:
+          items:
+            $ref: '#/components/schemas/ImageCandidate'
+          type: array
+          title: Candidates
+        recommendations:
+          items:
+            type: string
+          type: array
+          title: Recommendations
+        trace_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Trace Id
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        vision_mode:
+          anyOf:
+          - type: string
+            enum:
+            - mock
+            - live
+          - type: 'null'
+          title: Vision Mode
+        latency_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Latency Ms
+        attempts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Attempts
+        usage:
+          anyOf:
+          - $ref: '#/components/schemas/ImageUsage'
+          - type: 'null'
+      type: object
+      required:
+      - id
+      - source_id
+      - quality
+      - ocr_status
+      title: ImageAnalysis
+
+    ImageCandidate:
+      properties:
+        observation:
+          $ref: '#/components/schemas/ObservationInput'
+        normalized_value:
+          anyOf:
+          - type: string
+          - type: number
+          - type: integer
+          - type: 'null'
+          title: Normalized Value
+        normalized_unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Normalized Unit
+        provenance:
+          $ref: '#/components/schemas/ExtractionProvenance'
+        uncertain:
+          type: boolean
+          title: Uncertain
+        observation_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Observation Id
+      type: object
+      required:
+      - observation
+      - normalized_value
+      - normalized_unit
+      - provenance
+      - uncertain
+      title: ImageCandidate
+
+    ImageUsage:
+      properties:
+        input_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Input Tokens
+        output_tokens:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Output Tokens
+        estimated_cost_usd:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Estimated Cost Usd
+      type: object
+      title: ImageUsage
+
+    OCRSpan:
+      properties:
+        text:
+          type: string
+          title: Text
+        region:
+          anyOf:
+          - $ref: '#/components/schemas/ImageRegion'
+          - type: 'null'
+        confidence:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: Confidence
+      additionalProperties: false
+      type: object
+      required:
+      - text
+      title: OCRSpan
+
+    ImageRegion:
+      properties:
+        x:
+          type: integer
+          minimum: 0.0
+          title: X
+        y:
+          type: integer
+          minimum: 0.0
+          title: Y
+        width:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Width
+        height:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Height
+      additionalProperties: false
+      type: object
+      required:
+      - x
+      - y
+      - width
+      - height
+      title: ImageRegion
+
+    ExtractionProvenance:
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+          title: Evidence Id
+        method:
+          type: string
+          enum:
+          - ocr
+          - vision
+          title: Method
+        model:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Model
+        prompt_version:
+          type: string
+          title: Prompt Version
+        region:
+          anyOf:
+          - $ref: '#/components/schemas/ImageRegion'
+          - type: 'null'
+        ocr_confidence:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: Ocr Confidence
+        recognized_text:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Recognized Text
+      additionalProperties: false
+      type: object
+      required:
+      - evidence_id
+      - method
+      - model
+      - prompt_version
+      title: ExtractionProvenance

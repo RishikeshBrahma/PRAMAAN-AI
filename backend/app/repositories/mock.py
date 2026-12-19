@@ -95,6 +95,10 @@ class InMemoryTaskRepository:
     def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
         return self._evidence.get(evidence_id)
 
+    def image_by_hash(self, session_id: UUID, digest: str) -> EvidenceRecord | None:
+        return next((r for r in self._evidence.values() if r.evidence.session_id == session_id
+                     and r.evidence.modality == 'image' and r.sha256 == digest), None)
+
     def save_evidence(self, record: EvidenceRecord) -> None:
         self._evidence[record.evidence.id] = record
 

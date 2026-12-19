@@ -15,6 +15,17 @@ class Settings(BaseSettings):
     ai_mode: Literal['mock', 'live'] = 'mock'
     enable_live_llm: bool = False
     enable_live_speech: bool = False
+    enable_live_vision: bool = False
+    enable_local_ocr: bool = False
+    tesseract_executable: str = 'tesseract'
+    tesseract_data_dir: str = ''
+    tesseract_languages: str = 'eng'
+    groq_vision_model: str = ''
+    gemini_vision_model: str = ''
+    openai_vision_model: str = ''
+    groq_vision_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
+    gemini_vision_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
+    openai_vision_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
     enable_paid_llm: bool = False
     enable_future_agi: bool = False
     fi_api_key: SecretStr | None = None
@@ -79,12 +90,16 @@ class Settings(BaseSettings):
     def validate_local_mode(self) -> 'Settings':
         if not self.gemini_api_key or not self.gemini_api_key.get_secret_value():
             self.gemini_api_key = self.google_api_key
-        if self.ai_mode == 'live' and not (self.enable_live_llm or self.enable_live_speech):
+        if self.ai_mode == 'live' and not (self.enable_live_llm or self.enable_live_speech or self.enable_live_vision):
             raise ValueError('Live mode requires explicit enablement')
         if self.enable_paid_llm and not (self.ai_mode == 'live' and self.enable_live_llm):
             raise ValueError('Paid LLM calls require explicit live enablement')
         if self.enable_live_speech and self.ai_mode != 'live':
             raise ValueError('Live speech requires explicit live mode')
+        if self.enable_live_vision and self.ai_mode != 'live':
+            raise ValueError('Live vision requires explicit live mode')
+        if self.tesseract_languages not in {'eng', 'hin', 'ori', 'eng+hin', 'eng+ori', 'eng+hin+ori'}:
+            raise ValueError('Unsupported OCR language selection')
         if self.auth_mode == 'mock' and self.app_env not in {'local', 'test'}:
             raise ValueError('Mock authentication is restricted to local and test environments')
         if self.persistence_mode == 'postgres' and not self.database_url:

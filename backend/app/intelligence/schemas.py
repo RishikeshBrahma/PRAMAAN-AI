@@ -24,6 +24,24 @@ class Source(FrozenModel):
     locator: str | None = Field(default=None, max_length=300)
 
 
+class ImageRegion(FrozenModel):
+    # Pixel coordinates in the original decoded image.
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+
+
+class ExtractionProvenance(FrozenModel):
+    evidence_id: UUID
+    method: Literal['ocr', 'vision']
+    model: str = Field(min_length=1, max_length=80)
+    prompt_version: str
+    region: ImageRegion | None = None
+    ocr_confidence: float | None = Field(default=None, ge=0, le=1)
+    recognized_text: str | None = Field(default=None, max_length=2000, repr=False)
+
+
 class FieldSpec(FrozenModel):
     key: str = Field(min_length=1, max_length=100)
     required: bool = True
@@ -55,6 +73,7 @@ class Observation(FrozenModel):
     supersedes_id: UUID | None = None
     resolution_reason: str | None = None
     source_quality: tuple[str, ...] = ()
+    provenance: ExtractionProvenance | None = None
 
 
 class ObservationInput(FrozenModel):

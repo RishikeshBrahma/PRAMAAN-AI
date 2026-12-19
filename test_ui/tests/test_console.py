@@ -73,6 +73,11 @@ class ConsoleTests(unittest.TestCase):
                 return {'suggestions': [{'observation': {'field_key': 'length', 'raw_value': 12, 'unit': 'm',
                     'sources': [{'evidence_id': EID, 'modality': 'text'}]}, 'needs_confirmation': True,
                     'question': 'Confirm length: 12 m.'}], 'clarifications': []}
+            if path.endswith('/quality'):
+                return {'status': 'acceptable', 'signals': ['image_sharpness_measured']}
+            if path.endswith('/analyze'):
+                return {'source_id': EID, 'quality': {'status': 'acceptable'}, 'ocr_status': 'completed',
+                        'spans': [], 'candidates': [], 'recommendations': [], 'provider': None}
             if path.endswith('/evidence'):
                 return {'id': EID}
             if path.endswith('/observations'):
@@ -204,6 +209,21 @@ class ConsoleTests(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertTrue(at.error)
         self.assertIsNone(at.session_state['auth'])
+
+    def test_image_analysis_requires_submission(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        at.radio[0].set_value('Image testing').run()
+        next(w for w in at.text_input if w.label == 'Session UUID').set_value(SID).run()
+        next(w for w in at.text_input if w.label == 'Image evidence UUID').set_value(EID).run()
+        self.assertFalse(any(path.endswith('/analyze') for _, path, _, _ in self.calls))
+        next(w for w in at.text_input if w.label == 'Template field keys, comma separated').set_value('length')
+        next(b for b in at.form_submit_button if b.label == 'Analyze image').click().run()
+        self.assertFalse(at.exception)
+        request = next(kwargs for _, path, _, kwargs in self.calls if path.endswith('/analyze'))
+        self.assertFalse(request['json']['allow_external'])
 
 
 if __name__ == '__main__':

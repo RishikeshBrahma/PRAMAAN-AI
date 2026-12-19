@@ -24,12 +24,16 @@ class RouteRequest:
     content: object = field(repr=False)
     source_ids: tuple[UUID, ...] = ()
     consent: bool = False
+    approved_scopes: tuple[Scope, ...] | None = None
+    max_attempts: int | None = None
 
     def __post_init__(self):
         if not isinstance(self.request_id, UUID) or self.capability not in {'text', 'vision', 'stt', 'tts'}:
             raise ValueError('Invalid routing request')
         if any(not isinstance(source, UUID) for source in self.source_ids):
             raise ValueError('Invalid source identifier')
+        if self.max_attempts is not None and not 1 <= self.max_attempts <= 10:
+            raise ValueError('Invalid attempt budget')
 
 
 @dataclass(frozen=True)
@@ -109,6 +113,7 @@ class ProviderRouter:
             return 'mock_mode'
         if not registration.adapter.is_mock:
             enabled = (self.settings.enable_live_speech if request.capability in {'stt', 'tts'}
+                       else self.settings.enable_live_vision if request.capability == 'vision'
                        else self.settings.enable_live_llm)
             if not enabled:
                 return 'mock_mode'
@@ -194,13 +199,16 @@ class ProviderRouter:
                 run.skip(provider, 'not_registered')
                 logger.info('request=%s provider=%s skipped=not_registered', request.request_id, provider)
                 continue
+            if request.approved_scopes is not None and registration.scope not in request.approved_scopes:
+                run.skip(provider, 'consent')
+                continue
             reason = self._policy(registration, request)
             if reason:
                 run.skip(provider, reason)
                 logger.info('request=%s scope=%s skipped=%s', request.request_id, registration.scope.log_id(), reason)
                 continue
             remaining = deadline - time.monotonic()
-            if attempts >= self.settings.llm_max_calls or remaining <= 0:
+            if attempts >= min(self.settings.llm_max_calls, request.max_attempts or self.settings.llm_max_calls) or remaining <= 0:
                 break
             global_lease, reason = await self._acquire(Scope.provider_wide(provider), remaining)
             if global_lease is None:

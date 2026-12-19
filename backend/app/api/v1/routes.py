@@ -10,6 +10,7 @@ from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Prof
 from app.schemas.tasks import Action
 from app.intelligence.schemas import Confirmation, Graph, Observation, ObservationInput
 from app.services.speech import ExtractSpeech, ExtractText, Speak, SpeechOptions, SpeechSuggestions, Transcript
+from app.services.vision import ImageAnalysis, ImageOptions
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -95,6 +96,19 @@ def text_evidence(session_id: UUID, body: TextEvidence, request: Request, actor:
             operation_id='getEvidence', tags=['evidence'])
 def get_evidence(session_id: UUID, evidence_id: UUID, request: Request, actor: CurrentProfile) -> Evidence:
     return request.app.state.evidence_service.get(actor, session_id, evidence_id)
+
+
+@router.get('/sessions/{session_id}/images/{image_id}/quality', response_model=dict,
+            operation_id='imageQuality', tags=['vision'])
+def image_quality(session_id: UUID, image_id: UUID, request: Request, actor: CurrentProfile) -> dict:
+    return request.app.state.image_service.quality(actor, session_id, image_id)
+
+
+@router.post('/sessions/{session_id}/images/{image_id}/analyze', response_model=ImageAnalysis,
+             operation_id='analyzeImage', tags=['vision'])
+def analyze_image(session_id: UUID, image_id: UUID, body: ImageOptions,
+                  request: Request, actor: CurrentProfile) -> ImageAnalysis:
+    return request.app.state.image_service.analyze(actor, session_id, image_id, body)
 
 
 @router.get('/sessions/{session_id}/observations', response_model=list[Observation],

@@ -55,3 +55,7 @@ Added gated provider verification, expanded deterministic error classification, 
 ## Phase 6.3
 
 Added bounded Sarvam speech adapters, source-linked transcription, reviewable extraction suggestions, typed input fallback and push-to-talk testing. See the [Phase 6.3 review](PHASE6_3_REVIEW.md) for verification and limitations. Live speech verification remains pending approval and account configuration.
+
+## Phase 6.4
+
+Added local-first image analysis, optional Tesseract OCR, gated vision adapters, source-linked candidates and camera testing. See [Phase 6.4 review](PHASE6_4_REVIEW.md) for configuration, verification and limitations.

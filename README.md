@@ -55,3 +55,7 @@ Phase 5 adds the [temporary Streamlit testing console](test_ui/README.md). It ca
 See [development progress](docs/DEVELOPMENT_PROGRESS.md), [Phase 3 verification](docs/PHASE3_REVIEW.md) and [Phase 4 review](docs/PHASE4_REVIEW.md). The organizer task pack remains unavailable. Local fixtures are explicitly synthetic.
 
 Phase 6.3 adds optional Sarvam speech processing and a push-to-talk testing console. Speech remains disabled by default. See the [speech review](docs/PHASE6_3_REVIEW.md) for configuration, consent and pending live verification.
+
+### Vision and OCR
+
+Optional local Tesseract setup and gated vision configuration are described in [Phase 6.4](docs/PHASE6_4_REVIEW.md). The Python dependency lock is unchanged. Local OCR and live vision are disabled by default.

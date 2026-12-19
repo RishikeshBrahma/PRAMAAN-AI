@@ -4,7 +4,7 @@ from app.ai.observability import Observability
 from app.core.errors import AppError
 from app.intelligence import engine, planner, workflow
 from app.intelligence.normalization import normalize
-from app.intelligence.schemas import Confirmation, FieldSpec, Graph, Observation, ObservationInput, Snapshot
+from app.intelligence.schemas import Confirmation, ExtractionProvenance, FieldSpec, Graph, Observation, ObservationInput, Snapshot
 from app.intelligence.validation import RuleSpec
 from app.repositories.base import TaskRepository
 from app.schemas.tasks import Profile, Session
@@ -72,7 +72,8 @@ class IntelligenceService:
         self.repository.save_snapshot(updated.id, updated.revision, snapshot)
         return updated
 
-    def record(self, actor: Profile, session_id: UUID, body: ObservationInput, key: str) -> Observation:
+    def record(self, actor: Profile, session_id: UUID, body: ObservationInput, key: str,
+               provenance: ExtractionProvenance | None = None) -> Observation:
         self.tasks.require_worker_session(actor, session_id)
 
         def create():
@@ -105,12 +106,15 @@ class IntelligenceService:
             obs = Observation(id=uuid4(), field_key=field.key, raw_value=body.raw_value,
                 normalized_value=normalized.value, unit=normalized.unit, raw_unit=body.unit, context=body.context,
                 status='invalid' if normalized.error else 'unconfirmed', revision=revision, sources=body.sources,
-                source_quality=tuple(quality))
+                source_quality=tuple(quality), provenance=provenance)
             self.repository.save_observation(session_id, obs)
             self._recompute(session, history + [obs])
             return obs
 
-        return self.tasks.once(actor, 'recordObservation', key, [str(session_id), body.model_dump(mode='json')], create)
+        payload = [str(session_id), body.model_dump(mode='json')]
+        if provenance:
+            payload.append(provenance.model_dump(mode='json'))
+        return self.tasks.once(actor, 'recordObservation', key, payload, create)
 
     def confirm(self, actor: Profile, session_id: UUID, body: Confirmation, key: str) -> Session:
         self.tasks.require_worker_session(actor, session_id)

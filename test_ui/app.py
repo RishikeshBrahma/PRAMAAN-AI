@@ -141,12 +141,19 @@ def evidence():
         return
     st.caption('Uploads preserve original evidence. Candidates must be entered and confirmed separately.')
     modality = st.selectbox('File modality', ['image', 'audio', 'document'])
+    camera = st.camera_input('Capture a photograph') if modality == 'image' else None
     with st.form('upload'):
         upload = st.file_uploader('Evidence file', max_upload_size=25,
                                   type={'image': ['png', 'jpg', 'jpeg', 'webp'],
                                         'audio': ['wav', 'ogg', 'flac', 'mp3'],
                                         'document': ['pdf']}[modality])
+        if modality == 'image' and (camera or upload):
+            try:
+                st.image(camera or upload, caption='Image preview', alt='Photograph selected for evidence upload')
+            except (ValueError, OSError):
+                st.warning('Preview unavailable. Check the image format before uploading.')
         if st.form_submit_button('Upload evidence'):
+            upload = camera or upload
             if upload is None:
                 raise ConsoleError('Choose a file first.')
             data = upload.getvalue()
@@ -339,6 +346,56 @@ def speech():
     st.caption('Text evidence and manual candidates remain available in Evidence capture.')
 
 
+def vision():
+    st.subheader('Image and OCR testing')
+    sid = selected_session()
+    if not sid:
+        return
+    st.caption('Upload or capture a photograph in Evidence capture first. Results require human review.')
+    images = [eid for eid, value in st.session_state.uploads.items()
+              if value['session'] == sid and value['modality'] == 'image']
+    image_id = st.text_input('Image evidence UUID', value=images[-1] if images else '')
+    if not image_id:
+        return
+    image_id = resource_id(image_id)
+    if st.button('Inspect image quality'):
+        st.json(call('GET', f'/sessions/{sid}/images/{image_id}/quality'))
+    with st.form('image_analysis'):
+        keys = st.text_input('Template field keys, comma separated')
+        external = st.checkbox('I approve sending this image to configured vision providers if local OCR is insufficient')
+        models = st.text_input('Approved provider and model pairs, comma separated',
+                               placeholder='gemini:gemini-3.5-flash-lite')
+        budget = st.number_input('Maximum external requests', min_value=1, max_value=3, value=1, step=1)
+        record = st.checkbox('Record unconfirmed candidates in the workflow')
+        if st.form_submit_button('Analyze image'):
+            pairs = [p.strip().split(':', 1) for p in models.split(',') if p.strip()] if external else []
+            if any(len(p) != 2 for p in pairs):
+                raise ConsoleError('Enter approved models as provider:model pairs.')
+            body = {'field_keys': [k.strip() for k in keys.split(',') if k.strip()],
+                    'allow_external': external, 'record_candidates': record, 'max_external_calls': int(budget),
+                    'approved_models': [{'provider': p[0], 'model': p[1]} for p in pairs]}
+            result = call('POST', f'/sessions/{sid}/images/{image_id}/analyze', json=body)
+            st.session_state.image_result = (sid, result)
+    saved = st.session_state.get('image_result')
+    if saved and saved[0] == sid and saved[1]['source_id'] == image_id:
+        result = saved[1]
+        st.write('Quality', result['quality'])
+        st.write('Local OCR status', result['ocr_status'])
+        st.write('OCR lines')
+        st.json(result['spans'])
+        st.write('Extraction candidates and source links')
+        st.json(result['candidates'])
+        st.write('Provider', result.get('provider') or 'Local OCR')
+        if result.get('vision_mode'):
+            st.write('Vision mode', result['vision_mode'])
+        for recommendation in result['recommendations']:
+            st.info(recommendation)
+        if st.button('Inspect current contradictions'):
+            st.json(call('GET', f'/sessions/{sid}').get('issues', []))
+        st.caption('Use Workflow and graph to inspect recorded candidates and confirm or correct them.')
+    st.caption('Provider diagnostics are available in the separate administrator panel.')
+
+
 def diagnostics():
     st.subheader('Provider diagnostics')
     if st.session_state.profile['role'] == 'admin':
@@ -376,7 +433,7 @@ try:
                 for key in list(st.session_state):
                     del st.session_state[key]
                 st.rerun()
-            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Provider diagnostics'])
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Provider diagnostics'])
         if section == 'Work assignment':
             work()
         elif section == 'Evidence capture':
@@ -385,6 +442,8 @@ try:
             intelligence()
         elif section == 'Speech testing':
             speech()
+        elif section == 'Image testing':
+            vision()
         else:
             diagnostics()
 except ConsoleError as error:

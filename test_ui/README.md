@@ -51,3 +51,7 @@ The console supports manual observation entry. Extraction, live provider diagnos
 ## Phase 6.3 speech testing
 
 Select Speech testing after opening a worker session. Record and stop a short clip, then explicitly approve transcription. Review the transcript, select template field keys and separately approve extraction. Record a suggestion and confirm or correct it. Typed input can be saved and extracted through the same workflow. Spoken responses require a separate approval. The API keeps live processing disabled by default. See [the speech review](../docs/PHASE6_3_REVIEW.md).
+
+### Image testing
+
+Use Evidence capture to upload or capture a photograph. Open Image testing, select the evidence UUID and enter template field keys. Local OCR requires the optional Tesseract configuration described in [Phase 6.4](../docs/PHASE6_4_REVIEW.md). External vision is off unless the server and the request both authorize the specified models and request budget. Review candidates in Workflow and graph.

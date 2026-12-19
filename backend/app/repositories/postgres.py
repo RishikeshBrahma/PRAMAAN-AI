@@ -163,6 +163,13 @@ class PostgresTaskRepository:
             evidence = Evidence(id=row.id, session_id=row.session_id, modality=row.modality, status=row.status)
             return EvidenceRecord(evidence, row.object_key, row.sha256, row.mime, row.size_bytes, row.actor_id, row.idempotency_key, row.quality)
 
+    def image_by_hash(self, session_id: UUID, digest: str) -> EvidenceRecord | None:
+        with self._db() as db:
+            row = db.scalar(select(EvidenceRow.id).where(EvidenceRow.session_id == session_id,
+                EvidenceRow.modality == 'image', EvidenceRow.sha256 == digest)
+                .order_by(EvidenceRow.created_at, EvidenceRow.id).limit(1))
+            return self.evidence(row) if row else None
+
     def save_evidence(self, record: EvidenceRecord) -> None:
         with self._db() as db:
             db.add(EvidenceRow(id=record.evidence.id, session_id=record.evidence.session_id,
@@ -184,6 +191,9 @@ class PostgresTaskRepository:
             if previous:
                 if previous.fingerprint != fingerprint:
                     raise AppError(409, 'idempotency_conflict', 'Idempotency key was used with a different request.')
+                if operation == 'imageAnalysis':
+                    from app.services.vision import ImageAnalysis
+                    return ImageAnalysis.model_validate(previous.response)
                 model = {'createOrder': Order, 'assignOrder': Order, 'startSession': TaskSession,
                          'uploadEvidence': Evidence, 'textEvidence': Evidence, 'speechTranscribe': Evidence,
                          'recordObservation': Observation, 'confirmObservation': TaskSession}[operation]
