@@ -16,10 +16,10 @@ from app.ai.providers.health import Scope
 from app.core.config import Settings
 
 logger = logging.getLogger('pramaan.observability')
-SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract']
+SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract']
 SAFE_ATTRIBUTES = frozenset({'trace_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
-                            'cost_usd', 'attempts'})
+                            'cost_usd', 'attempts', 'pages', 'ocr_pages'})
 SAFE_ENUMS = {
     'provider': {'groq', 'gemini', 'openai', 'sarvam'},
     'capability': {'text', 'vision', 'stt', 'tts'},
@@ -167,7 +167,7 @@ class Observability:
         safe = safe_attributes(attributes)
         manager = None
         span = None
-        if self.sink and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract'}:
+        if self.sink and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract'}:
             try:
                 manager = self.sink.span(name, safe, root)
                 span = manager.__enter__()

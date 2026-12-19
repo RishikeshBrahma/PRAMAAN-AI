@@ -59,3 +59,7 @@ Added bounded Sarvam speech adapters, source-linked transcription, reviewable ex
 ## Phase 6.4
 
 Added local-first image analysis, optional Tesseract OCR, gated vision adapters, source-linked candidates and camera testing. See [Phase 6.4 review](PHASE6_4_REVIEW.md) for configuration, verification and limitations.
+
+## Phase 6.5
+
+Added local-first PDF extraction, bounded page OCR, page-linked observations, authorized original retrieval and explicit expert assignment. See [Phase 6.5 review](PHASE6_5_REVIEW.md) for verification and limitations.

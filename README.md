@@ -59,3 +59,7 @@ Phase 6.3 adds optional Sarvam speech processing and a push-to-talk testing cons
 ### Vision and OCR
 
 Optional local Tesseract setup and gated vision configuration are described in [Phase 6.4](docs/PHASE6_4_REVIEW.md). The Python dependency lock is unchanged. Local OCR and live vision are disabled by default.
+
+### Document evidence
+
+The local-first PDF workflow supports page-linked extraction and authorized original review. See [Phase 6.5](docs/PHASE6_5_REVIEW.md) and the [testing console](test_ui/README.md).

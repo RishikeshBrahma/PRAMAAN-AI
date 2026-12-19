@@ -55,3 +55,7 @@ Select Speech testing after opening a worker session. Record and stop a short cl
 ### Image testing
 
 Use Evidence capture to upload or capture a photograph. Open Image testing, select the evidence UUID and enter template field keys. Local OCR requires the optional Tesseract configuration described in [Phase 6.4](../docs/PHASE6_4_REVIEW.md). External vision is off unless the server and the request both authorize the specified models and request budget. Review candidates in Workflow and graph.
+
+### Document testing
+
+Upload a PDF in Evidence capture and open Document testing. Inspect its status, enter required template field keys and analyze it. The console displays page text, OCR regions, candidates, missing fields and recommendations returned by the API. Select recording to create unconfirmed observations, then review them in Workflow and graph. External text processing requires explicit model approval and a request budget as well as server policy. Supervisors can assign an expert reviewer to the order for authorized original-PDF access.

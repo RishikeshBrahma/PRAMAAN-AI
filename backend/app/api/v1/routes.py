@@ -6,11 +6,12 @@ from fastapi import APIRouter, File, Form, Header, Request, Response, UploadFile
 from app.ai.observability import DiagnosticsReport
 from app.core.errors import AppError, ErrorResponse
 from app.core.security import CurrentProfile
-from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
+from app.schemas.tasks import Assign, AssignReviewer, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
 from app.schemas.tasks import Action
 from app.intelligence.schemas import Confirmation, Graph, Observation, ObservationInput
 from app.services.speech import ExtractSpeech, ExtractText, Speak, SpeechOptions, SpeechSuggestions, Transcript
 from app.services.vision import ImageAnalysis, ImageOptions
+from app.services.documents import DocumentAnalysis, DocumentOptions
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -68,6 +69,11 @@ def assign_order(order_id: UUID, body: Assign, key: IdempotencyKey, request: Req
     return request.app.state.task_service.assign(actor, order_id, body, key)
 
 
+@router.post('/work-orders/{order_id}/reviewer', response_model=Order, operation_id='assignReviewer', tags=['work orders'])
+def assign_reviewer(order_id: UUID, body: AssignReviewer, key: IdempotencyKey, request: Request, actor: CurrentProfile) -> Order:
+    return request.app.state.task_service.assign_reviewer(actor, order_id, body, key)
+
+
 @router.post('/work-orders/{order_id}/start', response_model=Session, response_model_exclude_none=True, operation_id='startSession', tags=['sessions'])
 def start_session(order_id: UUID, key: IdempotencyKey, request: Request, actor: CurrentProfile) -> Session:
     return request.app.state.task_service.start(actor, order_id, key)
@@ -83,7 +89,8 @@ def get_session(session_id: UUID, request: Request, actor: CurrentProfile) -> Se
 def upload_evidence(session_id: UUID, request: Request, actor: CurrentProfile, key: IdempotencyKey,
                     file: Annotated[UploadFile, File()], modality: Annotated[Literal['audio', 'image', 'document'], Form()]) -> Evidence:
     data = file.file.read(request.app.state.settings.max_upload_bytes + 1)
-    return request.app.state.evidence_service.ingest(actor, session_id, key, modality, data)
+    return request.app.state.evidence_service.ingest(actor, session_id, key, modality, data,
+                                                      declared_mime=file.content_type)
 
 
 @router.post('/sessions/{session_id}/text', response_model=Evidence, response_model_exclude_none=True,
@@ -109,6 +116,28 @@ def image_quality(session_id: UUID, image_id: UUID, request: Request, actor: Cur
 def analyze_image(session_id: UUID, image_id: UUID, body: ImageOptions,
                   request: Request, actor: CurrentProfile) -> ImageAnalysis:
     return request.app.state.image_service.analyze(actor, session_id, image_id, body)
+
+
+@router.get('/sessions/{session_id}/documents/{document_id}/status', response_model=dict,
+            operation_id='documentStatus', tags=['documents'])
+def document_status(session_id: UUID, document_id: UUID, request: Request, actor: CurrentProfile) -> dict:
+    return request.app.state.document_service.status(actor, session_id, document_id)
+
+
+@router.get('/sessions/{session_id}/documents/{document_id}/original', response_class=Response,
+            responses={200: {'content': {'application/pdf': {'schema': {'type': 'string', 'format': 'binary'}}}}},
+            operation_id='getOriginalDocument', tags=['documents'])
+def original_document(session_id: UUID, document_id: UUID, request: Request, actor: CurrentProfile) -> Response:
+    data = request.app.state.document_service.original(actor, session_id, document_id)
+    return Response(data, media_type='application/pdf', headers={'Cache-Control': 'no-store',
+        'Content-Disposition': 'attachment; filename="evidence.pdf"', 'X-Content-Type-Options': 'nosniff'})
+
+
+@router.post('/sessions/{session_id}/documents/{document_id}/analyze', response_model=DocumentAnalysis,
+             operation_id='analyzeDocument', tags=['documents'])
+def analyze_document(session_id: UUID, document_id: UUID, body: DocumentOptions,
+                     request: Request, actor: CurrentProfile) -> DocumentAnalysis:
+    return request.app.state.document_service.analyze(actor, session_id, document_id, body)
 
 
 @router.get('/sessions/{session_id}/observations', response_model=list[Observation],

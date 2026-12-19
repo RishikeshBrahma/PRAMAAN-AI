@@ -28,6 +28,7 @@ from app.repositories.base import TaskRepository
 from app.repositories.mock import InMemoryTaskRepository
 from app.repositories.postgres import PostgresTaskRepository
 from app.services.evidence import EvidenceService
+from app.services.documents import DocumentService
 from app.services.intelligence import IntelligenceService
 from app.services.speech import SpeechService
 from app.services.vision import ImageService
@@ -78,11 +79,13 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
         app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
     app.state.storage = storage
     app.state.evidence_service = EvidenceService(repository, app.state.task_service, storage, settings.max_upload_bytes,
-                                                 app.state.observability)
+                                                 app.state.observability, settings.pdf_max_pages)
     app.state.speech_service = SpeechService(repository, app.state.task_service, app.state.intelligence_service,
                                              storage, app.state.provider_router)
     app.state.image_service = ImageService(repository, app.state.task_service, app.state.intelligence_service,
                                           storage, app.state.provider_router, TesseractOCR(settings), settings)
+    app.state.document_service = DocumentService(repository, app.state.task_service, app.state.intelligence_service,
+        storage, app.state.provider_router, TesseractOCR(settings), settings)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_allowed_origins,
                        allow_credentials=False, allow_methods=['GET', 'POST', 'OPTIONS'],
@@ -103,7 +106,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
             logger.error('request_id=%s unhandled_error_type=%s', request.state.request_id, type(exc).__name__)
             response = error_response(request, 500, 'internal_error', 'An unexpected error occurred.')
         response.headers['X-Request-ID'] = request.state.request_id
-        if '/speech/' in request.url.path or '/images/' in request.url.path:
+        if '/speech/' in request.url.path or '/images/' in request.url.path or '/documents/' in request.url.path:
             response.headers['Cache-Control'] = 'no-store'
         route = request.scope.get('route')
         logger.info('request_id=%s method=%s route=%s status=%s duration_ms=%.1f',

@@ -127,6 +127,8 @@ pyjwt==2.15.1
     # via
     #   -r backend/requirements.txt
     #   supabase-auth
+pymupdf==1.28.2
+    # via -r backend/requirements.txt
 pytest==8.4.2
     # via
     #   -r backend/requirements.txt

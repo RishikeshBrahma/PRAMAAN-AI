@@ -76,8 +76,9 @@ class ConsoleClient:
                 label = f' ({code})' if isinstance(code, str) and code in SAFE_ERROR_CODES else ''
                 raise ConsoleError(f'Service returned HTTP {response.status_code}{label}.{suffix}', response.status_code)
             if binary:
-                if response.headers.get('content-type', '').split(';')[0] != 'audio/wav':
-                    raise ConsoleError('The service returned an invalid audio response.')
+                expected = 'audio/wav' if binary is True else binary
+                if response.headers.get('content-type', '').split(';')[0] != expected:
+                    raise ConsoleError('The service returned an invalid binary response.')
                 return response.content
             return response.json() if response.content else None
         except (httpx.HTTPError, ValueError):

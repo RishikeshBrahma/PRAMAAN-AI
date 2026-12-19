@@ -46,12 +46,17 @@ class Assign(BaseModel):
     worker_id: UUID
 
 
+class AssignReviewer(BaseModel):
+    reviewer_id: UUID
+
+
 class Order(BaseModel):
     id: UUID
     template_id: UUID
     site: str
     status: str
     worker_id: UUID | None = None
+    reviewer_id: UUID | None = None
     revision: int
 
 

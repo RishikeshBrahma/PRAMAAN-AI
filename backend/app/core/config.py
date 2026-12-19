@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     enable_live_speech: bool = False
     enable_live_vision: bool = False
     enable_local_ocr: bool = False
+    pdf_max_pages: int = Field(default=50, ge=1, le=200)
+    pdf_render_dpi: int = Field(default=150, ge=72, le=300)
+    pdf_processing_seconds: float = Field(default=45, ge=1, le=180)
+    pdf_max_render_pixels: int = Field(default=12_000_000, ge=100_000, le=16_000_000)
     tesseract_executable: str = 'tesseract'
     tesseract_data_dir: str = ''
     tesseract_languages: str = 'eng'

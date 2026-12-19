@@ -90,3 +90,7 @@ TaskService.create_order(template_version, site, supervisor), assign(order, work
 Image quality uses the existing OpenCV service. An optional local Tesseract CLI supplies source regions and text lines. The existing provider router handles explicitly approved vision model scopes and call budgets. Original evidence remains in private storage, while unconfirmed observations and provenance use the existing intelligence persistence.
 
 The image analysis cache uses the existing actor-scoped idempotency store. As with speech transcription, bounded inference runs while the idempotency transaction is held to serialize identical requests. This is an exception to the general preference above for inference outside database transactions. A future design can revisit connection occupancy if concurrent workloads require it.
+
+## Phase 6.5 document evidence
+
+PDFs use the existing private evidence store. The document service verifies hashes, extracts embedded text or bounded local OCR, and records page-linked candidates through the deterministic intelligence service. External semantic extraction is separately authorized through the existing router. An explicitly assigned expert can retrieve the original PDF. See [Phase 6.5](../../docs/PHASE6_5_REVIEW.md).

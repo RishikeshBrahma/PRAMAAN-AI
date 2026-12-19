@@ -12,7 +12,7 @@ from app.intelligence import engine, planner
 from app.intelligence.schemas import FieldSpec
 from app.intelligence.validation import RuleSpec
 from app.repositories.base import OrderRecord, TaskRepository
-from app.schemas.tasks import Assign, CreateOrder, Order, Profile, Session, Template
+from app.schemas.tasks import Assign, AssignReviewer, CreateOrder, Order, Profile, Session, Template
 
 T = TypeVar('T', bound=BaseModel)
 
@@ -35,7 +35,7 @@ class TaskService:
             raise AppError(400, 'invalid_idempotency_key', 'Idempotency-Key must contain 1 to 200 characters.')
         def audited() -> T:
             result = action()
-            refs = {'resource_id': str(result.id)}
+            refs = {'resource_id': str(getattr(result, 'id'))}
             if hasattr(result, 'session_id'):
                 refs['session_id'] = str(result.session_id)
             if hasattr(result, 'order_id'):
@@ -53,13 +53,15 @@ class TaskService:
 
     @staticmethod
     def _visible(actor: Profile, record: OrderRecord) -> bool:
-        return actor.role == 'admin' or (actor.role == 'supervisor' and record.created_by == actor.id) or (actor.role == 'worker' and record.order.worker_id == actor.id)
+        return (actor.role == 'admin' or (actor.role == 'supervisor' and record.created_by == actor.id)
+                or (actor.role == 'worker' and record.order.worker_id == actor.id)
+                or (actor.role == 'expert' and record.order.reviewer_id == actor.id))
 
     def templates(self) -> list[Template]:
         return self.repository.templates()
 
     def list_orders(self, actor: Profile, mine: bool = False) -> list[Order]:
-        self._role(actor, *(['worker'] if mine else ['supervisor', 'admin']))
+        self._role(actor, *(['worker', 'expert'] if mine else ['supervisor', 'admin']))
         with self.repository.transaction():
             return [r.order.model_copy(deep=True) for r in self.repository.orders() if self._visible(actor, r)]
 
@@ -92,6 +94,22 @@ class TaskService:
             return order
 
         return self.once(actor, 'assignOrder', key, [str(order_id), str(body.worker_id)], assign_worker)
+
+    def assign_reviewer(self, actor: Profile, order_id: UUID, body: AssignReviewer, key: str) -> Order:
+        self._role(actor, 'supervisor', 'admin')
+
+        def assign() -> Order:
+            record = self._order(order_id)
+            if not self._visible(actor, record):
+                raise AppError(404, 'not_found', 'Work order not found.')
+            reviewer = self.repository.profile(body.reviewer_id)
+            if reviewer is None or reviewer.role != 'expert':
+                raise AppError(404, 'reviewer_not_found', 'Expert reviewer not found.')
+            order = record.order.model_copy(update={'reviewer_id': reviewer.id, 'revision': record.order.revision + 1})
+            self.repository.save_order(replace(record, order=order), actor.id)
+            return order
+
+        return self.once(actor, 'assignReviewer', key, [str(order_id), str(body.reviewer_id)], assign)
 
     def start(self, actor: Profile, order_id: UUID, key: str) -> Session:
         self._role(actor, 'worker')

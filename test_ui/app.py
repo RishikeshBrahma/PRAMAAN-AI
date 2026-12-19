@@ -98,7 +98,7 @@ def work():
             if st.button('Allow a new identical order'):
                 st.session_state.intent_keys = {k: v for k, v in st.session_state.intent_keys.items() if not k.startswith('create:')}
         orders = call('GET', '/work-orders')
-    elif role == 'worker':
+    elif role in ('worker', 'expert'):
         orders = call('GET', '/work-orders/my')
     else:
         st.info('This role has no work-order listing operation.')
@@ -116,6 +116,12 @@ def work():
                 result = call('POST', f"/work-orders/{order['id']}/assign", intent('assign', [order['id'], body]), json=body)
                 st.success('Assignment saved.')
                 st.json(result)
+        with st.form('assign_reviewer'):
+            reviewer = st.text_input('Expert reviewer UUID')
+            if st.form_submit_button('Assign expert reviewer'):
+                body = {'reviewer_id': resource_id(reviewer)}
+                st.json(call('POST', f"/work-orders/{order['id']}/reviewer",
+                             intent('reviewer', [order['id'], body]), json=body))
     if role == 'worker' and st.button('Start or resume session'):
         result = call('POST', f"/work-orders/{order['id']}/start", intent('start', order['id']))
         st.session_state.active_session = result['id']
@@ -159,7 +165,8 @@ def evidence():
             data = upload.getvalue()
             key = intent('upload', [sid, modality, hashlib.sha256(data).hexdigest()])
             result = call('POST', f'/sessions/{sid}/evidence', key, data={'modality': modality},
-                          files={'file': ('evidence.bin', data, 'application/octet-stream')})
+                          files={'file': ('evidence.pdf' if modality == 'document' else 'evidence.bin',
+                                          data, 'application/pdf' if modality == 'document' else 'application/octet-stream')})
             st.session_state.uploads[result['id']] = {'session': sid, 'modality': modality}
             st.success('Evidence received.')
             st.code(result['id'], language=None)
@@ -396,6 +403,63 @@ def vision():
     st.caption('Provider diagnostics are available in the separate administrator panel.')
 
 
+def documents():
+    st.subheader('Document testing')
+    sid = selected_session()
+    if not sid:
+        return
+    ids = [eid for eid, value in st.session_state.uploads.items()
+           if value['session'] == sid and value['modality'] == 'document']
+    document_id = st.text_input('Document evidence UUID', value=ids[-1] if ids else '')
+    if not document_id:
+        return
+    document_id = resource_id(document_id)
+    base = f'/sessions/{sid}/documents/{document_id}'
+    if st.button('Inspect document status'):
+        st.json(call('GET', base + '/status'))
+    if st.button('Retrieve original PDF'):
+        data = call('GET', base + '/original', binary='application/pdf')
+        st.download_button('Download authorized original', data, file_name='evidence.pdf', mime='application/pdf')
+    if st.session_state.profile['role'] != 'worker':
+        return
+    with st.form('document_analysis'):
+        keys = st.text_input('Required field keys, comma separated')
+        asset = st.text_input('Asset ID')
+        measurement = st.text_input('Measurement type')
+        period = st.text_input('Period')
+        external = st.checkbox('Approve sending document text to the specified models')
+        models = st.text_input('Approved provider:model pairs, comma separated')
+        budget = st.number_input('Document external request budget', min_value=1, max_value=3, value=1)
+        record = st.checkbox('Record unconfirmed document candidates')
+        if st.form_submit_button('Analyze document'):
+            pairs = [p.strip().split(':', 1) for p in models.split(',') if p.strip()] if external else []
+            if any(len(p) != 2 for p in pairs):
+                raise ConsoleError('Enter approved models as provider:model pairs.')
+            body = {'field_keys': [k.strip() for k in keys.split(',') if k.strip()],
+                    'context': {'asset_id': asset or None, 'measurement_type': measurement or None,
+                                'period': period or None}, 'allow_external': external,
+                    'approved_models': [{'provider': p[0], 'model': p[1]} for p in pairs],
+                    'max_external_calls': int(budget), 'record_candidates': record}
+            st.session_state.document_result = (sid, document_id, call('POST', base + '/analyze', json=body))
+    saved = st.session_state.get('document_result')
+    if saved and saved[:2] == (sid, document_id):
+        result = saved[2]
+        st.write('Page text and OCR results')
+        st.json(result['pages'])
+        st.write('Source-linked candidates')
+        st.json(result['candidates'])
+        st.write('Missing fields', result['missing_fields'])
+        st.write('Ambiguous fields', result['ambiguous_fields'])
+        for message in result['recommendations']:
+            st.info(message)
+        if result.get('execution_mode'):
+            st.write('Provider mode', result['execution_mode'])
+        if st.button('Inspect document conflicts and next action'):
+            state = call('GET', f'/sessions/{sid}')
+            st.json(state.get('issues', []))
+            st.json(call('GET', f'/sessions/{sid}/next-action'))
+
+
 def diagnostics():
     st.subheader('Provider diagnostics')
     if st.session_state.profile['role'] == 'admin':
@@ -433,7 +497,7 @@ try:
                 for key in list(st.session_state):
                     del st.session_state[key]
                 st.rerun()
-            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Provider diagnostics'])
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Document testing', 'Provider diagnostics'])
         if section == 'Work assignment':
             work()
         elif section == 'Evidence capture':
@@ -444,6 +508,8 @@ try:
             speech()
         elif section == 'Image testing':
             vision()
+        elif section == 'Document testing':
+            documents()
         else:
             diagnostics()
 except ConsoleError as error:

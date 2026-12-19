@@ -70,7 +70,8 @@ class PostgresTaskRepository:
     def _record(self, db: Session, row: OrderRow) -> OrderRecord:
         assignment = self._active_assignment(db, row.id)
         order = Order(id=row.id, template_id=row.template_id, site=row.site, status=row.status,
-                      worker_id=assignment.worker_id if assignment else None, revision=row.revision)
+                      worker_id=assignment.worker_id if assignment else None, reviewer_id=row.reviewer_id,
+                      revision=row.revision)
         return OrderRecord(order, row.created_by, row.priority, row.due_at)
 
     def orders(self) -> list[OrderRecord]:
@@ -92,11 +93,11 @@ class PostgresTaskRepository:
             if row is None:
                 row = OrderRow(id=order.id, template_id=order.template_id, created_by=record.created_by,
                                site=order.site, priority=record.priority, due_at=record.due_at,
-                               status=order.status, revision=order.revision)
+                               status=order.status, revision=order.revision, reviewer_id=order.reviewer_id)
                 db.add(row)
                 db.flush()
             else:
-                row.status, row.revision = order.status, order.revision
+                row.status, row.revision, row.reviewer_id = order.status, order.revision, order.reviewer_id
             assignment = self._active_assignment(db, order.id)
             if order.worker_id and (assignment is None or assignment.worker_id != order.worker_id):
                 if assignment:
@@ -170,6 +171,18 @@ class PostgresTaskRepository:
                 .order_by(EvidenceRow.created_at, EvidenceRow.id).limit(1))
             return self.evidence(row) if row else None
 
+    def document_by_hash(self, session_id: UUID, digest: str) -> EvidenceRecord | None:
+        with self._db() as db:
+            row = db.scalar(select(EvidenceRow.id).where(EvidenceRow.session_id == session_id,
+                EvidenceRow.modality == 'document', EvidenceRow.sha256 == digest)
+                .order_by(EvidenceRow.created_at, EvidenceRow.id).limit(1))
+            return self.evidence(row) if row else None
+
+    def document_processed(self, document_id: UUID) -> bool:
+        with self._db() as db:
+            return db.scalar(select(IdempotencyRow.key).where(IdempotencyRow.operation == 'documentAnalysis',
+                IdempotencyRow.response['id'].as_string() == str(document_id)).limit(1)) is not None
+
     def save_evidence(self, record: EvidenceRecord) -> None:
         with self._db() as db:
             db.add(EvidenceRow(id=record.evidence.id, session_id=record.evidence.session_id,
@@ -194,7 +207,10 @@ class PostgresTaskRepository:
                 if operation == 'imageAnalysis':
                     from app.services.vision import ImageAnalysis
                     return ImageAnalysis.model_validate(previous.response)
-                model = {'createOrder': Order, 'assignOrder': Order, 'startSession': TaskSession,
+                if operation == 'documentAnalysis':
+                    from app.services.documents import DocumentAnalysis
+                    return DocumentAnalysis.model_validate(previous.response)
+                model = {'createOrder': Order, 'assignOrder': Order, 'assignReviewer': Order, 'startSession': TaskSession,
                          'uploadEvidence': Evidence, 'textEvidence': Evidence, 'speechTranscribe': Evidence,
                          'recordObservation': Observation, 'confirmObservation': TaskSession}[operation]
                 return model.model_validate(previous.response)

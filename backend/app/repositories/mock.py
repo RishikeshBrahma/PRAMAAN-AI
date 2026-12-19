@@ -99,6 +99,14 @@ class InMemoryTaskRepository:
         return next((r for r in self._evidence.values() if r.evidence.session_id == session_id
                      and r.evidence.modality == 'image' and r.sha256 == digest), None)
 
+    def document_by_hash(self, session_id: UUID, digest: str) -> EvidenceRecord | None:
+        return next((r for r in self._evidence.values() if r.evidence.session_id == session_id
+                     and r.evidence.modality == 'document' and r.sha256 == digest), None)
+
+    def document_processed(self, document_id: UUID) -> bool:
+        return any(scope[1] == 'documentAnalysis'
+                   and getattr(result, 'id', None) == document_id for scope, (_, result) in self._requests.items())
+
     def save_evidence(self, record: EvidenceRecord) -> None:
         self._evidence[record.evidence.id] = record
 

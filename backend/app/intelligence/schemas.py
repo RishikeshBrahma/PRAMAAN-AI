@@ -32,14 +32,30 @@ class ImageRegion(FrozenModel):
     height: int = Field(gt=0)
 
 
+class PageRegion(FrozenModel):
+    # PyMuPDF page coordinates in points, with a top-left origin.
+    x0: float = Field(ge=0)
+    y0: float = Field(ge=0)
+    x1: float = Field(gt=0)
+    y1: float = Field(gt=0)
+
+    @model_validator(mode='after')
+    def ordered(self):
+        if self.x1 <= self.x0 or self.y1 <= self.y0:
+            raise ValueError('Invalid page region')
+        return self
+
+
 class ExtractionProvenance(FrozenModel):
     evidence_id: UUID
-    method: Literal['ocr', 'vision']
+    method: Literal['ocr', 'vision', 'pdf_text', 'pdf_ocr', 'document_llm']
     model: str = Field(min_length=1, max_length=80)
     prompt_version: str
     region: ImageRegion | None = None
     ocr_confidence: float | None = Field(default=None, ge=0, le=1)
     recognized_text: str | None = Field(default=None, max_length=2000, repr=False)
+    page_number: int | None = Field(default=None, ge=1)
+    page_region: PageRegion | None = None
 
 
 class FieldSpec(FrozenModel):

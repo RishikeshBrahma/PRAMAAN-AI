@@ -41,6 +41,7 @@ class OrderRow(Base):
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     template_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_templates.id'))
     created_by: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    reviewer_id: Mapped[UUID | None] = mapped_column(ForeignKey('pramaan.profiles.id'))
     site: Mapped[str] = mapped_column(String(200))
     priority: Mapped[str] = mapped_column(String(20))
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

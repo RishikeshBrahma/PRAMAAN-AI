@@ -75,6 +75,12 @@ class ConsoleTests(unittest.TestCase):
                     'question': 'Confirm length: 12 m.'}], 'clarifications': []}
             if path.endswith('/quality'):
                 return {'status': 'acceptable', 'signals': ['image_sharpness_measured']}
+            if '/documents/' in path and path.endswith('/status'):
+                return {'processing_status': 'validated'}
+            if '/documents/' in path and path.endswith('/analyze'):
+                return {'pages': [{'page_number': 1, 'status': 'embedded', 'spans': []}],
+                        'candidates': [], 'missing_fields': ['length'], 'ambiguous_fields': [],
+                        'recommendations': []}
             if path.endswith('/analyze'):
                 return {'source_id': EID, 'quality': {'status': 'acceptable'}, 'ocr_status': 'completed',
                         'spans': [], 'candidates': [], 'recommendations': [], 'provider': None}
@@ -145,6 +151,23 @@ class ConsoleTests(unittest.TestCase):
         self.assertTrue(at.dataframe)
         next(b for b in at.button if b.label == 'Sign out').click().run()
         self.assertIsNone(at.session_state['auth'])
+
+    def test_document_analysis_requires_submission(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        next(b for b in at.button if b.label == 'Start or resume session').click().run()
+        at.radio[0].set_value('Document testing').run()
+        next(w for w in at.text_input if w.label == 'Document evidence UUID').set_value(EID).run()
+        self.assertFalse(any('/documents/' in path and method == 'POST' for method, path, _, _ in self.calls))
+        next(w for w in at.text_input if w.label == 'Required field keys, comma separated').set_value('length')
+        next(b for b in at.form_submit_button if b.label == 'Analyze document').click().run()
+        self.assertFalse(at.exception)
+        posts = [kwargs['json'] for method, path, _, kwargs in self.calls
+                 if '/documents/' in path and method == 'POST']
+        self.assertEqual(posts[0]['field_keys'], ['length'])
+        self.assertFalse(posts[0]['allow_external'])
 
     def test_supervisor_assignment(self):
         self.role = 'supervisor'

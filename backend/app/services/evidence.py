@@ -3,6 +3,7 @@ from dataclasses import asdict
 from uuid import UUID, uuid5
 
 from app.ai.observability import Observability
+from app.ai.documents.pdf import inspect_pdf
 from app.core.errors import AppError
 from app.intelligence.quality import assess
 from app.intelligence.schemas import Modality
@@ -36,20 +37,25 @@ def detect_mime(data: bytes, modality: str) -> str:
 
 class EvidenceService:
     def __init__(self, repository: TaskRepository, tasks: TaskService, storage: EvidenceStorage, max_bytes: int,
-                 observability: Observability | None = None):
+                 observability: Observability | None = None, max_pdf_pages: int = 50):
         self.repository, self.tasks, self.storage, self.max_bytes = repository, tasks, storage, max_bytes
         self.observability = observability or Observability()
+        self.max_pdf_pages = max_pdf_pages
 
-    def ingest(self, actor: Profile, session_id: UUID, key: str, modality: Modality, data: bytes, text: bool = False) -> Evidence:
+    def ingest(self, actor: Profile, session_id: UUID, key: str, modality: Modality, data: bytes,
+               text: bool = False, declared_mime: str | None = None) -> Evidence:
         self.tasks.require_worker_session(actor, session_id)
         if not data or len(data) > self.max_bytes:
             raise AppError(413, 'invalid_size', 'Evidence is empty or exceeds the upload limit.')
         mime = 'text/plain; charset=utf-8' if text else detect_mime(data, modality)
+        if modality == 'document' and declared_mime not in {None, '', 'application/pdf', 'application/octet-stream'}:
+            raise AppError(415, 'unsupported_media', 'Document content type must be PDF.')
         digest = hashlib.sha256(data).hexdigest()
         operation = 'textEvidence' if text else 'uploadEvidence'
 
         def store() -> Evidence:
             self.tasks.require_worker_session(actor, session_id)
+            document_quality = inspect_pdf(data, self.max_pdf_pages) if modality == 'document' else None
             evidence_id = uuid5(session_id, operation + ':' + key)
             object_key = f'sessions/{session_id}/{evidence_id}/{digest}'
             self.storage.put(object_key, data, mime)
@@ -59,6 +65,11 @@ class EvidenceService:
                 with self.observability.span('image.quality', {}) as annotate:
                     quality = asdict(assess(data, modality, max_bytes=self.max_bytes))
                     annotate({'outcome': 'success' if quality['status'] == 'acceptable' else 'invalid_input'})
+            elif document_quality is not None:
+                quality = document_quality
+                duplicate = self.repository.document_by_hash(session_id, digest)
+                if duplicate:
+                    quality['duplicate_of'] = str(duplicate.evidence.id)
             else:
                 quality = asdict(assess(data, modality, max_bytes=self.max_bytes))
             if modality == 'image':

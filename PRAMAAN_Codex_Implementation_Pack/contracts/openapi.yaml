@@ -10,6 +10,121 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /work-orders/{order_id}/reviewer:
+    post:
+      operationId: assignReviewer
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignReviewer'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  /sessions/{session_id}/documents/{document_id}/status:
+    get:
+      operationId: documentStatus
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Documentstatus
+  /sessions/{session_id}/documents/{document_id}/original:
+    get:
+      operationId: getOriginalDocument
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  /sessions/{session_id}/documents/{document_id}/analyze:
+    post:
+      operationId: analyzeDocument
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Document Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentOptions'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentAnalysis'
+
 
   /sessions/{session_id}/images/{image_id}/quality:
     get:
@@ -1882,24 +1997,45 @@ components:
       required:
       - worker_id
     Order:
-      type: object
       properties:
-        id: *id002
-        template_id: *id002
-        site: *id001
-        status: *id001
-        worker_id:
-          type:
-          - string
-          - 'null'
+        id:
+          type: string
           format: uuid
-        revision: *id004
+          title: Id
+        template_id:
+          type: string
+          format: uuid
+          title: Template Id
+        site:
+          type: string
+          title: Site
+        status:
+          type: string
+          title: Status
+        worker_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Worker Id
+        reviewer_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewer Id
+        revision:
+          type: integer
+          title: Revision
+      type: object
       required:
       - id
       - template_id
       - site
       - status
       - revision
+      title: Order
+
     Session:
       type: object
       properties:
@@ -2393,6 +2529,9 @@ components:
           enum:
           - ocr
           - vision
+          - pdf_text
+          - pdf_ocr
+          - document_llm
           title: Method
         model:
           type: string
@@ -2419,6 +2558,16 @@ components:
             maxLength: 2000
           - type: 'null'
           title: Recognized Text
+        page_number:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Page Number
+        page_region:
+          anyOf:
+          - $ref: '#/components/schemas/PageRegion'
+          - type: 'null'
       additionalProperties: false
       type: object
       required:
@@ -2427,3 +2576,248 @@ components:
       - model
       - prompt_version
       title: ExtractionProvenance
+
+
+    AssignReviewer:
+      properties:
+        reviewer_id:
+          type: string
+          format: uuid
+          title: Reviewer Id
+      type: object
+      required:
+      - reviewer_id
+      title: AssignReviewer
+    ApprovedDocumentModel:
+      properties:
+        provider:
+          type: string
+          enum:
+          - gemini
+          - openai
+          - groq
+          title: Provider
+        model:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Model
+      additionalProperties: false
+      type: object
+      required:
+      - provider
+      - model
+      title: ApprovedDocumentModel
+    DocumentOptions:
+      properties:
+        field_keys:
+          items:
+            type: string
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Field Keys
+        context:
+          $ref: '#/components/schemas/Context'
+        allow_external:
+          type: boolean
+          title: Allow External
+          default: false
+        approved_models:
+          items:
+            $ref: '#/components/schemas/ApprovedDocumentModel'
+          type: array
+          maxItems: 3
+          title: Approved Models
+        max_external_calls:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Max External Calls
+          default: 1
+        record_candidates:
+          type: boolean
+          title: Record Candidates
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - field_keys
+      title: DocumentOptions
+    DocumentAnalysis:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        pages:
+          items:
+            $ref: '#/components/schemas/PageResult'
+          type: array
+          title: Pages
+        candidates:
+          items:
+            $ref: '#/components/schemas/DocumentCandidate'
+          type: array
+          title: Candidates
+        missing_fields:
+          items:
+            type: string
+          type: array
+          title: Missing Fields
+        ambiguous_fields:
+          items:
+            type: string
+          type: array
+          title: Ambiguous Fields
+        recommendations:
+          items:
+            type: string
+          type: array
+          title: Recommendations
+        trace_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Trace Id
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        attempts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Attempts
+        latency_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Latency Ms
+        execution_mode:
+          anyOf:
+          - type: string
+            enum:
+            - mock
+            - live
+          - type: 'null'
+          title: Execution Mode
+      type: object
+      required:
+      - id
+      - pages
+      title: DocumentAnalysis
+    DocumentCandidate:
+      properties:
+        observation:
+          $ref: '#/components/schemas/ObservationInput'
+        normalized_value:
+          anyOf:
+          - type: string
+          - type: number
+          - type: integer
+          - type: 'null'
+          title: Normalized Value
+        normalized_unit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Normalized Unit
+        provenance:
+          $ref: '#/components/schemas/ExtractionProvenance'
+        uncertain:
+          type: boolean
+          title: Uncertain
+        observation_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Observation Id
+      type: object
+      required:
+      - observation
+      - normalized_value
+      - normalized_unit
+      - provenance
+      - uncertain
+      title: DocumentCandidate
+    PageResult:
+      properties:
+        page_number:
+          type: integer
+          title: Page Number
+        status:
+          type: string
+          enum:
+          - embedded
+          - ocr
+          - needs_ocr
+          - ocr_unavailable
+          - limited
+          title: Status
+        spans:
+          items:
+            $ref: '#/components/schemas/PageSpan'
+          type: array
+          title: Spans
+      type: object
+      required:
+      - page_number
+      - status
+      title: PageResult
+    PageSpan:
+      properties:
+        text:
+          type: string
+          title: Text
+        region:
+          anyOf:
+          - $ref: '#/components/schemas/PageRegion'
+          - type: 'null'
+        method:
+          type: string
+          enum:
+          - pdf_text
+          - pdf_ocr
+          title: Method
+        confidence:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: Confidence
+      type: object
+      required:
+      - text
+      - method
+      title: PageSpan
+    PageRegion:
+      properties:
+        x0:
+          type: number
+          minimum: 0.0
+          title: X0
+        y0:
+          type: number
+          minimum: 0.0
+          title: Y0
+        x1:
+          type: number
+          exclusiveMinimum: 0.0
+          title: X1
+        y1:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Y1
+      additionalProperties: false
+      type: object
+      required:
+      - x0
+      - y0
+      - x1
+      - y1
+      title: PageRegion

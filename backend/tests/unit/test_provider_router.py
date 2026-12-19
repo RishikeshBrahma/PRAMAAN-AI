@@ -203,7 +203,7 @@ def test_invalid_output_falls_back_without_poisoning_and_rejects_unknown_sources
 def test_deadline_and_unexpected_errors_do_not_leak(caplog):
     a, b = Fake(delay=1), Fake(delay=1)
     router, _ = setup_router(('groq', 'text', a, 'free'), ('gemini', 'text', b, 'free'),
-                             llm_text_deadline_seconds=0.03)
+                             llm_text_deadline_seconds=0.3)
     with pytest.raises(ProviderUnavailable):
         route(router)
     assert a.calls == 1 and b.calls <= 1

@@ -97,10 +97,20 @@ class IntelligenceService:
                 if (not evidence or evidence.evidence.session_id != session_id or
                     evidence.evidence.modality != source.modality or source.evidence_id in seen):
                     raise AppError(422, 'invalid_source', 'Evidence source is unavailable or mismatched.')
+                if source.modality == 'document' and source.locator is not None:
+                    count = (evidence.quality or {}).get('page_count')
+                    if (not source.locator.startswith('page:') or not source.locator[5:].isdigit()
+                            or not isinstance(count, int) or not 1 <= int(source.locator[5:]) <= count):
+                        raise AppError(422, 'invalid_source', 'Document page reference is invalid.')
                 if evidence.quality and evidence.quality.get('status') == 'poor':
                     raise AppError(422, 'poor_evidence', 'Evidence quality requires recapture.')
                 quality.append((evidence.quality or {}).get('status', 'unknown'))
                 seen.add(source.evidence_id)
+            if provenance and (provenance.evidence_id not in seen or
+                    provenance.page_number is not None and not any(
+                        s.evidence_id == provenance.evidence_id and s.locator == f'page:{provenance.page_number}'
+                        for s in body.sources)):
+                raise AppError(422, 'invalid_source', 'Extraction provenance does not match its source.')
             normalized = normalize(body.raw_value, body.unit, field)
             revision = max((o.revision for o in history if o.field_key == field.key), default=0) + 1
             obs = Observation(id=uuid4(), field_key=field.key, raw_value=body.raw_value,

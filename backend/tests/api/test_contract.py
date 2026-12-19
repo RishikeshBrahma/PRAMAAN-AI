@@ -122,3 +122,22 @@ def test_image_operations_match_contract(client):
         assert actual.get('security', []) == expected.get('security', CONTRACT['security'])
         assert {(p['name'], p['in']) for p in actual.get('parameters', []) if p['required']} == {
             (p['name'], p['in']) for p in expected.get('parameters', []) if p['required']}
+
+
+def test_document_operations_match_contract(client):
+    generated = client.get('/openapi.json').json()
+    for path, method in (
+        ('/work-orders/{order_id}/reviewer', 'post'),
+        ('/sessions/{session_id}/documents/{document_id}/status', 'get'),
+        ('/sessions/{session_id}/documents/{document_id}/original', 'get'),
+        ('/sessions/{session_id}/documents/{document_id}/analyze', 'post'),
+    ):
+        expected = CONTRACT['paths'][path][method]
+        actual = generated['paths']['/api/v1' + path][method]
+        assert actual['operationId'] == expected['operationId']
+        assert actual.get('security', []) == expected.get('security', CONTRACT['security'])
+        assert {(p['name'], p['in']) for p in actual.get('parameters', []) if p['required']} == {
+            (p['name'], p['in']) for p in expected.get('parameters', []) if p['required']}
+    for name in ('DocumentOptions', 'DocumentAnalysis', 'DocumentCandidate', 'PageResult', 'PageSpan', 'PageRegion'):
+        assert set(generated['components']['schemas'][name]['properties']) == set(
+            CONTRACT['components']['schemas'][name]['properties'])

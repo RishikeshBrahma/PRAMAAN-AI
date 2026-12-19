@@ -10,6 +10,7 @@ import time
 from uuid import uuid4
 
 import httpx
+import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'backend'), str(ROOT / 'test_ui')]
@@ -70,9 +71,12 @@ def main():
                 json={'worker_id': str(MOCK_USERS['worker'])})
         session = request('POST', f"/work-orders/{order['id']}/start", worker, key())['id']
         request('GET', '/work-orders/my', worker)
+        with pymupdf.open() as pdf:
+            pdf.new_page().insert_text((40, 60), 'Synthetic smoke fixture')
+            pdf_data = pdf.tobytes()
         evidence = request('POST', f'/sessions/{session}/evidence', worker, key(),
                            data={'modality': 'document'},
-                           files={'file': ('synthetic.pdf', b'%PDF-1.4\nSynthetic smoke fixture', 'application/pdf')})
+                           files={'file': ('synthetic.pdf', pdf_data, 'application/pdf')})
         note = request('POST', f'/sessions/{session}/text', worker, key(), json={'text': 'Synthetic note'})
         observation = request('POST', f'/sessions/{session}/observations', worker, key(), json={
             'field_key': 'sample_note', 'raw_value': 'Synthetic note',
