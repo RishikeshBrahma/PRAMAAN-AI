@@ -63,3 +63,7 @@ Added local-first image analysis, optional Tesseract OCR, gated vision adapters,
 ## Phase 6.5
 
 Added local-first PDF extraction, bounded page OCR, page-linked observations, authorized original retrieval and explicit expert assignment. See [Phase 6.5 review](PHASE6_5_REVIEW.md) for verification and limitations.
+
+## Phase 6.6
+
+Verified the synthetic multimodal workflow across separate application processes using isolated PostgreSQL. Added failure, concurrency and console checks. See [Phase 6.6 review](PHASE6_6_REVIEW.md) for measurements, EY PS2 gaps and Phase 7 readiness.

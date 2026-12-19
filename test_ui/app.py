@@ -369,6 +369,9 @@ def vision():
         st.json(call('GET', f'/sessions/{sid}/images/{image_id}/quality'))
     with st.form('image_analysis'):
         keys = st.text_input('Template field keys, comma separated')
+        asset = st.text_input('Image asset ID')
+        measurement = st.text_input('Image measurement type')
+        period = st.text_input('Image measurement period')
         external = st.checkbox('I approve sending this image to configured vision providers if local OCR is insufficient')
         models = st.text_input('Approved provider and model pairs, comma separated',
                                placeholder='gemini:gemini-3.5-flash-lite')
@@ -379,6 +382,8 @@ def vision():
             if any(len(p) != 2 for p in pairs):
                 raise ConsoleError('Enter approved models as provider:model pairs.')
             body = {'field_keys': [k.strip() for k in keys.split(',') if k.strip()],
+                    'context': {'asset_id': asset or None, 'measurement_type': measurement or None,
+                                'period': period or None},
                     'allow_external': external, 'record_candidates': record, 'max_external_calls': int(budget),
                     'approved_models': [{'provider': p[0], 'model': p[1]} for p in pairs]}
             result = call('POST', f'/sessions/{sid}/images/{image_id}/analyze', json=body)

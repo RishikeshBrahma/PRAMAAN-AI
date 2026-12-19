@@ -63,3 +63,7 @@ Optional local Tesseract setup and gated vision configuration are described in [
 ### Document evidence
 
 The local-first PDF workflow supports page-linked extraction and authorized original review. See [Phase 6.5](docs/PHASE6_5_REVIEW.md) and the [testing console](test_ui/README.md).
+
+### Multimodal readiness
+
+The [Phase 6.6 review](docs/PHASE6_6_REVIEW.md) includes an isolated PostgreSQL restart test, synthetic measurements and EY PS2 readiness gaps.

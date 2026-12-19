@@ -248,6 +248,33 @@ class ConsoleTests(unittest.TestCase):
         request = next(kwargs for _, path, _, kwargs in self.calls if path.endswith('/analyze'))
         self.assertFalse(request['json']['allow_external'])
 
+    def test_multimodal_console_context_and_review(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        next(b for b in at.button if b.label == 'Start or resume session').click().run()
+        at.radio[0].set_value('Image testing').run()
+        next(w for w in at.text_input if w.label == 'Image evidence UUID').set_value(EID).run()
+        values = {'Template field keys, comma separated': 'length', 'Image asset ID': 'synthetic-box',
+                  'Image measurement type': 'length', 'Image measurement period': 'test'}
+        for widget in at.text_input:
+            if widget.label in values:
+                widget.set_value(values[widget.label])
+        next(b for b in at.form_submit_button if b.label == 'Analyze image').click().run()
+        self.assertFalse(at.exception)
+        image = next(kwargs['json'] for _, path, _, kwargs in self.calls if '/images/' in path and path.endswith('/analyze'))
+        self.assertEqual(image['context']['asset_id'], 'synthetic-box')
+        at.radio[0].set_value('Document testing').run()
+        next(w for w in at.text_input if w.label == 'Document evidence UUID').set_value(EID).run()
+        next(w for w in at.text_input if w.label == 'Required field keys, comma separated').set_value('length')
+        next(b for b in at.form_submit_button if b.label == 'Analyze document').click().run()
+        self.assertFalse(at.exception)
+        at.radio[0].set_value('Workflow and graph').run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(path.endswith('/evidence-graph') for _, path, _, _ in self.calls))
+        self.assertTrue(any(path.endswith('/next-action') for _, path, _, _ in self.calls))
+
 
 if __name__ == '__main__':
     unittest.main()
