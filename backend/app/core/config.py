@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -12,15 +12,23 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8', extra='ignore', enable_decoding=False, hide_input_in_errors=True, populate_by_name=True)
 
     app_env: Literal['local', 'test', 'staging', 'production'] = 'local'
-    ai_mode: Literal['mock'] = 'mock'
+    ai_mode: Literal['mock', 'live'] = 'mock'
+    enable_live_llm: bool = False
     enable_paid_llm: bool = False
     persistence_mode: Literal['memory', 'postgres'] = 'memory'
     auth_mode: Literal['mock', 'supabase'] = 'mock'
     database_url: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
-    gemini_api_key: SecretStr | None = Field(default=None, validation_alias=AliasChoices('GEMINI_API_KEY', 'GOOGLE_API_KEY'))
+    gemini_api_key: SecretStr | None = None
+    google_api_key: SecretStr | None = Field(default=None, exclude=True, repr=False)
     sarvam_api_key: SecretStr | None = None
+    groq_text_model: str = ''
+    gemini_text_model: str = ''
+    openai_text_model: str = ''
+    groq_text_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
+    gemini_text_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
+    openai_text_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
     llm_text_order: str = 'groq,gemini,openai'
     llm_vision_order: str = 'gemini,openai,groq'
     voice_provider_order: str = 'sarvam'
@@ -64,8 +72,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode='after')
     def validate_local_mode(self) -> 'Settings':
-        if self.enable_paid_llm:
-            raise ValueError('Paid LLM calls are disabled in this phase')
+        if not self.gemini_api_key or not self.gemini_api_key.get_secret_value():
+            self.gemini_api_key = self.google_api_key
+        if self.ai_mode == 'live' and not self.enable_live_llm:
+            raise ValueError('Live LLM mode requires explicit enablement')
+        if self.enable_paid_llm and not (self.ai_mode == 'live' and self.enable_live_llm):
+            raise ValueError('Paid LLM calls require explicit live enablement')
         if self.auth_mode == 'mock' and self.app_env not in {'local', 'test'}:
             raise ValueError('Mock authentication is restricted to local and test environments')
         if self.persistence_mode == 'postgres' and not self.database_url:

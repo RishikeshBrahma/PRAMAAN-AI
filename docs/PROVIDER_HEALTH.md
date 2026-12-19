@@ -1,6 +1,6 @@
 # Provider health and routing
 
-Phase 4.1 adds a deterministic routing boundary and a persistent PostgreSQL health registry. The application currently has no live provider adapters or AI-dependent HTTP routes. The app factory accepts injected registrations for tests. AI_MODE remains mock and rejects non-mock adapters. No provider SDK or background health checker is required.
+Phase 4.1 added deterministic routing and a persistent PostgreSQL health registry. Phase 6.1 adds opt-in HTTP text adapters. The app factory accepts injected registrations for tests and registers configured text adapters only in explicitly enabled live mode. No AI-dependent HTTP routes or background health checker exist. See [Phase 6 review](PHASE6_REVIEW.md).
 
 ## Routing
 
@@ -30,7 +30,7 @@ The router accepts structured error metadata from adapters. Provider adapters mu
 - PROVIDER_RATE_COOLDOWN_SECONDS and PROVIDER_DEGRADED_COOLDOWN_SECONDS default to 60 when Retry-After is absent.
 - PROVIDER_PROBE_GRACE_SECONDS defaults to 5.
 - PROVIDER_FREE_TIER_ALLOWLIST is empty by default. A real adapter would also need explicit free billing classification and allowlisting. Mock mode still blocks every real adapter.
-- ENABLE_PAID_LLM remains false and is rejected when enabled in this phase.
+- AI_MODE defaults to mock. Live mode also requires ENABLE_LIVE_LLM=true. Paid registrations additionally require ENABLE_PAID_LLM=true and explicit paid billing classification. Unknown billing is blocked. Keep paid access disabled until separately approved.
 
 An operator must verify provider billing and quota settings before any future live integration. An allowlist cannot guarantee that a provider account will never incur charges.
 

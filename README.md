@@ -36,7 +36,7 @@ The API accepts manually supplied observation candidates linked to evidence in t
 
 The in-memory repository includes a synthetic rectangle fixture. For local PostgreSQL testing, an operator may create it once with `python -m app.database.manage seed-synthetic-rectangle` from `backend`. This command only creates a new simulated, unapproved template. It refuses to overwrite an existing record.
 
-Provider keys use `OPENAI_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `SARVAM_API_KEY`. The legacy `GOOGLE_API_KEY` is accepted as a Gemini alias. Keep keys in the local root `.env`. Keep `AI_MODE=mock` and `ENABLE_PAID_LLM=false`. Provider integration is reserved for Phase 6.
+Provider keys use `OPENAI_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `SARVAM_API_KEY`. The legacy `GOOGLE_API_KEY` is accepted when the Gemini key is empty. Keep keys in the local root `.env`. Defaults remain `AI_MODE=mock`, `ENABLE_LIVE_LLM=false` and `ENABLE_PAID_LLM=false`. Phase 6.1 adds opt-in text adapters. See the [Phase 6 review](docs/PHASE6_REVIEW.md) for configuration and limits.
 
 Phase 4.1 adds a deterministic routing boundary and PostgreSQL provider health registry. See the [provider health guide](docs/PROVIDER_HEALTH.md) and [Phase 4.1 review](docs/PHASE4_1_REVIEW.md) for recovery policy, configuration and verification.
 

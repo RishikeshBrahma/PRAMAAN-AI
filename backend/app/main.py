@@ -14,6 +14,7 @@ from app.api.v1.routes import router
 from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
 from app.ai.providers.router import ProviderRouter, Registration
+from app.ai.providers.text import text_registrations
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.core.logging import configure_logging
@@ -57,7 +58,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     app.state.provider_router = ProviderRouter(settings, HealthRegistry(health_store,
         rate_seconds=settings.provider_rate_cooldown_seconds,
         degraded_seconds=settings.provider_degraded_cooldown_seconds,
-        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations)
+        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or text_registrations(settings))
     app.state.task_service = TaskService(repository)
     app.state.intelligence_service = IntelligenceService(repository, app.state.task_service)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)

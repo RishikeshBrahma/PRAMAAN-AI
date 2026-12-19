@@ -832,6 +832,13 @@ paths:
         required: true
         schema: *id002
   /sessions/{session_id}/observations:
+    parameters:
+    - name: session_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     post:
       operationId: recordObservation
       summary: Record a manually supplied candidate with session-scoped evidence

@@ -3,13 +3,13 @@ import asyncio
 from dataclasses import dataclass, field
 import logging
 import time
-from typing import Literal, Protocol
+from typing import Literal, Protocol, cast
 from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
 
 from app.ai.providers.failures import AdapterFailure, classify
-from app.ai.providers.health import Capability, HealthRegistry, Scope, Status
+from app.ai.providers.health import Capability, HealthRegistry, Provider, Scope, Status
 from app.core.config import Settings
 from app.core.errors import AppError
 
@@ -32,9 +32,17 @@ class RouteRequest:
 
 
 @dataclass(frozen=True)
+class TokenUsage:
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    estimated_cost_usd: float | None = None
+
+
+@dataclass(frozen=True)
 class AdapterResult:
     payload: object = field(repr=False)
     source_ids: tuple[UUID, ...] = ()
+    usage: TokenUsage | None = None
 
 
 class Adapter(Protocol):
@@ -57,6 +65,7 @@ class RouteResult:
     scope: Scope
     attempts: int
     latency_ms: float
+    usage: TokenUsage | None = None
 
 
 class ProviderUnavailable(AppError):
@@ -94,9 +103,9 @@ class ProviderRouter:
             return 'consent'
         if self.settings.ai_mode == 'mock' and not registration.adapter.is_mock:
             return 'mock_mode'
-        if registration.billing != 'free' and not self.settings.enable_paid_llm:
+        if registration.billing == 'unknown' or registration.billing == 'paid' and not self.settings.enable_paid_llm:
             return 'billing_policy'
-        if not registration.adapter.is_mock and registration.scope.provider not in self.free:
+        if not registration.adapter.is_mock and registration.billing == 'free' and registration.scope.provider not in self.free:
             return 'free_tier_not_authorized'
         return None
 
@@ -118,7 +127,8 @@ class ProviderRouter:
 
     async def _route(self, request: RouteRequest, schema: type[BaseModel], started: float, deadline: float) -> RouteResult:
         attempts = 0
-        for provider in self.orders[request.capability]:
+        for name in self.orders[request.capability]:
+            provider = cast(Provider, name)  # _order validates against the provider allowlist.
             registration = next((r for r in self.registrations if r.scope.provider == provider
                                  and r.scope.capability == request.capability), None)
             if registration is None:
@@ -158,7 +168,8 @@ class ProviderRouter:
                     attempt_budget = max(0.001, remaining - min(0.05, remaining * 0.1))
                     result = await asyncio.wait_for(registration.adapter.execute(request, schema),
                         timeout=min(attempt_budget, self.settings.provider_attempt_timeout_seconds))
-                    if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids):
+                    empty_candidates = result.payload == {'candidates': []}
+                    if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids and not empty_candidates):
                         raise AdapterFailure(kind='invalid_output')
                     if isinstance(result.payload, dict) and not set(result.payload) <= set(schema.model_fields):
                         raise AdapterFailure(kind='invalid_output')
@@ -167,10 +178,13 @@ class ProviderRouter:
                     raise AdapterFailure(kind='invalid_output') from None
                 await self._update(self.registry.success, lease)
                 await self._update(self.registry.success, global_lease)
-                logger.info('request=%s scope=%s outcome=success attempts=%d latency_ms=%.1f total_ms=%.1f',
+                logger.info('request=%s scope=%s outcome=success attempts=%d latency_ms=%.1f total_ms=%.1f input_tokens=%s output_tokens=%s cost_usd=%s',
                             request.request_id, registration.scope.log_id(), attempts,
-                            (time.monotonic() - attempt_started) * 1000, (time.monotonic() - started) * 1000)
-                return RouteResult(value, registration.scope, attempts, (time.monotonic() - started) * 1000)
+                            (time.monotonic() - attempt_started) * 1000, (time.monotonic() - started) * 1000,
+                            result.usage.input_tokens if result.usage else None,
+                            result.usage.output_tokens if result.usage else None,
+                            result.usage.estimated_cost_usd if result.usage else None)
+                return RouteResult(value, registration.scope, attempts, (time.monotonic() - started) * 1000, result.usage)
             except (AdapterFailure, TimeoutError) as exc:
                 failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                 category, impact = classify(provider, failure, self.registry.clock())

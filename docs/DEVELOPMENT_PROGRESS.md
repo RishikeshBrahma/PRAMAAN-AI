@@ -43,3 +43,7 @@ Added persistent provider health, deterministic capability and billing policy ch
 ## Phase 5
 
 Added a temporary HTTP-only Streamlit console for assignment, evidence capture, manual observations, confirmation, workflow inspection and graph visualization. Provider diagnostics use offline injected mock adapters. The provider router and production API contracts remain unchanged. See the [Phase 5 review](PHASE5_REVIEW.md) and [console setup](../test_ui/README.md).
+
+## Phase 6.1
+
+Added opt-in HTTP text adapters for Groq, Gemini and OpenAI with structured candidate validation and usage metadata. Corrected the reference OpenAPI path parameter. Verification uses mock transports only. See the [Phase 6 review](PHASE6_REVIEW.md). Later subphases remain pending.
