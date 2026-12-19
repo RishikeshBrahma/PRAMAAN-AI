@@ -8,7 +8,7 @@ The configured project exposes an ES256 key. Legacy HS256 tokens are rejected. I
 
 React signs in through the Supabase Auth client using the project URL and publishable key. Redirect based sign-in uses the configured PKCE flow. Send the current session access token in `Authorization: Bearer <token>` and refresh through Supabase as needed.
 
-The Streamlit console can accept a user access token for testing. Its future sign-in flow can use a per-user server-side Supabase client, keeping session tokens in that user’s Streamlit session state. Refresh through Supabase and clear state on logout. Do not retain passwords or log tokens. The service role key remains on the backend.
+The Streamlit console accepts a user access token for testing or uses Supabase password sign-in with the publishable key. It keeps session tokens in that user’s Streamlit session state, refreshes once on a 401 when a refresh token is available, and clears state on logout. Logout does not revoke an issued token. Do not retain passwords or log tokens. The service role key remains on the backend.
 
 ## Local mock mode
 

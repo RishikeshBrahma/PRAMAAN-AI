@@ -1,0 +1,35 @@
+{
+  "mode": "offline_mock",
+  "scenarios": [
+    {
+      "scenario": "healthy",
+      "selected_provider": "groq",
+      "attempts": 1,
+      "outcome": "success"
+    },
+    {
+      "scenario": "rate_limited_fallback",
+      "selected_provider": "gemini",
+      "attempts": 2,
+      "outcome": "success"
+    },
+    {
+      "scenario": "quota_exhausted_fallback",
+      "selected_provider": "gemini",
+      "attempts": 2,
+      "outcome": "success"
+    },
+    {
+      "scenario": "all_unavailable",
+      "selected_provider": null,
+      "attempts": 3,
+      "outcome": "unavailable"
+    },
+    {
+      "scenario": "paid_blocked",
+      "selected_provider": null,
+      "attempts": 0,
+      "outcome": "unavailable"
+    }
+  ]
+}

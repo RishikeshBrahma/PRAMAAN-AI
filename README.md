@@ -38,6 +38,10 @@ The in-memory repository includes a synthetic rectangle fixture. For local Postg
 
 Provider keys use `OPENAI_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `SARVAM_API_KEY`. The legacy `GOOGLE_API_KEY` is accepted as a Gemini alias. Keep keys in the local root `.env`. Keep `AI_MODE=mock` and `ENABLE_PAID_LLM=false`. Provider integration is reserved for Phase 6.
 
+Phase 4.1 adds a deterministic routing boundary and PostgreSQL provider health registry. See the [provider health guide](docs/PROVIDER_HEALTH.md) and [Phase 4.1 review](docs/PHASE4_1_REVIEW.md) for recovery policy, configuration and verification.
+
+Phase 5 adds the [temporary Streamlit testing console](test_ui/README.md). It calls the existing API and displays offline mock provider diagnostics. See the [Phase 5 review](docs/PHASE5_REVIEW.md).
+
 ## Architecture
 
 - FastAPI and the versioned OpenAPI contract are the client boundary.

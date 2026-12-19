@@ -1,0 +1,284 @@
+"""Temporary Streamlit HTTP console for PRAMAAN AI."""
+import hashlib
+import json
+import logging
+from pathlib import Path
+from uuid import uuid4
+
+import streamlit as st
+
+from api_client import AuthSession, ConsoleClient, ConsoleError, resource_id
+
+for name in ('httpx', 'httpcore'):
+    logging.getLogger(name).setLevel(logging.WARNING)
+
+st.set_page_config(page_title='PRAMAAN testing console', layout='wide')
+st.title('PRAMAAN testing console')
+st.caption('Temporary backend client · synthetic or authorized test data only')
+
+for key, default in {'auth': None, 'profile': None, 'active_session': '', 'uploads': {}, 'intent_keys': {}}.items():
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+client = ConsoleClient()
+
+
+def connection_check():
+    with st.expander('API connection'):
+        if st.button('Check API health'):
+            try:
+                health = client.api('GET', '/health')
+                ready = client.api('GET', '/ready')
+                st.success(f"Health · {health['status']} | Readiness · {ready['status']} | AI · {health['mode']}")
+            except ConsoleError as error:
+                st.error(str(error))
+
+
+def call(method, path, key=None, **kwargs):
+    auth = st.session_state.auth
+    try:
+        return client.api(method, path, auth, key, **kwargs)
+    except ConsoleError as error:
+        if error.status != 401 or not auth or not auth.refresh_token:
+            raise
+        refreshed = client.refresh(auth)
+        st.session_state.auth = refreshed
+        return client.api(method, path, refreshed, key, **kwargs)
+
+
+def intent(name, payload):
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+    identity = name + ':' + digest
+    if identity not in st.session_state.intent_keys:
+        st.session_state.intent_keys[identity] = str(uuid4())
+    return st.session_state.intent_keys[identity]
+
+
+def establish(auth):
+    profile = client.api('GET', '/me', auth)
+    st.session_state.auth = auth
+    st.session_state.profile = profile
+    st.rerun()
+
+
+def login():
+    st.subheader('Sign in')
+    st.write('Use a Supabase user account or paste a local test access token.')
+    with st.form('login', clear_on_submit=True):
+        email = st.text_input('Email')
+        password = st.text_input('Password', type='password')
+        if st.form_submit_button('Sign in'):
+            establish(client.sign_in(email, password))
+    with st.form('token_login', clear_on_submit=True):
+        token = st.text_input('Access token', type='password')
+        if st.form_submit_button('Use token'):
+            if not token.strip():
+                raise ConsoleError('Enter an access token.')
+            establish(AuthSession(token.strip()))
+    st.caption('Password sign-in requires the console’s Supabase URL and publishable key. Tokens stay in this session.')
+
+
+def work():
+    role = st.session_state.profile['role']
+    st.subheader('Work assignment')
+    templates = call('GET', '/templates')
+    with st.expander('Inspect task templates'):
+        st.json(templates)
+    if role in ('admin', 'supervisor'):
+        if templates:
+            with st.form('create_order'):
+                template = st.selectbox('Template', templates, format_func=lambda t: t['name'] + (' · synthetic' if t['simulated'] else ''))
+                site = st.text_input('Site')
+                priority = st.selectbox('Priority', ['low', 'medium', 'high'])
+                if st.form_submit_button('Create work order'):
+                    body = {'template_id': template['id'], 'site': site, 'priority': priority}
+                    result = call('POST', '/work-orders', intent('create', body), json=body)
+                    st.success('Work order created.')
+                    st.code(result['id'], language=None)
+            if st.button('Allow a new identical order'):
+                st.session_state.intent_keys = {k: v for k, v in st.session_state.intent_keys.items() if not k.startswith('create:')}
+        orders = call('GET', '/work-orders')
+    elif role == 'worker':
+        orders = call('GET', '/work-orders/my')
+    else:
+        st.info('This role has no work-order listing operation.')
+        return
+    st.write('Work orders')
+    st.dataframe(orders, hide_index=True, alt='Work orders visible to your account')
+    if not orders:
+        return
+    order = st.selectbox('Work order', orders, format_func=lambda o: f"{o['site']} · {o['status']} · {o['id']}")
+    if role in ('admin', 'supervisor'):
+        with st.form('assign'):
+            worker = st.text_input('Worker profile UUID')
+            if st.form_submit_button('Assign worker'):
+                body = {'worker_id': resource_id(worker)}
+                result = call('POST', f"/work-orders/{order['id']}/assign", intent('assign', [order['id'], body]), json=body)
+                st.success('Assignment saved.')
+                st.json(result)
+    if role == 'worker' and st.button('Start or resume session'):
+        result = call('POST', f"/work-orders/{order['id']}/start", intent('start', order['id']))
+        st.session_state.active_session = result['id']
+        st.session_state.pop('session_input', None)
+        st.success('Session selected.')
+        st.code(result['id'], language=None)
+
+
+def selected_session():
+    value = st.text_input('Session UUID', value=st.session_state.active_session, key='session_input')
+    if not value:
+        st.info('Start a session from Work assignment or enter its UUID.')
+        return None
+    sid = resource_id(value)
+    st.session_state.active_session = sid
+    return sid
+
+
+def evidence():
+    st.subheader('Evidence capture')
+    sid = selected_session()
+    if not sid:
+        return
+    st.caption('Uploads preserve original evidence. Candidates must be entered and confirmed separately.')
+    modality = st.selectbox('File modality', ['image', 'audio', 'document'])
+    with st.form('upload'):
+        upload = st.file_uploader('Evidence file', max_upload_size=25,
+                                  type={'image': ['png', 'jpg', 'jpeg', 'webp'],
+                                        'audio': ['wav', 'ogg', 'flac', 'mp3'],
+                                        'document': ['pdf']}[modality])
+        if st.form_submit_button('Upload evidence'):
+            if upload is None:
+                raise ConsoleError('Choose a file first.')
+            data = upload.getvalue()
+            key = intent('upload', [sid, modality, hashlib.sha256(data).hexdigest()])
+            result = call('POST', f'/sessions/{sid}/evidence', key, data={'modality': modality},
+                          files={'file': ('evidence.bin', data, 'application/octet-stream')})
+            st.session_state.uploads[result['id']] = {'session': sid, 'modality': modality}
+            st.success('Evidence received.')
+            st.code(result['id'], language=None)
+    with st.form('text_evidence', clear_on_submit=True):
+        note = st.text_area('Text evidence')
+        if st.form_submit_button('Save text evidence'):
+            result = call('POST', f'/sessions/{sid}/text', intent('text', [sid, note]), json={'text': note})
+            st.session_state.uploads[result['id']] = {'session': sid, 'modality': 'text'}
+            st.success('Text evidence received.')
+            st.code(result['id'], language=None)
+    available = [{'id': eid, **v} for eid, v in st.session_state.uploads.items() if v['session'] == sid]
+    st.dataframe(available, hide_index=True, alt='Evidence uploaded in this console session')
+    with st.form('candidate'):
+        st.write('Record a manual observation candidate')
+        field_key = st.text_input('Template field key')
+        raw = st.text_input('Value', help='Enter a number, text or JSON value.')
+        unit = st.text_input('Unit, if applicable')
+        evidence_id = st.text_input('Source evidence UUID')
+        modality = st.selectbox('Source modality', ['text', 'image', 'audio', 'document'])
+        locator = st.text_input('Source locator, if known')
+        asset = st.text_input('Asset ID')
+        measurement = st.text_input('Measurement type')
+        period = st.text_input('Measurement period')
+        if st.form_submit_button('Record candidate'):
+            try:
+                value = json.loads(raw)
+            except json.JSONDecodeError:
+                value = raw
+            body = {'field_key': field_key, 'raw_value': value, 'unit': unit or None,
+                    'context': {'asset_id': asset or None, 'measurement_type': measurement or None, 'period': period or None},
+                    'sources': [{'evidence_id': resource_id(evidence_id), 'modality': modality, 'locator': locator or None}]}
+            result = call('POST', f'/sessions/{sid}/observations', intent('candidate', [sid, body]), json=body)
+            st.success('Candidate recorded.')
+            st.code(result['id'], language=None)
+
+
+def intelligence():
+    st.subheader('Workflow and evidence intelligence')
+    sid = selected_session()
+    if not sid:
+        return
+    session = call('GET', f'/sessions/{sid}')
+    a, b, c = st.columns(3)
+    a.metric('Workflow state', session['status'])
+    b.metric('Confirmed fields', f"{session['completed']} / {session['required']}")
+    c.metric('Revision', session['revision'])
+    action = call('GET', f'/sessions/{sid}/next-action')
+    st.write('Next action')
+    st.json(action)
+    st.write('Unresolved issues and contradictions')
+    conflicts = [issue for issue in session['issues'] if issue.get('code') == 'contradiction']
+    if conflicts:
+        st.warning(f'{len(conflicts)} contradictory observation pair(s) require review.')
+    st.json(session['issues'])
+    observations = call('GET', f'/sessions/{sid}/observations')
+    st.write('Observation history')
+    st.json(observations)
+    if st.session_state.profile['role'] == 'worker' and observations:
+        by_id = {o['id']: o for o in observations}
+        with st.form('confirm'):
+            oid = st.selectbox('Observation to confirm or correct', list(by_id),
+                               format_func=lambda i: f"{by_id[i]['field_key']} · revision {by_id[i]['revision']} · {i}")
+            decision = st.selectbox('Decision', ['confirm', 'correct'])
+            corrected = st.text_input('Corrected value', help='Used only for correction. Enter a number, text or JSON value.')
+            reason = st.text_input('Reason for correction')
+            if st.form_submit_button('Submit decision'):
+                revision = max(o['revision'] for o in observations if o['field_key'] == by_id[oid]['field_key'])
+                try:
+                    value = json.loads(corrected)
+                except json.JSONDecodeError:
+                    value = corrected
+                body = {'observation_id': oid, 'expected_revision': revision, 'decision': decision,
+                        'corrected_value': value if decision == 'correct' else None, 'reason': reason or None}
+                result = call('POST', f'/sessions/{sid}/confirmations', intent('confirm', [sid, body]), json=body)
+                st.success('Decision recorded.')
+                st.json(result)
+    graph = call('GET', f'/sessions/{sid}/evidence-graph')
+    st.write('Evidence graph')
+    nodes, edges = graph.get('nodes', []), graph.get('edges', [])
+    if nodes:
+        st.echarts_chart({'tooltip': {}, 'series': [{'type': 'graph', 'layout': 'force',
+            'roam': True, 'label': {'show': True, 'fontSize': 9}, 'force': {'repulsion': 180},
+            'data': [{'name': n['id'], 'value': n.get('kind', '')} for n in nodes],
+            'links': [{'source': e['source'], 'target': e['target'], 'value': e.get('kind', '')} for e in edges]}]},
+            height=420, alt='Evidence, observation, canonical field and rule dependencies')
+    else:
+        st.info('No graph nodes yet.')
+    st.dataframe(edges, hide_index=True, alt='Graph relationships including conflicts and supersession')
+
+
+def diagnostics():
+    st.subheader('Provider diagnostics')
+    st.caption('Offline mock report. No live provider calls or production diagnostics endpoints.')
+    path = Path(__file__).parent / 'fixtures' / 'provider_diagnostics.json'
+    if not path.exists():
+        st.info('Generate the mock report using the command in the console README.')
+        return
+    try:
+        report = json.loads(path.read_text(encoding='utf-8'))
+        # Only the fixed fields produced by the offline harness are displayed.
+        rows = [{k: row[k] for k in ('scenario', 'selected_provider', 'attempts', 'outcome')}
+                for row in report['scenarios']]
+        st.dataframe(rows, hide_index=True, alt='Mock routing outcomes and attempt counts')
+    except (OSError, ValueError, KeyError, TypeError):
+        st.error('The local mock report is invalid.')
+
+
+try:
+    connection_check()
+    if st.session_state.auth is None:
+        login()
+    else:
+        with st.sidebar:
+            st.write('Signed in as ' + st.session_state.profile['role'])
+            if st.button('Sign out'):
+                for key in list(st.session_state):
+                    del st.session_state[key]
+                st.rerun()
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Provider diagnostics'])
+        if section == 'Work assignment':
+            work()
+        elif section == 'Evidence capture':
+            evidence()
+        elif section == 'Workflow and graph':
+            intelligence()
+        else:
+            diagnostics()
+except ConsoleError as error:
+    st.error(str(error))

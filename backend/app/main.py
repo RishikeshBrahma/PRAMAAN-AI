@@ -11,6 +11,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.routes import router
+from app.ai.providers.health import HealthRegistry, MemoryHealthStore
+from app.ai.providers.health_postgres import PostgresHealthStore
+from app.ai.providers.router import ProviderRouter, Registration
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.core.logging import configure_logging
@@ -28,7 +31,7 @@ logger = logging.getLogger('pramaan.api')
 
 
 def create_app(settings: Settings | None = None, repository: TaskRepository | None = None,
-               storage: EvidenceStorage | None = None) -> FastAPI:
+               storage: EvidenceStorage | None = None, provider_registrations: tuple[Registration, ...] = ()) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
     engine = None
@@ -50,6 +53,11 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='PRAMAAN backend API', lifespan=lifespan)
     app.state.settings = settings
     app.state.repository = repository
+    health_store = PostgresHealthStore(repository.factory) if isinstance(repository, PostgresTaskRepository) else MemoryHealthStore()
+    app.state.provider_router = ProviderRouter(settings, HealthRegistry(health_store,
+        rate_seconds=settings.provider_rate_cooldown_seconds,
+        degraded_seconds=settings.provider_degraded_cooldown_seconds,
+        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations)
     app.state.task_service = TaskService(repository)
     app.state.intelligence_service = IntelligenceService(repository, app.state.task_service)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)

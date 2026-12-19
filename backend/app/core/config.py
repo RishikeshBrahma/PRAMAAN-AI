@@ -21,6 +21,18 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias=AliasChoices('GEMINI_API_KEY', 'GOOGLE_API_KEY'))
     sarvam_api_key: SecretStr | None = None
+    llm_text_order: str = 'groq,gemini,openai'
+    llm_vision_order: str = 'gemini,openai,groq'
+    voice_provider_order: str = 'sarvam'
+    provider_free_tier_allowlist: str = ''
+    llm_max_calls: int = Field(default=3, ge=1, le=10)
+    llm_text_deadline_seconds: float = Field(default=12, gt=0, le=120)
+    llm_vision_deadline_seconds: float = Field(default=25, gt=0, le=120)
+    voice_deadline_seconds: float = Field(default=25, gt=0, le=120)
+    provider_rate_cooldown_seconds: int = Field(default=60, ge=1, le=86400)
+    provider_degraded_cooldown_seconds: int = Field(default=60, ge=1, le=86400)
+    provider_probe_grace_seconds: int = Field(default=5, ge=1, le=60)
+    provider_attempt_timeout_seconds: float = Field(default=8, gt=0, le=120)
     supabase_url: str | None = None
     supabase_publishable_key: SecretStr | None = None
     supabase_service_role_key: SecretStr | None = None

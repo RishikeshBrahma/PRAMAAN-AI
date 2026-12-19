@@ -1,0 +1,222 @@
+"""Capability-aware, bounded routing. Adapters are injected; no SDKs are imported."""
+import asyncio
+from dataclasses import dataclass, field
+import logging
+import time
+from typing import Literal, Protocol
+from uuid import UUID
+
+from pydantic import BaseModel, ValidationError
+
+from app.ai.providers.failures import AdapterFailure, classify
+from app.ai.providers.health import Capability, HealthRegistry, Scope, Status
+from app.core.config import Settings
+from app.core.errors import AppError
+
+logger = logging.getLogger('pramaan.provider_routing')
+
+
+@dataclass(frozen=True)
+class RouteRequest:
+    request_id: UUID
+    capability: Capability
+    content: object = field(repr=False)
+    source_ids: tuple[UUID, ...] = ()
+    consent: bool = False
+
+    def __post_init__(self):
+        if not isinstance(self.request_id, UUID) or self.capability not in {'text', 'vision', 'stt', 'tts'}:
+            raise ValueError('Invalid routing request')
+        if any(not isinstance(source, UUID) for source in self.source_ids):
+            raise ValueError('Invalid source identifier')
+
+
+@dataclass(frozen=True)
+class AdapterResult:
+    payload: object = field(repr=False)
+    source_ids: tuple[UUID, ...] = ()
+
+
+class Adapter(Protocol):
+    is_mock: bool
+
+    async def execute(self, request: RouteRequest, schema: type[BaseModel]) -> AdapterResult: ...
+
+
+@dataclass(frozen=True)
+class Registration:
+    scope: Scope
+    adapter: Adapter = field(repr=False)
+    structured: bool = True
+    billing: Literal['free', 'paid', 'unknown'] = 'unknown'
+
+
+@dataclass(frozen=True)
+class RouteResult:
+    value: BaseModel = field(repr=False)
+    scope: Scope
+    attempts: int
+    latency_ms: float
+
+
+class ProviderUnavailable(AppError):
+    def __init__(self):
+        super().__init__(503, 'provider_unavailable', 'AI processing is unavailable. Retry or provide evidence manually.')
+
+
+class ProviderRouter:
+    def __init__(self, settings: Settings, registry: HealthRegistry, registrations: tuple[Registration, ...] = ()):
+        self.settings = settings
+        self.registry = registry
+        self.registrations = registrations
+        identities = [(r.scope.provider, r.scope.capability) for r in registrations]
+        if len(set(identities)) != len(identities):
+            raise ValueError('Register one model per provider and capability')
+        self.orders = {
+            'text': self._order(settings.llm_text_order, {'groq', 'gemini', 'openai'}),
+            'vision': self._order(settings.llm_vision_order, {'groq', 'gemini', 'openai'}),
+            'stt': self._order(settings.voice_provider_order, {'sarvam'}),
+            'tts': self._order(settings.voice_provider_order, {'sarvam'}),
+        }
+        self.free = set(self._order(settings.provider_free_tier_allowlist, {'groq', 'gemini', 'openai', 'sarvam'}))
+
+    @staticmethod
+    def _order(value: str, allowed: set[str]) -> tuple[str, ...]:
+        names = tuple(x.strip().lower() for x in value.split(',') if x.strip())
+        if len(names) != len(set(names)) or not set(names) <= allowed:
+            raise ValueError('Invalid provider order or allowlist')
+        return names
+
+    def _policy(self, registration: Registration, request: RouteRequest) -> str | None:
+        if registration.scope.capability != request.capability or not registration.structured:
+            return 'capability'
+        if not request.consent:
+            return 'consent'
+        if self.settings.ai_mode == 'mock' and not registration.adapter.is_mock:
+            return 'mock_mode'
+        if registration.billing != 'free' and not self.settings.enable_paid_llm:
+            return 'billing_policy'
+        if not registration.adapter.is_mock and registration.scope.provider not in self.free:
+            return 'free_tier_not_authorized'
+        return None
+
+    async def route(self, request: RouteRequest, schema: type[BaseModel]) -> RouteResult:
+        started = time.monotonic()
+        budget = (self.settings.llm_text_deadline_seconds if request.capability == 'text' else
+                  self.settings.llm_vision_deadline_seconds if request.capability == 'vision' else
+                  self.settings.voice_deadline_seconds)
+        try:
+            async with asyncio.timeout(budget):
+                return await self._route(request, schema, started, started + budget)
+        except (TimeoutError, ProviderUnavailable):
+            logger.info('request=%s outcome=unavailable latency_ms=%.1f', request.request_id, (time.monotonic() - started) * 1000)
+            raise ProviderUnavailable() from None
+        except AppError as error:
+            logger.info('request=%s outcome=%s latency_ms=%.1f', request.request_id, error.code,
+                        (time.monotonic() - started) * 1000)
+            raise
+
+    async def _route(self, request: RouteRequest, schema: type[BaseModel], started: float, deadline: float) -> RouteResult:
+        attempts = 0
+        for provider in self.orders[request.capability]:
+            registration = next((r for r in self.registrations if r.scope.provider == provider
+                                 and r.scope.capability == request.capability), None)
+            if registration is None:
+                logger.info('request=%s provider=%s skipped=not_registered', request.request_id, provider)
+                continue
+            reason = self._policy(registration, request)
+            if reason:
+                logger.info('request=%s scope=%s skipped=%s', request.request_id, registration.scope.log_id(), reason)
+                continue
+            remaining = deadline - time.monotonic()
+            if attempts >= self.settings.llm_max_calls or remaining <= 0:
+                break
+            global_lease, reason = await self._acquire(Scope.provider_wide(provider), remaining)
+            if global_lease is None:
+                logger.info('request=%s provider=%s skipped=provider_%s', request.request_id, provider, reason)
+                continue
+            try:
+                lease, reason = await self._acquire(registration.scope, remaining)
+            except (ProviderUnavailable, asyncio.CancelledError):
+                if global_lease.probe_token:
+                    await self._update(self.registry.neutral, global_lease)
+                raise
+            if lease is None:
+                if global_lease.probe_token:
+                    await self._update(self.registry.neutral, global_lease)
+                logger.info('request=%s scope=%s skipped=%s', request.request_id, registration.scope.log_id(), reason)
+                continue
+            attempt_started = time.monotonic()
+            try:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ProviderUnavailable()
+                attempts += 1
+                logger.info('request=%s selected=%s attempt=%d recovery=%s', request.request_id,
+                            registration.scope.log_id(), attempts, bool(lease.probe_token or global_lease.probe_token))
+                try:
+                    attempt_budget = max(0.001, remaining - min(0.05, remaining * 0.1))
+                    result = await asyncio.wait_for(registration.adapter.execute(request, schema),
+                        timeout=min(attempt_budget, self.settings.provider_attempt_timeout_seconds))
+                    if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids):
+                        raise AdapterFailure(kind='invalid_output')
+                    if isinstance(result.payload, dict) and not set(result.payload) <= set(schema.model_fields):
+                        raise AdapterFailure(kind='invalid_output')
+                    value = schema.model_validate(result.payload)
+                except ValidationError:
+                    raise AdapterFailure(kind='invalid_output') from None
+                await self._update(self.registry.success, lease)
+                await self._update(self.registry.success, global_lease)
+                logger.info('request=%s scope=%s outcome=success attempts=%d latency_ms=%.1f total_ms=%.1f',
+                            request.request_id, registration.scope.log_id(), attempts,
+                            (time.monotonic() - attempt_started) * 1000, (time.monotonic() - started) * 1000)
+                return RouteResult(value, registration.scope, attempts, (time.monotonic() - started) * 1000)
+            except (AdapterFailure, TimeoutError) as exc:
+                failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
+                category, impact = classify(provider, failure, self.registry.clock())
+                if impact:
+                    if impact.status in {Status.AUTH_FAILED, Status.QUOTA_EXHAUSTED}:
+                        await self._update(self.registry.failure, global_lease, impact)
+                    else:
+                        await self._update(self.registry.failure, lease, impact)
+                        if global_lease.probe_token:
+                            await self._update(self.registry.failure, global_lease, impact)
+                logger.info('request=%s scope=%s outcome=%s attempts=%d latency_ms=%.1f',
+                            request.request_id, registration.scope.log_id(), category, attempts,
+                            (time.monotonic() - attempt_started) * 1000)
+                if category in {'invalid_input', 'refusal', 'provider_error'}:
+                    if category == 'invalid_input':
+                        raise AppError(422, 'invalid_ai_request', 'The AI request is invalid.') from None
+                    if category == 'refusal':
+                        raise AppError(403, 'ai_request_refused', 'The AI request cannot be processed.') from None
+                    raise ProviderUnavailable() from None
+            except (ProviderUnavailable, asyncio.CancelledError):
+                raise
+            except Exception:
+                logger.warning('request=%s scope=%s outcome=adapter_error', request.request_id, registration.scope.log_id())
+                raise ProviderUnavailable() from None
+            finally:
+                try:
+                    if lease.probe_token:
+                        await self._update(self.registry.neutral, lease)
+                finally:
+                    if global_lease.probe_token:
+                        await self._update(self.registry.neutral, global_lease)
+        logger.info('request=%s outcome=exhausted attempts=%d latency_ms=%.1f', request.request_id, attempts,
+                    (time.monotonic() - started) * 1000)
+        raise ProviderUnavailable()
+
+    @staticmethod
+    async def _update(function, *args):
+        try:
+            await asyncio.to_thread(function, *args)
+        except Exception:
+            logger.warning('provider_health_update_failed')
+            raise ProviderUnavailable() from None
+
+    async def _acquire(self, scope: Scope, seconds: float):
+        try:
+            return await asyncio.to_thread(self.registry.acquire, scope, lease_seconds=seconds)
+        except Exception:
+            logger.warning('provider_health_acquire_failed')
+            raise ProviderUnavailable() from None

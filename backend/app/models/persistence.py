@@ -133,3 +133,37 @@ class SnapshotRow(Base):
     revision: Mapped[int] = mapped_column(Integer, primary_key=True)
     payload: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProviderHealthRow(Base):
+    __tablename__ = 'provider_health'
+    __table_args__ = (CheckConstraint("status IN ('AVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED','DEGRADED','AUTH_FAILED','DISABLED')", name='ck_provider_status'),
+                      CheckConstraint('consecutive_failures >= 0 AND generation >= 0', name='ck_provider_generation'),
+                      {'schema': SCHEMA})
+    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
+    model: Mapped[str] = mapped_column(String(80), primary_key=True)
+    capability: Mapped[str] = mapped_column(String(20), primary_key=True)
+    status: Mapped[str] = mapped_column(String(24))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_failure_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    failure_reason: Mapped[str | None] = mapped_column(String(40))
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    generation: Mapped[int] = mapped_column(Integer, default=0)
+    probe_token: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
+    probe_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProviderHealthEventRow(Base):
+    __tablename__ = 'provider_health_events'
+    __table_args__ = (Index('ix_provider_health_events_scope', 'provider', 'model', 'capability', 'created_at'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(80))
+    capability: Mapped[str] = mapped_column(String(20))
+    previous_status: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(24))
+    event: Mapped[str] = mapped_column(String(40))
+    reason: Mapped[str | None] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -35,3 +35,11 @@ The full suite passed 17 tests with PostgreSQL and Supabase Storage tests enable
 Implemented typed observations, evidence quality checks, unit normalization, dependency graphs, registered validation rules, contradiction detection, confidence assessment, action planning and workflow transitions. Added immutable PostgreSQL observation history and intelligence snapshots, plus the observation and confirmation API routes. The synthetic rectangle fixture exercises conflict resolution and recomputation.
 
 See [Phase 4 review](PHASE4_REVIEW.md) for verification results, limitations and the remaining organizer task pack dependency. AI providers and orchestration remain disabled.
+
+## Phase 4.1
+
+Added persistent provider health, deterministic capability and billing policy checks, bounded fallback and demand-driven recovery. The router uses injected mock adapters during this phase. See the [provider health guide](PROVIDER_HEALTH.md) and [Phase 4.1 review](PHASE4_1_REVIEW.md).
+
+## Phase 5
+
+Added a temporary HTTP-only Streamlit console for assignment, evidence capture, manual observations, confirmation, workflow inspection and graph visualization. Provider diagnostics use offline injected mock adapters. The provider router and production API contracts remain unchanged. See the [Phase 5 review](PHASE5_REVIEW.md) and [console setup](../test_ui/README.md).
