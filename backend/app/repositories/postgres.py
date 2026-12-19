@@ -8,8 +8,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
-from app.models.persistence import (AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow,
+from app.models.persistence import (AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow, ReportRow, ReviewRow,
                                     ObservationRow, ProfileRow, SessionRow, SnapshotRow, TemplateRow)
+from app.reports.schemas import AuditReference, Report, ReviewResult
 from app.intelligence.schemas import Observation, Snapshot
 from app.repositories.base import EvidenceRecord, OrderRecord
 from app.schemas.tasks import Evidence, Order, Profile, Session as TaskSession, Template
@@ -138,6 +139,54 @@ class PostgresTaskRepository:
             db.flush()
             db.add(SnapshotRow(session_id=session_id, revision=revision, payload=snapshot.model_dump(mode='json')))
 
+    def snapshot(self, session_id: UUID, revision: int) -> Snapshot | None:
+        with self._db() as db:
+            row = db.get(SnapshotRow, (session_id, revision))
+            return Snapshot.model_validate(row.payload) if row else None
+
+    def session_evidence(self, session_id: UUID) -> list[EvidenceRecord]:
+        with self._db() as db:
+            ids = list(db.scalars(select(EvidenceRow.id).where(EvidenceRow.session_id == session_id)
+                                  .order_by(EvidenceRow.id)))
+            return [record for eid in ids if (record := self.evidence(eid)) is not None]
+
+    def audit_references(self, ids: set[UUID]) -> list[AuditReference]:
+        values = [str(i) for i in ids]
+        with self._db() as db:
+            rows = db.scalars(select(AuditRow).where(or_(
+                *(AuditRow.references[k].as_string().in_(values) for k in ('resource_id', 'session_id', 'order_id'))
+            )).order_by(AuditRow.created_at, AuditRow.id))
+            return [AuditReference(id=r.id, actor_id=r.actor_id, action=r.action, created_at=r.created_at,
+                references={k: v for k, v in r.references.items()
+                            if k in {'resource_id', 'session_id', 'order_id'} and v in values}) for r in rows]
+
+    def reports(self, session_id: UUID) -> list[Report]:
+        with self._db() as db:
+            rows = db.scalars(select(ReportRow).where(ReportRow.session_id == session_id).order_by(ReportRow.version))
+            return [Report.model_validate(r.payload) for r in rows]
+
+    def report(self, report_id: UUID) -> Report | None:
+        with self._db() as db:
+            row = db.get(ReportRow, report_id)
+            return Report.model_validate(row.payload) if row else None
+
+    def save_report(self, report: Report) -> None:
+        with self._db() as db:
+            db.add(ReportRow(id=report.id, session_id=report.session_id, version=report.version,
+                             payload=report.model_dump(mode='json')))
+            db.flush()
+
+    def review(self, report_id: UUID) -> ReviewResult | None:
+        with self._db() as db:
+            row = db.scalar(select(ReviewRow).where(ReviewRow.report_id == report_id))
+            return ReviewResult.model_validate(row.payload) if row else None
+
+    def save_review(self, review: ReviewResult) -> None:
+        with self._db() as db:
+            db.add(ReviewRow(id=review.id, report_id=review.report_id, session_id=review.session_id,
+                             reviewer_id=review.reviewer_id, payload=review.model_dump(mode='json')))
+            db.flush()
+
     def session_for_order(self, order_id: UUID) -> TaskSession | None:
         with self._db() as db:
             return self._session(db.scalar(select(SessionRow).where(SessionRow.order_id == order_id)))
@@ -213,6 +262,10 @@ class PostgresTaskRepository:
                 if operation == 'workflowEvent':
                     from app.orchestration.state import WorkflowResult
                     return WorkflowResult.model_validate(previous.response)
+                if operation == 'submitReport':
+                    return Report.model_validate(previous.response)
+                if operation == 'reviewReport':
+                    return ReviewResult.model_validate(previous.response)
                 model = {'createOrder': Order, 'assignOrder': Order, 'assignReviewer': Order, 'startSession': TaskSession,
                          'uploadEvidence': Evidence, 'textEvidence': Evidence, 'speechTranscribe': Evidence,
                          'recordObservation': Observation, 'confirmObservation': TaskSession,

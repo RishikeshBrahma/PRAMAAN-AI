@@ -102,8 +102,11 @@ class TaskService:
             record = self._order(order_id)
             if not self._visible(actor, record):
                 raise AppError(404, 'not_found', 'Work order not found.')
+            session = self.repository.session_for_order(order_id)
+            if session and (session.status in {'submitted', 'reviewed'} or self.repository.reports(session.id)):
+                raise AppError(409, 'invalid_state', 'A submitted review cannot be reassigned.')
             reviewer = self.repository.profile(body.reviewer_id)
-            if reviewer is None or reviewer.role != 'expert':
+            if reviewer is None or reviewer.role != 'expert' or reviewer.id in {record.created_by, record.order.worker_id}:
                 raise AppError(404, 'reviewer_not_found', 'Expert reviewer not found.')
             order = record.order.model_copy(update={'reviewer_id': reviewer.id, 'revision': record.order.revision + 1})
             self.repository.save_order(replace(record, order=order), actor.id)

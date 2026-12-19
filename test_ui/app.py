@@ -131,7 +131,9 @@ def work():
 
 
 def selected_session():
-    value = st.text_input('Session UUID', value=st.session_state.active_session, key='session_input')
+    if 'session_input' not in st.session_state:
+        st.session_state.session_input = st.session_state.active_session
+    value = st.text_input('Session UUID', key='session_input')
     if not value:
         st.info('Start a session from Work assignment or enter its UUID.')
         return None
@@ -464,6 +466,85 @@ def workflow():
         st.json(saved[1])
 
 
+def dossiers():
+    st.subheader('Evidence dossiers and expert review')
+    role = st.session_state.profile['role']
+    if role == 'expert':
+        if st.button('Load assigned review queue'):
+            st.session_state.review_queue = call('GET', '/reviews/queue')
+        queue = st.session_state.get('review_queue', [])
+        if queue:
+            entry = st.selectbox('Assigned dossier', queue, format_func=lambda r: f"Revision {r['version']} · {r['id']}")
+            if st.button('Open assigned session'):
+                st.session_state.active_session = entry['session_id']
+                st.session_state.session_input = entry['session_id']
+                st.rerun()
+    sid = selected_session()
+    if not sid:
+        return
+    base = f'/sessions/{sid}'
+    if st.button('Preview dossier'):
+        st.session_state.dossier = call('GET', base + '/reports/preview')
+    if st.button('Load dossier history'):
+        st.session_state.report_history = call('GET', base + '/reports')
+    history = st.session_state.get('report_history', [])
+    history = [r for r in history if r['session_id'] == sid]
+    if history:
+        selected = st.selectbox('Dossier revision', history, format_func=lambda r: f"Revision {r['version']}")
+        if st.button('Inspect selected dossier'):
+            st.session_state.dossier = call('GET', '/reports/' + selected['id'])
+        rid = selected['id']
+        if st.button('Download PDF export'):
+            data = call('GET', f'/reports/{rid}/pdf', binary='application/pdf')
+            st.download_button('Save dossier PDF', data, file_name='dossier.pdf', mime='application/pdf')
+        if st.button('Download HTML export'):
+            data = call('GET', f'/reports/{rid}/html', binary='text/html')
+            st.download_button('Save dossier HTML', data, file_name='dossier.html', mime='text/html')
+        if st.button('Load audit references'):
+            st.json(call('GET', f'/reports/{rid}/audit'))
+        if role == 'expert' and selected.get('review') is None:
+            state = call('GET', base)
+            with st.form('expert_review'):
+                outcome = st.selectbox('Review outcome', ['reviewed', 'rework_requested', 'escalated'])
+                remark = st.text_area('Review remarks JSON', placeholder='[{"text":"...", "observation_ids":[]}]')
+                confirm = st.checkbox('I explicitly submit this human review')
+                submitted = st.form_submit_button('Submit expert review')
+            if submitted:
+                try:
+                    remarks = json.loads(remark)
+                except json.JSONDecodeError:
+                    raise ConsoleError('Enter valid review remarks JSON.') from None
+                if not confirm:
+                    raise ConsoleError('Confirm the review action first.')
+                body = {'expected_revision': selected['version'], 'expected_session_revision': state['revision'],
+                        'outcome': outcome, 'remarks': remarks}
+                result = call('POST', f'/reports/{rid}/review', intent('review', [rid, body]), json=body)
+                st.json(result)
+                st.session_state.pop('report_history', None)
+                st.session_state.pop('review_queue', None)
+    dossier = st.session_state.get('dossier')
+    if dossier and dossier['session_id'] == sid:
+        st.json(dossier)
+        if dossier.get('evidence'):
+            evidence_id = st.selectbox('Original evidence', dossier['evidence'], format_func=lambda e: e['id'])['id']
+            if st.button('Retrieve authorized original'):
+                data = call('GET', base + f'/evidence/{evidence_id}/original', binary='application/octet-stream')
+                st.download_button('Save original evidence', data, file_name='evidence.bin')
+        if role == 'worker' and dossier['status'] == 'preview':
+            with st.form('submit_dossier'):
+                unresolved = st.checkbox('Submit an explicitly escalated incomplete dossier')
+                confirm = st.checkbox('I explicitly submit this dossier')
+                submitted = st.form_submit_button('Submit dossier')
+            if submitted:
+                if not confirm:
+                    raise ConsoleError('Confirm the submission first.')
+                body = {'expected_revision': dossier['session']['revision'], 'allow_unresolved': unresolved}
+                result = call('POST', base + '/submit', intent('submit', [sid, body]), json=body)
+                st.session_state.dossier = result
+                st.session_state.pop('report_history', None)
+                st.json(result)
+
+
 def documents():
     st.subheader('Document testing')
     sid = selected_session()
@@ -558,7 +639,7 @@ try:
                 for key in list(st.session_state):
                     del st.session_state[key]
                 st.rerun()
-            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Document testing', 'Stateful workflow', 'Provider diagnostics'])
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Document testing', 'Stateful workflow', 'Dossiers and review', 'Provider diagnostics'])
         if section == 'Work assignment':
             work()
         elif section == 'Evidence capture':
@@ -573,6 +654,8 @@ try:
             documents()
         elif section == 'Stateful workflow':
             workflow()
+        elif section == 'Dossiers and review':
+            dossiers()
         else:
             diagnostics()
 except ConsoleError as error:

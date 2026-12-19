@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.routes import router
+from app.api.v1.reports import router as report_router
 from app.ai.observability import Observability
 from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
@@ -31,6 +32,7 @@ from app.orchestration.graph import WorkflowService
 from app.services.evidence import EvidenceService
 from app.services.documents import DocumentService
 from app.services.intelligence import IntelligenceService
+from app.services.reports import ReportService
 from app.services.speech import SpeechService
 from app.services.vision import ImageService
 from app.services.tasks import TaskService
@@ -73,6 +75,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
         app.state.observability)
     app.state.task_service = TaskService(repository)
     app.state.intelligence_service = IntelligenceService(repository, app.state.task_service, app.state.observability)
+    app.state.report_service = ReportService(app.state.task_service, app.state.intelligence_service)
     app.state.mock_secret = settings.mock_jwt_secret.get_secret_value() if settings.mock_jwt_secret else secrets.token_urlsafe(48)
     if settings.auth_mode == 'supabase':
         if not settings.supabase_jwt_issuer or not settings.supabase_jwks_url:
@@ -149,6 +152,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
         return error_response(request, 500, 'internal_error', 'An unexpected error occurred.')
 
     app.include_router(router, prefix=settings.api_prefix)
+    app.include_router(report_router, prefix=settings.api_prefix)
     return app
 
 

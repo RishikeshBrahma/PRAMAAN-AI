@@ -67,3 +67,9 @@ The local-first PDF workflow supports page-linked extraction and authorized orig
 ### Multimodal readiness
 
 The [Phase 6.6 review](docs/PHASE6_6_REVIEW.md) includes an isolated PostgreSQL restart test, synthetic measurements and EY PS2 readiness gaps.
+
+### Evidence dossiers and review
+
+Phase 8 adds versioned JSON, HTML and PDF dossiers with explicit expert review
+and rework. See the [Phase 8 review](docs/PHASE8_REVIEW.md) and
+[synthetic sample](output/pdf/synthetic_dossier.pdf).

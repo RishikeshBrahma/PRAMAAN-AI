@@ -69,6 +69,17 @@ class ConsoleTests(unittest.TestCase):
                 return {'id': SID}
             if path.endswith('/workflow'):
                 return {'id': SID, 'outcome': 'interrupted', 'error_code': 'user_interrupted', 'result': None}
+            if path.endswith('/reports/preview'):
+                return {'id': EID, 'session_id': SID, 'version': 1, 'status': 'preview',
+                        'session': {'revision': 2}, 'evidence': []}
+            if path.endswith('/submit'):
+                return {'id': EID, 'session_id': SID, 'version': 1, 'status': 'submitted'}
+            if path == '/reviews/queue':
+                return [{'id': EID, 'session_id': SID, 'version': 1}]
+            if path.endswith('/reports'):
+                return [{'id': EID, 'session_id': SID, 'version': 1, 'review': None}]
+            if path == '/reports/' + EID + '/review':
+                return {'id': OBS, 'outcome': 'reviewed'}
             if path.endswith('/text'):
                 return {'id': EID}
             if path.endswith('/text/extract'):
@@ -187,6 +198,35 @@ class ConsoleTests(unittest.TestCase):
         self.assertEqual(len(posts), 1)
         self.assertTrue(posts[0][0])
         self.assertEqual(posts[0][1], {'kind': 'interrupt'})
+
+    def test_dossier_worker_and_expert_controls(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        next(b for b in at.button if b.label == 'Start or resume session').click().run()
+        at.radio[0].set_value('Dossiers and review').run()
+        next(b for b in at.button if b.label == 'Preview dossier').click().run()
+        next(b for b in at.form_submit_button if b.label == 'Submit dossier').click().run()
+        self.assertTrue(at.error)
+        next(w for w in at.checkbox if 'explicitly submit this dossier' in w.label).check()
+        next(b for b in at.form_submit_button if b.label == 'Submit dossier').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(path.endswith('/submit') for _, path, _, _ in self.calls))
+        next(b for b in at.button if b.label == 'Sign out').click().run()
+        self.role = 'expert'
+        at.text_input[0].set_value('expert@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        at.radio[0].set_value('Dossiers and review').run()
+        next(b for b in at.button if b.label == 'Load assigned review queue').click().run()
+        next(b for b in at.button if b.label == 'Open assigned session').click().run()
+        next(b for b in at.button if b.label == 'Load dossier history').click().run()
+        next(w for w in at.text_area if w.label == 'Review remarks JSON').set_value('[{"text":"Synthetic review"}]')
+        next(w for w in at.checkbox if 'explicitly submit this human review' in w.label).check()
+        next(b for b in at.form_submit_button if b.label == 'Submit expert review').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(path.endswith('/review') for _, path, _, _ in self.calls))
 
     def test_supervisor_assignment(self):
         self.role = 'supervisor'

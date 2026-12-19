@@ -1,8 +1,9 @@
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from datetime import datetime, timezone
 from threading import RLock
 from typing import TypeVar, cast
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel
 
@@ -10,6 +11,7 @@ from app.core.errors import AppError
 from app.repositories.base import EvidenceRecord, OrderRecord
 from app.schemas.tasks import Profile, Session, Template
 from app.intelligence.schemas import Observation, Snapshot
+from app.reports.schemas import AuditReference, Report, ReviewResult
 from app.task_packs.simulated.rectangle import rectangle
 
 T = TypeVar('T', bound=BaseModel)
@@ -46,6 +48,9 @@ class InMemoryTaskRepository:
         self._observations: dict[UUID, list[Observation]] = {}
         self._snapshots: dict[tuple[UUID, int], Snapshot] = {}
         self.audit_events: list[tuple[UUID, str, dict]] = []
+        self._audit_refs: list[AuditReference] = []
+        self._reports: dict[UUID, Report] = {}
+        self._reviews: dict[UUID, ReviewResult] = {}
         self._requests: dict[tuple[str, str, str], tuple[str, BaseModel]] = {}
 
     def transaction(self) -> AbstractContextManager:
@@ -92,6 +97,40 @@ class InMemoryTaskRepository:
     def save_snapshot(self, session_id: UUID, revision: int, snapshot: Snapshot) -> None:
         self._snapshots[session_id, revision] = snapshot.model_copy(deep=True)
 
+    def snapshot(self, session_id: UUID, revision: int) -> Snapshot | None:
+        value = self._snapshots.get((session_id, revision))
+        return value.model_copy(deep=True) if value else None
+
+    def session_evidence(self, session_id: UUID) -> list[EvidenceRecord]:
+        return sorted((r for r in self._evidence.values() if r.evidence.session_id == session_id),
+                      key=lambda r: str(r.evidence.id))
+
+    def audit_references(self, ids: set[UUID]) -> list[AuditReference]:
+        values = {str(i) for i in ids}
+        return [a.model_copy(deep=True) for a in self._audit_refs if values.intersection(a.references.values())]
+
+    def reports(self, session_id: UUID) -> list[Report]:
+        return sorted((r.model_copy(deep=True) for r in self._reports.values() if r.session_id == session_id),
+                      key=lambda r: r.version)
+
+    def report(self, report_id: UUID) -> Report | None:
+        value = self._reports.get(report_id)
+        return value.model_copy(deep=True) if value else None
+
+    def save_report(self, report: Report) -> None:
+        if report.id in self._reports:
+            raise ValueError('Duplicate report')
+        self._reports[report.id] = report.model_copy(deep=True)
+
+    def review(self, report_id: UUID) -> ReviewResult | None:
+        value = self._reviews.get(report_id)
+        return value.model_copy(deep=True) if value else None
+
+    def save_review(self, review: ReviewResult) -> None:
+        if review.report_id in self._reviews:
+            raise ValueError('Duplicate review')
+        self._reviews[review.report_id] = review.model_copy(deep=True)
+
     def evidence(self, evidence_id: UUID) -> EvidenceRecord | None:
         return self._evidence.get(evidence_id)
 
@@ -112,6 +151,8 @@ class InMemoryTaskRepository:
 
     def append_audit(self, actor_id: UUID, action: str, references: dict) -> None:
         self.audit_events.append((actor_id, action, references))
+        self._audit_refs.append(AuditReference(id=uuid4(), actor_id=actor_id, action=action, created_at=datetime.now(timezone.utc),
+                                               references=references))
 
     def once(self, scope: tuple[str, str, str], fingerprint: str, action: Callable[[], T]) -> T:
         with self._lock:

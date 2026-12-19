@@ -10,6 +10,190 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /sessions/{session_id}/reports/preview:
+    get:
+      tags:
+      - reports
+      summary: Preview
+      operationId: previewReport
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{session_id}/reports:
+    get:
+      tags:
+      - reports
+      summary: History
+      operationId: listReportRevisions
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+                title: Response Listreportrevisions
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reviews/queue:
+    get:
+      tags:
+      - reports
+      summary: Queue
+      operationId: expertReviewQueue
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Report'
+                type: array
+                title: Response Expertreviewqueue
+      security:
+      - bearerAuth: []
+  /reports/{report_id}/audit:
+    get:
+      tags:
+      - reports
+      summary: Audit
+      operationId: reportAudit
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditReference'
+                title: Response Reportaudit
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/{report_id}/html:
+    get:
+      tags:
+      - reports
+      summary: Html
+      operationId: reportHTML
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      - name: include_review
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Include Review
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/html:
+              schema:
+                type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{session_id}/evidence/{evidence_id}/original:
+    get:
+      tags:
+      - reports
+      summary: Original
+      operationId: getOriginalEvidence
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: evidence_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Evidence Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /sessions/{session_id}/workflow:
     post:
       tags:
@@ -1563,285 +1747,159 @@ paths:
               $ref: '#/components/schemas/Confirmation'
   /sessions/{session_id}/submit:
     post:
+      tags:
+      - reports
+      summary: Submit
       operationId: submitReport
-      summary: submitReport
-      description: Assigned worker; explicit allow_unresolved for escalation
-      responses:
-        '201':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Report'
-        '400':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+      security:
+      - bearerAuth: []
       parameters:
       - name: session_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
+          title: Idempotency-Key
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/Submit'
-  /reports/{report_id}:
-    get:
-      operationId: getReport
-      summary: getReport
-      description: ''
       responses:
-        '200':
-          description: Success
+        '201':
+          description: Successful Response
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Report'
-        '400':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '422':
-          description: Error
+          description: Validation Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/{report_id}:
+    get:
+      tags:
+      - reports
+      summary: Get Report
+      operationId: getReport
+      security:
+      - bearerAuth: []
       parameters:
       - name: report_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      - name: include_review
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Include Review
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /reports/{report_id}/review:
     post:
+      tags:
+      - reports
+      summary: Review
       operationId: reviewReport
-      summary: reviewReport
-      description: Qualified expert
-      responses:
-        '201':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReviewResult'
-        '400':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+      security:
+      - bearerAuth: []
       parameters:
       - name: report_id
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
       - name: Idempotency-Key
         in: header
         required: true
-        schema: *id001
+        schema:
+          type: string
+          title: Idempotency-Key
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/Review'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResult'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /reports/{report_id}/pdf:
     get:
+      tags:
+      - reports
+      summary: Pdf
       operationId: downloadPDF
-      summary: downloadPDF
-      description: ''
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
+      - name: include_review
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Include Review
       responses:
         '200':
-          description: Success
+          description: Successful Response
           content:
             application/pdf:
               schema:
                 type: string
                 format: binary
-        '400':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '422':
-          description: Error
+          description: Validation Error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      parameters:
-      - name: report_id
-        in: path
-        required: true
-        schema: *id002
+                $ref: '#/components/schemas/HTTPValidationError'
   /sessions/{session_id}/provider-attempts:
     get:
       operationId: providerAttempts
@@ -1917,6 +1975,327 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    TemplateReference:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        version:
+          type: integer
+          title: Version
+        name:
+          type: string
+          title: Name
+        simulated:
+          type: boolean
+          title: Simulated
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - version
+      - name
+      - simulated
+      title: TemplateReference
+    EvidenceReference:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        modality:
+          type: string
+          enum:
+          - audio
+          - image
+          - document
+          - text
+          title: Modality
+        sha256:
+          type: string
+          title: Sha256
+        quality_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Quality Status
+        quality_signals:
+          items:
+            type: string
+          type: array
+          title: Quality Signals
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - modality
+      - sha256
+      title: EvidenceReference
+    Snapshot:
+      properties:
+        graph:
+          $ref: '#/components/schemas/Graph'
+        rules:
+          items:
+            $ref: '#/components/schemas/RuleResult'
+          type: array
+          title: Rules
+        issues:
+          items:
+            $ref: '#/components/schemas/Issue'
+          type: array
+          title: Issues
+        confidence:
+          additionalProperties:
+            $ref: '#/components/schemas/Assessment'
+          type: object
+          title: Confidence
+        canonical:
+          additionalProperties:
+            type: string
+            format: uuid
+          type: object
+          title: Canonical
+        planning:
+          anyOf:
+          - $ref: '#/components/schemas/PlanningTrace'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - graph
+      - rules
+      - issues
+      - confidence
+      - canonical
+      title: Snapshot
+    RuleResult:
+      properties:
+        rule_id:
+          type: string
+          title: Rule Id
+        version:
+          type: integer
+          title: Version
+        outcome:
+          type: string
+          enum:
+          - pass
+          - fail
+          - unknown
+          title: Outcome
+        inputs:
+          items:
+            type: string
+          type: array
+          title: Inputs
+        value:
+          $ref: '#/components/schemas/JsonValue'
+        reason:
+          type: string
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - rule_id
+      - version
+      - outcome
+      - inputs
+      - reason
+      title: RuleResult
+    Issue:
+      properties:
+        code:
+          type: string
+          title: Code
+        field_key:
+          type: string
+          title: Field Key
+        observation_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Observation Ids
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - field_key
+      title: Issue
+    Assessment:
+      properties:
+        level:
+          type: string
+          enum:
+          - unknown
+          - low
+          - medium
+          - high
+          title: Level
+        signals:
+          items:
+            type: string
+          type: array
+          title: Signals
+      additionalProperties: false
+      type: object
+      required:
+      - level
+      - signals
+      title: Assessment
+    PlanningTrace:
+      properties:
+        selected_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Selected Id
+        entries:
+          items:
+            $ref: '#/components/schemas/PlanningEntry'
+          type: array
+          title: Entries
+          default: []
+      additionalProperties: false
+      type: object
+      title: PlanningTrace
+    PlanningEntry:
+      properties:
+        action_id:
+          type: string
+          title: Action Id
+        weight:
+          type: number
+          title: Weight
+        urgency:
+          type: number
+          title: Urgency
+        impact:
+          type: number
+          title: Impact
+        cost:
+          type: number
+          title: Cost
+        eligible:
+          type: boolean
+          title: Eligible
+        reason:
+          type: string
+          title: Reason
+        score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Score
+      additionalProperties: false
+      type: object
+      required:
+      - action_id
+      - weight
+      - urgency
+      - impact
+      - cost
+      - eligible
+      - reason
+      title: PlanningEntry
+    AuditReference:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        actor_id:
+          type: string
+          format: uuid
+          title: Actor Id
+        action:
+          type: string
+          title: Action
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        references:
+          additionalProperties:
+            type: string
+          type: object
+          title: References
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - actor_id
+      - action
+      - created_at
+      - references
+      title: AuditReference
+    ReviewRemark:
+      properties:
+        text:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Text
+        observation_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 20
+          title: Observation Ids
+          default: []
+        evidence_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 20
+          title: Evidence Ids
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - text
+      title: ReviewRemark
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
     WorkflowResume:
       properties:
         kind:
@@ -2094,6 +2473,9 @@ components:
           - escalated
           - ready_for_review
           - interrupted
+          - submitted
+          - reviewed
+          - rework_requested
           title: Outcome
         result:
           anyOf:
@@ -2552,59 +2934,202 @@ components:
       - nodes
       - edges
     Submit:
-      type: object
       properties:
-        expected_revision: *id004
-        allow_unresolved: *id005
+        expected_revision:
+          type: integer
+          minimum: 1.0
+          title: Expected Revision
+        allow_unresolved:
+          type: boolean
+          title: Allow Unresolved
+          default: false
+      additionalProperties: false
+      type: object
       required:
       - expected_revision
-      - allow_unresolved
+      title: Submit
     Report:
-      type: object
       properties:
-        id: *id002
-        session_id: *id002
-        version: *id004
-        status: *id001
-        complete: *id005
+        id:
+          type: string
+          format: uuid
+          title: Id
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        version:
+          type: integer
+          title: Version
+        schema_version:
+          type: string
+          const: '1.0'
+          title: Schema Version
+          default: '1.0'
+        status:
+          type: string
+          enum:
+          - preview
+          - submitted
+          title: Status
+          default: submitted
+        complete:
+          type: boolean
+          title: Complete
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        worker_id:
+          type: string
+          format: uuid
+          title: Worker Id
+        reviewer_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Reviewer Id
+        template:
+          $ref: '#/components/schemas/TemplateReference'
+        session:
+          $ref: '#/components/schemas/Session'
         observations:
-          type: array
           items:
             $ref: '#/components/schemas/Observation'
-        unresolved:
           type: array
-          items: *id003
+          title: Observations
+        evidence:
+          items:
+            $ref: '#/components/schemas/EvidenceReference'
+          type: array
+          title: Evidence
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+        unresolved:
+          items:
+            type: string
+          type: array
+          title: Unresolved
+        authority_limitations:
+          items:
+            type: string
+          type: array
+          title: Authority Limitations
+        audit:
+          items:
+            $ref: '#/components/schemas/AuditReference'
+          type: array
+          title: Audit
+        review:
+          anyOf:
+          - $ref: '#/components/schemas/ReviewResult'
+          - type: 'null'
+      additionalProperties: false
+      type: object
       required:
       - id
       - session_id
+      - order_id
       - version
-      - status
       - complete
+      - created_at
+      - worker_id
+      - reviewer_id
+      - template
+      - session
       - observations
+      - evidence
+      - snapshot
       - unresolved
+      - authority_limitations
+      - audit
+      title: Report
     Review:
-      type: object
       properties:
+        expected_revision:
+          type: integer
+          minimum: 1.0
+          title: Expected Revision
+        expected_session_revision:
+          type: integer
+          minimum: 1.0
+          title: Expected Session Revision
         outcome:
           type: string
           enum:
           - reviewed
           - rework_requested
           - escalated
-        remarks: *id001
+          title: Outcome
+        remarks:
+          items:
+            $ref: '#/components/schemas/ReviewRemark'
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: Remarks
+      additionalProperties: false
+      type: object
       required:
+      - expected_revision
+      - expected_session_revision
       - outcome
       - remarks
+      title: Review
     ReviewResult:
-      type: object
       properties:
-        id: *id002
-        report_id: *id002
-        outcome: *id001
+        id:
+          type: string
+          format: uuid
+          title: Id
+        report_id:
+          type: string
+          format: uuid
+          title: Report Id
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        reviewer_id:
+          type: string
+          format: uuid
+          title: Reviewer Id
+        outcome:
+          type: string
+          enum:
+          - reviewed
+          - rework_requested
+          - escalated
+          title: Outcome
+        remarks:
+          items:
+            $ref: '#/components/schemas/ReviewRemark'
+          type: array
+          title: Remarks
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        session_revision:
+          type: integer
+          title: Session Revision
+      additionalProperties: false
+      type: object
       required:
       - id
       - report_id
+      - session_id
+      - reviewer_id
       - outcome
+      - remarks
+      - created_at
+      - session_revision
+      title: ReviewResult
     TextEvidence:
       type: object
       properties:

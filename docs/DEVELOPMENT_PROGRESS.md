@@ -75,3 +75,11 @@ provider services. PostgreSQL remains authoritative, and the Streamlit console c
 submit workflow events through the additive API route. See the
 [gap analysis](PHASE7_GAP_ANALYSIS.md), [workflow design](../PRAMAAN_Codex_Implementation_Pack/docs/AI_WORKFLOW.md)
 and [Phase 7 review](PHASE7_REVIEW.md) for verification and limitations.
+
+## Phase 8
+
+Added versioned evidence dossiers, immutable review records, scoped audit
+references, HTML and PDF exports, and the HTTP-only review console. Added the
+additive `0006_reports` migration and explicit submission and rework transitions.
+See the [gap analysis](PHASE8_GAP_ANALYSIS.md) and
+[Phase 8 review](PHASE8_REVIEW.md) for verification and remaining risks.

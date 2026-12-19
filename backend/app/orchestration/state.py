@@ -71,7 +71,7 @@ WorkflowCommand = Annotated[
     WorkflowResume | WorkflowTranscribe | WorkflowSpeech | WorkflowText | WorkflowImage |
     WorkflowDocument | WorkflowRecord | WorkflowConfirm | WorkflowEscalate | WorkflowInterrupt, Field(discriminator='kind')]
 Outcome = Literal['awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
-                  'escalated', 'ready_for_review', 'interrupted']
+                  'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested']
 
 
 class WorkflowResult(BaseModel):

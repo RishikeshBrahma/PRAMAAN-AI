@@ -160,7 +160,7 @@ def test_failed_extraction_preserves_evidence(client, headers):
         Registration(Scope('groq', 'synthetic-model', 'text'), Fake(AdapterFailure(status=503)), billing='free'),))
     with pytest.raises(ProviderUnavailable):
         asyncio.run(router.route(RouteRequest(uuid4(), 'text', None, consent=True), Output))
-    assert client.get(path, headers=headers('worker')).json()['revision'] == session['revision']
+    assert client.get(path, headers=headers('worker')).json()['revision'] == session['revision'] + 1
     assert client.get(path + '/evidence/' + evidence['id'], headers=headers('worker')).status_code == 200
     assert client.get(path + '/observations', headers=headers('worker')).json() == []
 

@@ -107,6 +107,13 @@ class SpeechService:
         validate_wav(data)
 
         def process() -> Evidence:
+            self.tasks.require_worker_session(actor, session_id)
+            session = self.repository.lock_session(session_id)
+            if not session or session.status in {'submitted', 'reviewed', 'escalated'}:
+                raise AppError(409, 'invalid_state', 'Session cannot accept evidence.')
+            snapshot = self.repository.snapshot(session_id, session.revision)
+            if snapshot is None:
+                raise AppError(409, 'snapshot_unavailable', 'The current intelligence snapshot is unavailable.')
             request = RouteRequest(uuid4(), 'stt', SpeechInput(data, options.language, options.codemix),
                                    consent=True)
             result = asyncio.run(self.router.route(request, TranscriptResult))
@@ -121,6 +128,9 @@ class SpeechService:
                 len(encoded), actor.id, hashlib.sha256(('speechTranscribe:' + key).encode()).hexdigest(),
                 {'status': 'unknown', 'signals': ['transcribed'], 'audio_evidence_id': str(audio_id),
                  'language_code': transcript.language_code}))
+            updated = session.model_copy(update={'revision': session.revision + 1})
+            self.repository.save_session(updated)
+            self.repository.save_snapshot(session_id, updated.revision, snapshot)
             return evidence
 
         # The existing idempotency lock serializes identical requests, including across DB workers.

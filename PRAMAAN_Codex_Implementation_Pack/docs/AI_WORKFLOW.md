@@ -68,7 +68,11 @@ Provider selection and billing policy remain with the existing router. The workf
 disables LangSmith tracing for its invocation and uses the existing optional
 metadata-only observability interface. Hosted tracing and live AI remain disabled in
 the verified configuration. Input evidence is data and cannot supply workflow rules.
-Formal expert review, submission and dossier generation remain future work.
+Phase 8 adds explicit dossier submission and formal expert review through
+dedicated authorized endpoints. Submission and review use the shared workflow
+transition rules. A rework request preserves the submitted dossier and returns
+the session to collection. The next submission creates a new dossier revision.
+Review outcomes record human action and never certify a task.
 
 See the [gap analysis](../../docs/PHASE7_GAP_ANALYSIS.md) and
 [Phase 7 review](../../docs/PHASE7_REVIEW.md) for measurements and limitations.

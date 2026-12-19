@@ -55,6 +55,12 @@ class EvidenceService:
 
         def store() -> Evidence:
             self.tasks.require_worker_session(actor, session_id)
+            session = self.repository.lock_session(session_id)
+            if not session or session.status in {'submitted', 'reviewed', 'escalated'}:
+                raise AppError(409, 'invalid_state', 'Session cannot accept evidence.')
+            snapshot = self.repository.snapshot(session_id, session.revision)
+            if snapshot is None:
+                raise AppError(409, 'snapshot_unavailable', 'The current intelligence snapshot is unavailable.')
             document_quality = inspect_pdf(data, self.max_pdf_pages) if modality == 'document' else None
             evidence_id = uuid5(session_id, operation + ':' + key)
             object_key = f'sessions/{session_id}/{evidence_id}/{digest}'
@@ -77,6 +83,9 @@ class EvidenceService:
                 if duplicate:
                     quality['duplicate_of'] = str(duplicate.evidence.id)
             self.repository.save_evidence(EvidenceRecord(evidence, object_key, digest, mime, len(data), actor.id, request_key, quality))
+            updated = session.model_copy(update={'revision': session.revision + 1})
+            self.repository.save_session(updated)
+            self.repository.save_snapshot(session_id, updated.revision, snapshot)
             return evidence
 
         return self.tasks.once(actor, operation, key, [str(session_id), modality, digest], store)
@@ -87,3 +96,14 @@ class EvidenceService:
         if record is None or record.evidence.session_id != session_id:
             raise AppError(404, 'not_found', 'Evidence not found.')
         return record.evidence
+
+    def original(self, actor: Profile, session_id: UUID, evidence_id: UUID) -> tuple[bytes, str]:
+        self.get(actor, session_id, evidence_id)
+        record = self.repository.evidence(evidence_id)
+        data = self.storage.get(record.object_key)
+        if hashlib.sha256(data).hexdigest() != record.sha256:
+            raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
+        with self.repository.transaction():
+            self.repository.append_audit(actor.id, 'readEvidence', {'resource_id': str(evidence_id),
+                                                                     'session_id': str(session_id)})
+        return data, record.mime

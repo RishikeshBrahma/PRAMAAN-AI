@@ -35,6 +35,38 @@ def test_workflow_contract_discriminator_and_response(client):
         assert generated['components']['schemas'][name] == CONTRACT['components']['schemas'][name]
 
 
+def test_report_contract_and_payloads():
+    from fastapi.testclient import TestClient
+    from evaluation.dossier_scenario import begin, finish
+    from evaluation.multimodal_readiness import fixture_app, fixture_settings
+    from evaluation.multimodal_scenario import Scenario
+
+    with TestClient(fixture_app()) as client:
+        generated = client.get('/openapi.json').json()
+        for path, methods in CONTRACT['paths'].items():
+            for method, expected in methods.items():
+                if not isinstance(expected, dict):
+                    continue
+                if expected.get('operationId') not in {'previewReport', 'submitReport', 'listReportRevisions',
+                    'expertReviewQueue', 'getReport', 'reportAudit', 'reportHTML', 'downloadPDF',
+                    'reviewReport', 'getOriginalEvidence'}:
+                    continue
+                actual = generated['paths']['/api/v1' + path][method]
+                assert actual['operationId'] == expected['operationId']
+                assert actual.get('security', []) == expected.get('security', [])
+                assert {(p['name'], p['in']) for p in actual.get('parameters', []) if p['required']} == {
+                    (p['name'], p['in']) for p in expected.get('parameters', []) if p['required']}
+        saved = begin(client, fixture_settings())
+        s = Scenario(client, fixture_settings())
+        validate_payload('Report', s.call('GET', '/reports/' + saved['report'], 'expert'))
+        finish(client, fixture_settings(), saved)
+        report = s.call('GET', '/reports/' + saved['report'], 'expert')
+        validate_payload('Report', report)
+        validate_payload('ReviewResult', report['review'])
+        for audit in s.call('GET', '/reports/' + saved['report'] + '/audit', 'expert'):
+            validate_payload('AuditReference', audit)
+
+
 def validate_payload(schema_name, payload):
     schema = {'$ref': f'#/components/schemas/{schema_name}', 'components': CONTRACT['components']}
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(payload)

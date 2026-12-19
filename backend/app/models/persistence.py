@@ -136,6 +136,27 @@ class SnapshotRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ReportRow(Base):
+    __tablename__ = 'reports'
+    __table_args__ = (UniqueConstraint('session_id', 'version'), CheckConstraint('version > 0'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_sessions.id'))
+    version: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReviewRow(Base):
+    __tablename__ = 'expert_reviews'
+    __table_args__ = (UniqueConstraint('report_id'), {'schema': SCHEMA})
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    report_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.reports.id'))
+    session_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.task_sessions.id'))
+    reviewer_id: Mapped[UUID] = mapped_column(ForeignKey('pramaan.profiles.id'))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class ProviderHealthRow(Base):
     __tablename__ = 'provider_health'
     __table_args__ = (CheckConstraint("status IN ('AVAILABLE','RATE_LIMITED','QUOTA_EXHAUSTED','DEGRADED','AUTH_FAILED','DISABLED')", name='ck_provider_status'),

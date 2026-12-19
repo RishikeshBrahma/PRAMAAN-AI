@@ -141,6 +141,8 @@ packaging==25.0
     #   langchain-core
     #   langsmith
     #   pytest
+pillow==13.0.0
+    # via reportlab
 pint==0.25.3
     # via -r backend/requirements.txt
 platformdirs==4.15.1
@@ -205,6 +207,8 @@ referencing==0.37.0
     # via
     #   jsonschema
     #   jsonschema-specifications
+reportlab==4.5.1
+    # via -r backend/requirements.txt
 requests==2.34.2
     # via
     #   langsmith
@@ -266,6 +270,8 @@ typing-inspection==0.4.5
     #   pydantic-settings
 tzdata==2026.6
     # via psycopg
+uharfbuzz==0.57.0
+    # via reportlab
 urllib3==2.8.1
     # via requests
 uuid-utils==0.20.0

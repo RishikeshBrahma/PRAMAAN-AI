@@ -67,3 +67,10 @@ explicitly. Upload evidence through the existing capture panel first. Record and
 confirm events accept source-linked JSON. Escalation requires the current session
 revision. Resume reads the current persisted session. The console displays the
 backend outcome and contains no workflow decision rules.
+
+### Dossiers and review
+
+Use Dossiers and review to preview a session and explicitly submit a dossier.
+Assigned experts can load their queue, inspect the dossier and authorized original
+evidence, and submit source-linked review remarks. Rework returns the session
+to collection. PDF and HTML downloads use the authorized backend exports.

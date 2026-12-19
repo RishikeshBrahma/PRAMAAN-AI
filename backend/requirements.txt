@@ -21,3 +21,4 @@ opencv-python-headless>=4.10,<5
 PyMuPDF>=1.25,<2
 langgraph>=1.0,<2
 langsmith>=0.3.45,<1
+reportlab[shaping]>=4.4,<5

@@ -1,0 +1,12 @@
+{
+  "begin": {
+    "submitted": true,
+    "version": 1
+  },
+  "resume": {
+    "versions": 2,
+    "final_outcome": "reviewed",
+    "pdf_bytes": 44486
+  },
+  "regression": "159 passed, 5 skipped, 1 warning in 10.71s"
+}

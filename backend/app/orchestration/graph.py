@@ -36,9 +36,10 @@ class WorkflowService:
             'typed': 'typed', 'human': 'human', 'resume': 'resume'})
         graph.add_conditional_edges('refresh', self._outcome, {
             name: name for name in ('awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict',
-                                    'candidates', 'escalated', 'ready_for_review', 'interrupted')})
+                                    'candidates', 'escalated', 'ready_for_review', 'interrupted',
+                                    'submitted', 'reviewed', 'rework_requested')})
         for name in ('awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
-                     'escalated', 'ready_for_review', 'interrupted'):
+                     'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested'):
             graph.add_node(name, lambda state, outcome=name: {'outcome': outcome})
             graph.add_edge(name, END)
         self.graph = graph.compile()
@@ -107,6 +108,8 @@ class WorkflowService:
         session, result = state['session'], state.get('result') or {}
         if state.get('error_code'):
             return 'interrupted'
+        if session.status in {'submitted', 'reviewed', 'rework_requested'}:
+            return session.status
         if session.status == 'escalated' or (session.next_action and session.next_action.type == 'escalate'):
             return 'escalated'
         if session.status == 'ready_for_review':

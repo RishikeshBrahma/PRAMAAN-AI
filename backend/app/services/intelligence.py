@@ -77,8 +77,9 @@ class IntelligenceService:
         self.tasks.require_worker_session(actor, session_id)
 
         def create():
+            self.tasks.require_worker_session(actor, session_id)
             session = self.repository.lock_session(session_id)
-            if not session or session.status in {'escalated', 'submitted'}:
+            if not session or session.status in {'escalated', 'submitted', 'reviewed'}:
                 raise AppError(409, 'invalid_state', 'Session cannot accept observations.')
             _, fields, _ = self._template(session)
             field = next((f for f in fields if f.key == body.field_key), None)
@@ -130,8 +131,9 @@ class IntelligenceService:
         self.tasks.require_worker_session(actor, session_id)
 
         def resolve():
+            self.tasks.require_worker_session(actor, session_id)
             session = self.repository.lock_session(session_id)
-            if not session or session.status in {'escalated', 'submitted'}:
+            if not session or session.status in {'escalated', 'submitted', 'reviewed'}:
                 raise AppError(409, 'invalid_state', 'Session cannot accept confirmations.')
             history = self.repository.observations(session_id)
             obs = next((o for o in history if o.id == body.observation_id), None)
@@ -165,8 +167,9 @@ class IntelligenceService:
             raise AppError(422, 'invalid_reason', 'Select a supported escalation reason.')
 
         def request_review():
+            self.tasks.require_worker_session(actor, session_id)
             session = self.repository.lock_session(session_id)
-            if not session or session.status in {'escalated', 'submitted'}:
+            if not session or session.status in {'escalated', 'submitted', 'reviewed'}:
                 raise AppError(409, 'invalid_state', 'Session cannot be escalated.')
             if session.revision != expected_revision:
                 raise AppError(409, 'revision_conflict', 'Session revision has changed.')

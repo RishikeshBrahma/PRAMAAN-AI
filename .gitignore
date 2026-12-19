@@ -19,6 +19,7 @@ htmlcov/
 *.sql.gz
 /local_evidence/
 /local_data/
+/tmp/
 /outputs/
 /reports/
 .DS_Store
