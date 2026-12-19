@@ -67,6 +67,8 @@ class ConsoleTests(unittest.TestCase):
                 return [{'id': OID, 'site': 'Synthetic site', 'status': 'assigned'}]
             if path.endswith('/start'):
                 return {'id': SID}
+            if path.endswith('/workflow'):
+                return {'id': SID, 'outcome': 'interrupted', 'error_code': 'user_interrupted', 'result': None}
             if path.endswith('/text'):
                 return {'id': EID}
             if path.endswith('/text/extract'):
@@ -168,6 +170,23 @@ class ConsoleTests(unittest.TestCase):
                  if '/documents/' in path and method == 'POST']
         self.assertEqual(posts[0]['field_keys'], ['length'])
         self.assertFalse(posts[0]['allow_external'])
+
+    def test_stateful_workflow_requires_explicit_submission(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        next(b for b in at.button if b.label == 'Start or resume session').click().run()
+        at.radio[0].set_value('Stateful workflow').run()
+        self.assertFalse(at.exception)
+        self.assertFalse(any(path.endswith('/workflow') for _, path, _, _ in self.calls))
+        next(w for w in at.selectbox if w.label == 'Workflow event').set_value('interrupt').run()
+        next(b for b in at.form_submit_button if b.label == 'Run workflow event').click().run()
+        self.assertFalse(at.exception)
+        posts = [(key, kwargs['json']) for _, path, key, kwargs in self.calls if path.endswith('/workflow')]
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0][0])
+        self.assertEqual(posts[0][1], {'kind': 'interrupt'})
 
     def test_supervisor_assignment(self):
         self.role = 'supervisor'

@@ -67,3 +67,11 @@ Added local-first PDF extraction, bounded page OCR, page-linked observations, au
 ## Phase 6.6
 
 Verified the synthetic multimodal workflow across separate application processes using isolated PostgreSQL. Added failure, concurrency and console checks. See [Phase 6.6 review](PHASE6_6_REVIEW.md) for measurements, EY PS2 gaps and Phase 7 readiness.
+
+## Phase 7
+
+Added a bounded LangGraph workflow over the existing modality, intelligence and
+provider services. PostgreSQL remains authoritative, and the Streamlit console can
+submit workflow events through the additive API route. See the
+[gap analysis](PHASE7_GAP_ANALYSIS.md), [workflow design](../PRAMAAN_Codex_Implementation_Pack/docs/AI_WORKFLOW.md)
+and [Phase 7 review](PHASE7_REVIEW.md) for verification and limitations.

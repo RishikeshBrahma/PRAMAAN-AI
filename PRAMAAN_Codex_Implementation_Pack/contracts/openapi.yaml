@@ -10,6 +10,113 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /sessions/{session_id}/workflow:
+    post:
+      tags:
+      - workflow
+      summary: Workflow Event
+      operationId: runWorkflowEvent
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/WorkflowResume'
+              - $ref: '#/components/schemas/WorkflowTranscribe'
+              - $ref: '#/components/schemas/WorkflowSpeech'
+              - $ref: '#/components/schemas/WorkflowText'
+              - $ref: '#/components/schemas/WorkflowImage'
+              - $ref: '#/components/schemas/WorkflowDocument'
+              - $ref: '#/components/schemas/WorkflowRecord'
+              - $ref: '#/components/schemas/WorkflowConfirm'
+              - $ref: '#/components/schemas/WorkflowEscalate'
+              - $ref: '#/components/schemas/WorkflowInterrupt'
+              discriminator:
+                propertyName: kind
+                mapping:
+                  resume: '#/components/schemas/WorkflowResume'
+                  transcribe: '#/components/schemas/WorkflowTranscribe'
+                  speech: '#/components/schemas/WorkflowSpeech'
+                  text: '#/components/schemas/WorkflowText'
+                  image: '#/components/schemas/WorkflowImage'
+                  document: '#/components/schemas/WorkflowDocument'
+                  record: '#/components/schemas/WorkflowRecord'
+                  confirm: '#/components/schemas/WorkflowConfirm'
+                  escalate: '#/components/schemas/WorkflowEscalate'
+                  interrupt: '#/components/schemas/WorkflowInterrupt'
+              title: Body
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
   /work-orders/{order_id}/reviewer:
     post:
       operationId: assignReviewer
@@ -1810,6 +1917,230 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    WorkflowResume:
+      properties:
+        kind:
+          type: string
+          const: resume
+          title: Kind
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      title: WorkflowResume
+    WorkflowTranscribe:
+      properties:
+        kind:
+          type: string
+          const: transcribe
+          title: Kind
+        audio_id:
+          type: string
+          format: uuid
+          title: Audio Id
+        options:
+          $ref: '#/components/schemas/SpeechOptions'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - audio_id
+      - options
+      title: WorkflowTranscribe
+    WorkflowSpeech:
+      properties:
+        kind:
+          type: string
+          const: speech
+          title: Kind
+        options:
+          $ref: '#/components/schemas/ExtractSpeech'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - options
+      title: WorkflowSpeech
+    WorkflowText:
+      properties:
+        kind:
+          type: string
+          const: text
+          title: Kind
+        options:
+          $ref: '#/components/schemas/ExtractText'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - options
+      title: WorkflowText
+    WorkflowImage:
+      properties:
+        kind:
+          type: string
+          const: image
+          title: Kind
+        image_id:
+          type: string
+          format: uuid
+          title: Image Id
+        options:
+          $ref: '#/components/schemas/ImageOptions'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - image_id
+      - options
+      title: WorkflowImage
+    WorkflowDocument:
+      properties:
+        kind:
+          type: string
+          const: document
+          title: Kind
+        document_id:
+          type: string
+          format: uuid
+          title: Document Id
+        options:
+          $ref: '#/components/schemas/DocumentOptions'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - document_id
+      - options
+      title: WorkflowDocument
+    WorkflowRecord:
+      properties:
+        kind:
+          type: string
+          const: record
+          title: Kind
+        observation:
+          $ref: '#/components/schemas/ObservationInput'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - observation
+      title: WorkflowRecord
+    WorkflowConfirm:
+      properties:
+        kind:
+          type: string
+          const: confirm
+          title: Kind
+        confirmation:
+          $ref: '#/components/schemas/Confirmation'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - confirmation
+      title: WorkflowConfirm
+    WorkflowEscalate:
+      properties:
+        kind:
+          type: string
+          const: escalate
+          title: Kind
+        expected_revision:
+          type: integer
+          minimum: 1.0
+          title: Expected Revision
+        reason:
+          type: string
+          enum:
+          - outside_authority
+          - unresolved_evidence
+          title: Reason
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - expected_revision
+      - reason
+      title: WorkflowEscalate
+    WorkflowInterrupt:
+      properties:
+        kind:
+          type: string
+          const: interrupt
+          title: Kind
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      title: WorkflowInterrupt
+    WorkflowResult:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        session:
+          $ref: '#/components/schemas/Session'
+        outcome:
+          type: string
+          enum:
+          - awaiting_evidence
+          - awaiting_confirmation
+          - recapture
+          - conflict
+          - candidates
+          - escalated
+          - ready_for_review
+          - interrupted
+          title: Outcome
+        result:
+          anyOf:
+          - additionalProperties:
+              $ref: '#/components/schemas/JsonValue'
+            type: object
+          - type: 'null'
+          title: Result
+        error_code:
+          anyOf:
+          - type: string
+            enum:
+            - provider_unavailable
+            - workflow_deadline
+            - user_interrupted
+          - type: 'null'
+          title: Error Code
+      type: object
+      required:
+      - id
+      - session
+      - outcome
+      title: WorkflowResult
+    JsonValue: {}
+    ErrorResponse:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        request_id:
+          type: string
+          title: Request Id
+        details:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Details
+      type: object
+      required:
+      - code
+      - message
+      - request_id
+      title: ErrorResponse
     ExtractText:
       type: object
       additionalProperties: false
@@ -2073,7 +2404,8 @@ components:
           - escalate
           - submit
         instruction: *id001
-        field_key: *id001
+        field_key:
+          type: [string, 'null']
         reason: *id001
       required:
       - type
@@ -2200,7 +2532,9 @@ components:
           - confirm
           - correct
         corrected_value: {}
-        reason: *id001
+        reason:
+          type: [string, 'null']
+          maxLength: 1000
       required:
       - observation_id
       - expected_revision

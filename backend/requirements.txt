@@ -19,3 +19,5 @@ pint>=0.24,<1
 numpy>=2,<3
 opencv-python-headless>=4.10,<5
 PyMuPDF>=1.25,<2
+langgraph>=1.0,<2
+langsmith>=0.3.45,<1

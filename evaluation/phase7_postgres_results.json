@@ -1,0 +1,245 @@
+{
+  "begin": {
+    "requests": 41,
+    "median_ms": 11.84,
+    "p95_ms": 44.01,
+    "mock_provider_attempts": 2,
+    "extraction": {
+      "correct": 3,
+      "total": 3
+    },
+    "contradiction": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1
+    },
+    "mandatory": {
+      "correct": 3,
+      "total": 3
+    },
+    "checks_passed": 28,
+    "checks": [
+      [
+        "initial mandatory action",
+        true
+      ],
+      [
+        "upload alone does not complete field",
+        true
+      ],
+      [
+        "scripted code-mixed transcript retained",
+        true
+      ],
+      [
+        "numeric speech confirmation",
+        true
+      ],
+      [
+        "voice extraction",
+        true
+      ],
+      [
+        "voice normalization and provenance",
+        true
+      ],
+      [
+        "voice confirmation action",
+        true
+      ],
+      [
+        "conflict classification",
+        true
+      ],
+      [
+        "mandatory missing fields",
+        true
+      ],
+      [
+        "mandatory width remains",
+        true
+      ],
+      [
+        "poor audio leaves mandatory action",
+        true
+      ],
+      [
+        "image upload alone preserves next action",
+        true
+      ],
+      [
+        "image fixture extraction",
+        true
+      ],
+      [
+        "image extraction",
+        true
+      ],
+      [
+        "conflict classification",
+        true
+      ],
+      [
+        "mandatory missing fields",
+        true
+      ],
+      [
+        "image conflict action",
+        true
+      ],
+      [
+        "duplicate image identified",
+        true
+      ],
+      [
+        "duplicate upload preserves unresolved action",
+        true
+      ],
+      [
+        "duplicate analysis reused",
+        true
+      ],
+      [
+        "unreadable evidence does not resolve conflict",
+        true
+      ],
+      [
+        "PDF upload preserves unresolved action",
+        true
+      ],
+      [
+        "PDF provenance",
+        true
+      ],
+      [
+        "document extraction",
+        true
+      ],
+      [
+        "conflict classification",
+        true
+      ],
+      [
+        "mandatory missing fields",
+        true
+      ],
+      [
+        "cross-modal conflict",
+        true
+      ],
+      [
+        "workflow interruption persisted",
+        true
+      ]
+    ],
+    "persistent_health": {
+      "status_verified": true,
+      "mock_attempts": 1
+    }
+  },
+  "resume": {
+    "requests": 29,
+    "median_ms": 17.78,
+    "p95_ms": 67.25,
+    "mock_provider_attempts": 1,
+    "extraction": {
+      "correct": 1,
+      "total": 1
+    },
+    "contradiction": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 2
+    },
+    "mandatory": {
+      "correct": 2,
+      "total": 2
+    },
+    "checks_passed": 19,
+    "checks": [
+      [
+        "interruption replay after restart",
+        true
+      ],
+      [
+        "workflow resumed from PostgreSQL",
+        true
+      ],
+      [
+        "history restored after restart",
+        true
+      ],
+      [
+        "conflict restored",
+        true
+      ],
+      [
+        "original restored",
+        true
+      ],
+      [
+        "conflict classification",
+        true
+      ],
+      [
+        "mandatory missing fields",
+        true
+      ],
+      [
+        "typed upload preserves next action",
+        true
+      ],
+      [
+        "typed extraction",
+        true
+      ],
+      [
+        "concurrent evidence idempotency",
+        true
+      ],
+      [
+        "concurrent evidence preserves next action",
+        true
+      ],
+      [
+        "concurrent idempotency",
+        true
+      ],
+      [
+        "workflow complete",
+        true
+      ],
+      [
+        "derived area",
+        true
+      ],
+      [
+        "conflict classification",
+        true
+      ],
+      [
+        "mandatory missing fields",
+        true
+      ],
+      [
+        "immutable history and replay",
+        true
+      ],
+      [
+        "original revisions retained",
+        true
+      ],
+      [
+        "concurrent revisions serialized",
+        true
+      ]
+    ],
+    "persistent_health": {
+      "status_verified": true,
+      "mock_attempts": 0
+    }
+  },
+  "regression": "147 passed, 4 skipped, 1 warning in 7.94s"
+}

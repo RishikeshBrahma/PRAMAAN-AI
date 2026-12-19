@@ -12,6 +12,7 @@ from app.intelligence.schemas import Confirmation, Graph, Observation, Observati
 from app.services.speech import ExtractSpeech, ExtractText, Speak, SpeechOptions, SpeechSuggestions, Transcript
 from app.services.vision import ImageAnalysis, ImageOptions
 from app.services.documents import DocumentAnalysis, DocumentOptions
+from app.orchestration.state import WorkflowCommand, WorkflowResult
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -82,6 +83,13 @@ def start_session(order_id: UUID, key: IdempotencyKey, request: Request, actor: 
 @router.get('/sessions/{session_id}', response_model=Session, response_model_exclude_none=True, operation_id='getSession', tags=['sessions'])
 def get_session(session_id: UUID, request: Request, actor: CurrentProfile) -> Session:
     return request.app.state.task_service.get_session(actor, session_id)
+
+
+@router.post('/sessions/{session_id}/workflow', response_model=WorkflowResult,
+             operation_id='runWorkflowEvent', tags=['workflow'])
+def workflow_event(session_id: UUID, body: WorkflowCommand, key: IdempotencyKey,
+                   request: Request, actor: CurrentProfile) -> WorkflowResult:
+    return request.app.state.workflow_service.run(actor, session_id, body, key)
 
 
 @router.post('/sessions/{session_id}/evidence', response_model=Evidence, response_model_exclude_none=True,

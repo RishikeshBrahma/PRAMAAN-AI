@@ -4,10 +4,10 @@ from app.ai.observability import Observability
 from app.core.errors import AppError
 from app.intelligence import engine, planner, workflow
 from app.intelligence.normalization import normalize
-from app.intelligence.schemas import Confirmation, ExtractionProvenance, FieldSpec, Graph, Observation, ObservationInput, Snapshot
+from app.intelligence.schemas import Confirmation, ExtractionProvenance, FieldSpec, Graph, Issue, Observation, ObservationInput, Snapshot
 from app.intelligence.validation import RuleSpec
 from app.repositories.base import TaskRepository
-from app.schemas.tasks import Profile, Session
+from app.schemas.tasks import Action, Profile, Session
 from app.services.tasks import TaskService
 
 
@@ -157,3 +157,28 @@ class IntelligenceService:
             return self._recompute(session, history + [replacement])
 
         return self.tasks.once(actor, 'confirmObservation', key, [str(session_id), body.model_dump(mode='json')], resolve)
+
+    def escalate(self, actor: Profile, session_id: UUID, expected_revision: int, reason: str, key: str) -> Session:
+        """Explicit human request for qualified review. No professional conclusion is made."""
+        self.tasks.require_worker_session(actor, session_id)
+        if reason not in {'outside_authority', 'unresolved_evidence'}:
+            raise AppError(422, 'invalid_reason', 'Select a supported escalation reason.')
+
+        def request_review():
+            session = self.repository.lock_session(session_id)
+            if not session or session.status in {'escalated', 'submitted'}:
+                raise AppError(409, 'invalid_state', 'Session cannot be escalated.')
+            if session.revision != expected_revision:
+                raise AppError(409, 'revision_conflict', 'Session revision has changed.')
+            _, fields, rules = self._template(session)
+            snapshot = self._evaluate(fields, rules, self.repository.observations(session_id))
+            issue = Issue(code=reason, field_key='workflow')
+            snapshot = snapshot.model_copy(update={'issues': (*snapshot.issues, issue)})
+            action = Action(type='escalate', instruction='Request qualified review.', reason=reason)
+            updated = session.model_copy(update={'status': 'escalated', 'revision': session.revision + 1,
+                'next_action': action, 'issues': [i.model_dump(mode='json') for i in snapshot.issues]})
+            self.repository.save_session(updated)
+            self.repository.save_snapshot(session_id, updated.revision, snapshot)
+            return updated
+
+        return self.tasks.once(actor, 'escalateSession', key, [str(session_id), expected_revision, reason], request_review)

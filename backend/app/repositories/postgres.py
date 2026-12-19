@@ -210,9 +210,13 @@ class PostgresTaskRepository:
                 if operation == 'documentAnalysis':
                     from app.services.documents import DocumentAnalysis
                     return DocumentAnalysis.model_validate(previous.response)
+                if operation == 'workflowEvent':
+                    from app.orchestration.state import WorkflowResult
+                    return WorkflowResult.model_validate(previous.response)
                 model = {'createOrder': Order, 'assignOrder': Order, 'assignReviewer': Order, 'startSession': TaskSession,
                          'uploadEvidence': Evidence, 'textEvidence': Evidence, 'speechTranscribe': Evidence,
-                         'recordObservation': Observation, 'confirmObservation': TaskSession}[operation]
+                         'recordObservation': Observation, 'confirmObservation': TaskSession,
+                         'escalateSession': TaskSession}[operation]
                 return model.model_validate(previous.response)
             token = self._writing.set(True)
             try:

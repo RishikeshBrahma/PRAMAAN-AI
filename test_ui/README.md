@@ -59,3 +59,11 @@ Use Evidence capture to upload or capture a photograph. Open Image testing, sele
 ### Document testing
 
 Upload a PDF in Evidence capture and open Document testing. Inspect its status, enter required template field keys and analyze it. The console displays page text, OCR regions, candidates, missing fields and recommendations returned by the API. Select recording to create unconfirmed observations, then review them in Workflow and graph. External text processing requires explicit model approval and a request budget as well as server policy. Supervisors can assign an expert reviewer to the order for authorized original-PDF access.
+
+### Phase 7 workflow events
+
+Open Stateful workflow after selecting a session. Choose an event and submit it
+explicitly. Upload evidence through the existing capture panel first. Record and
+confirm events accept source-linked JSON. Escalation requires the current session
+revision. Resume reads the current persisted session. The console displays the
+backend outcome and contains no workflow decision rules.

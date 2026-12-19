@@ -27,6 +27,7 @@ from app.database.engine import make_engine, make_session_factory
 from app.repositories.base import TaskRepository
 from app.repositories.mock import InMemoryTaskRepository
 from app.repositories.postgres import PostgresTaskRepository
+from app.orchestration.graph import WorkflowService
 from app.services.evidence import EvidenceService
 from app.services.documents import DocumentService
 from app.services.intelligence import IntelligenceService
@@ -86,6 +87,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
                                           storage, app.state.provider_router, TesseractOCR(settings), settings)
     app.state.document_service = DocumentService(repository, app.state.task_service, app.state.intelligence_service,
         storage, app.state.provider_router, TesseractOCR(settings), settings)
+    app.state.workflow_service = WorkflowService(app.state.task_service, app.state.intelligence_service,
+        app.state.speech_service, app.state.image_service, app.state.document_service, app.state.observability)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_allowed_origins,
                        allow_credentials=False, allow_methods=['GET', 'POST', 'OPTIONS'],

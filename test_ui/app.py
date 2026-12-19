@@ -408,6 +408,62 @@ def vision():
     st.caption('Provider diagnostics are available in the separate administrator panel.')
 
 
+def workflow():
+    st.subheader('Stateful workflow')
+    sid = selected_session()
+    if not sid:
+        return
+    st.caption('Each submission runs one event. Review candidates before recording or confirming them.')
+    kind = st.selectbox('Workflow event', ['resume', 'transcribe', 'speech', 'text', 'image',
+                                          'document', 'record', 'confirm', 'escalate', 'interrupt'])
+    with st.form('workflow_event'):
+        body = {'kind': kind}
+        if kind in ('transcribe', 'speech', 'text', 'image', 'document'):
+            evidence_id = st.text_input('Evidence or transcript UUID')
+        if kind in ('speech', 'text', 'image', 'document'):
+            fields = st.text_input('Required field keys, comma separated')
+            options = {'field_keys': [v.strip() for v in fields.split(',') if v.strip()]}
+        if kind in ('image', 'document'):
+            asset = st.text_input('Workflow asset ID')
+            measurement = st.text_input('Workflow measurement type')
+            period = st.text_input('Workflow period')
+            record = st.checkbox('Record unconfirmed candidates')
+            options.update(context={'asset_id': asset or None, 'measurement_type': measurement or None,
+                                    'period': period or None}, record_candidates=record)
+        if kind in ('transcribe', 'speech', 'text'):
+            consent = st.checkbox('Approve this processing request')
+        if kind == 'transcribe':
+            language = st.selectbox('Workflow speech language', ['unknown', 'hi-IN', 'en-IN', 'od-IN'])
+            body.update(audio_id=evidence_id, options={'language': language, 'codemix': True, 'consent': consent})
+        elif kind == 'speech':
+            body['options'] = {**options, 'transcript_id': evidence_id, 'consent': consent}
+        elif kind == 'text':
+            body['options'] = {**options, 'evidence_id': evidence_id, 'consent': consent}
+        elif kind in ('image', 'document'):
+            body[kind + '_id'] = evidence_id
+            body['options'] = options
+        elif kind == 'record':
+            payload = st.text_area('Observation JSON', placeholder='Paste a source-linked observation')
+        elif kind == 'confirm':
+            payload = st.text_area('Confirmation JSON', placeholder='Paste observation ID, revision and decision')
+        elif kind == 'escalate':
+            revision = st.number_input('Current session revision', min_value=1, value=1, step=1)
+            reason = st.selectbox('Escalation reason', ['outside_authority', 'unresolved_evidence'])
+            body.update(expected_revision=int(revision), reason=reason)
+        submitted = st.form_submit_button('Run workflow event')
+    if submitted:
+        if kind in ('record', 'confirm'):
+            try:
+                body['observation' if kind == 'record' else 'confirmation'] = json.loads(payload)
+            except json.JSONDecodeError:
+                raise ConsoleError('Enter valid JSON for the selected event.') from None
+        result = call('POST', f'/sessions/{sid}/workflow', intent('workflow', [sid, body]), json=body)
+        st.session_state.workflow_result = (sid, result)
+    saved = st.session_state.get('workflow_result')
+    if saved and saved[0] == sid:
+        st.json(saved[1])
+
+
 def documents():
     st.subheader('Document testing')
     sid = selected_session()
@@ -502,7 +558,7 @@ try:
                 for key in list(st.session_state):
                     del st.session_state[key]
                 st.rerun()
-            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Document testing', 'Provider diagnostics'])
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Image testing', 'Document testing', 'Stateful workflow', 'Provider diagnostics'])
         if section == 'Work assignment':
             work()
         elif section == 'Evidence capture':
@@ -515,6 +571,8 @@ try:
             vision()
         elif section == 'Document testing':
             documents()
+        elif section == 'Stateful workflow':
+            workflow()
         else:
             diagnostics()
 except ConsoleError as error:

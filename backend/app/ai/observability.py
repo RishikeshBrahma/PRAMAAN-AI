@@ -1,6 +1,7 @@
 """Best-effort, metadata-only tracing and bounded process-local diagnostics."""
 from collections import deque
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 import logging
 import math
@@ -16,7 +17,8 @@ from app.ai.providers.health import Scope
 from app.core.config import Settings
 
 logger = logging.getLogger('pramaan.observability')
-SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract']
+_local_only: ContextVar[bool] = ContextVar('pramaan_local_observability', default=False)
+SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute']
 SAFE_ATTRIBUTES = frozenset({'trace_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
                             'cost_usd', 'attempts', 'pages', 'ocr_pages'})
@@ -162,12 +164,21 @@ class Observability:
             return cls(status='unavailable')
 
     @contextmanager
+    def local_only(self):
+        """Suppress hosted exports for the current operation and its child tasks."""
+        token = _local_only.set(True)
+        try:
+            yield
+        finally:
+            _local_only.reset(token)
+
+    @contextmanager
     def span(self, name: SpanName, attributes: dict, *, root=False):
         # Callers supply only fixed enums, generated IDs, fingerprints and numeric metrics.
         safe = safe_attributes(attributes)
         manager = None
         span = None
-        if self.sink and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract'}:
+        if self.sink and not _local_only.get() and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute'}:
             try:
                 manager = self.sink.span(name, safe, root)
                 span = manager.__enter__()

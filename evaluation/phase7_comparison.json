@@ -1,0 +1,247 @@
+{
+  "direct": {
+    "runs": [
+      {
+        "requests": 66,
+        "median_ms": 3.17,
+        "p95_ms": 11.1,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 372.69
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.3,
+        "p95_ms": 13.94,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 306.61
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.69,
+        "p95_ms": 15.63,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 310.93
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.45,
+        "p95_ms": 13.65,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 302.73
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.2,
+        "p95_ms": 12.01,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 302.39
+      }
+    ],
+    "median_elapsed_ms": 306.61
+  },
+  "workflow": {
+    "runs": [
+      {
+        "requests": 66,
+        "median_ms": 4.96,
+        "p95_ms": 19.59,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 440.5
+      },
+      {
+        "requests": 66,
+        "median_ms": 2.93,
+        "p95_ms": 13.58,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 391.96
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.02,
+        "p95_ms": 12.92,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 292.44
+      },
+      {
+        "requests": 66,
+        "median_ms": 3.04,
+        "p95_ms": 13.33,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 296.69
+      },
+      {
+        "requests": 66,
+        "median_ms": 2.9,
+        "p95_ms": 12.88,
+        "mock_provider_attempts": 3,
+        "extraction": {
+          "correct": 4,
+          "total": 4
+        },
+        "contradiction": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3
+        },
+        "mandatory": {
+          "correct": 5,
+          "total": 5
+        },
+        "checks_passed": 44,
+        "completed": true,
+        "elapsed_ms": 286.73
+      }
+    ],
+    "median_elapsed_ms": 296.69
+  },
+  "graph": {
+    "nodes_including_terminals": 18,
+    "edges": 29
+  },
+  "scope": "Synthetic scripted adapters and in-memory repositories; no real AI accuracy or network latency."
+}

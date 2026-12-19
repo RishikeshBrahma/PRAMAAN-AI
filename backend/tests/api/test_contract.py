@@ -8,6 +8,7 @@ from app.repositories.mock import MOCK_TEMPLATE_ID, MOCK_USERS
 CONTRACT_PATH = Path(__file__).resolve().parents[3] / 'PRAMAAN_Codex_Implementation_Pack/contracts/openapi.yaml'
 CONTRACT = yaml.safe_load(CONTRACT_PATH.read_text(encoding='utf-8-sig'))
 IMPLEMENTED = {
+    '/sessions/{session_id}/workflow': ['post'],
     '/health': ['get'], '/provider-diagnostics': ['get'], '/me': ['get'], '/templates': ['get'],
     '/work-orders': ['get', 'post'], '/work-orders/my': ['get'],
     '/work-orders/{order_id}/assign': ['post'], '/work-orders/{order_id}/start': ['post'],
@@ -19,6 +20,19 @@ IMPLEMENTED = {
     '/sessions/{session_id}/next-action': ['get'],
     '/sessions/{session_id}/confirmations': ['post'],
 }
+
+
+def test_workflow_contract_discriminator_and_response(client):
+    generated = client.get('/openapi.json').json()
+    expected = CONTRACT['paths']['/sessions/{session_id}/workflow']['post']
+    actual = generated['paths']['/api/v1/sessions/{session_id}/workflow']['post']
+    def body(operation):
+        return operation['requestBody']['content']['application/json']['schema']
+    assert body(actual)['discriminator'] == body(expected)['discriminator']
+    for name in ['WorkflowResult', 'WorkflowResume', 'WorkflowTranscribe', 'WorkflowSpeech',
+                 'WorkflowText', 'WorkflowImage', 'WorkflowDocument', 'WorkflowRecord',
+                 'WorkflowConfirm', 'WorkflowEscalate', 'WorkflowInterrupt']:
+        assert generated['components']['schemas'][name] == CONTRACT['components']['schemas'][name]
 
 
 def validate_payload(schema_name, payload):
@@ -90,7 +104,12 @@ def test_mock_responses_validate_against_contract(client, headers):
     validate_payload('Graph', client.get(path + '/evidence-graph', headers=headers('worker')).json())
     confirmation = {'observation_id': observation['id'], 'expected_revision': 1, 'decision': 'confirm'}
     validate_payload('Confirmation', confirmation)
-    validate_payload('Session', client.post(path + '/confirmations', headers=headers('worker', 'confirm'), json=confirmation).json())
+    confirmed = client.post(path + '/confirmations', headers=headers('worker', 'confirm'), json=confirmation).json()
+    validate_payload('Session', confirmed)
+    response = client.post(path + '/workflow', headers=headers('worker', 'escalate'), json={
+        'kind': 'escalate', 'expected_revision': confirmed['revision'], 'reason': 'outside_authority'})
+    assert response.status_code == 200
+    validate_payload('WorkflowResult', response.json())
 
 
 def test_speech_operations_match_contract(client):

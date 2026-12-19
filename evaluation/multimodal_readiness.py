@@ -116,12 +116,29 @@ def worker(stage, directory):
         repo = PostgresTaskRepository(sessionmaker(bind=engine, expire_on_commit=False), allow_simulated=True)
         app = fixture_app(repo, FixtureStorage(directory / 'objects'))
         with TestClient(app) as client:
+            if os.environ.get('PRAMAAN_FIXTURE_WORKFLOW') == '1':
+                from evaluation.workflow_client import WorkflowClient
+                client = WorkflowClient(client)
             scenario = Scenario(client, fixture_settings())
             if stage == 'begin':
                 saved = scenario.begin()
+                if os.environ.get('PRAMAAN_FIXTURE_WORKFLOW') == '1':
+                    event = scenario.call('POST', '/sessions/' + saved['session'] + '/workflow',
+                        key='restart-pause', json={'kind': 'interrupt'})
+                    scenario.check(event['error_code'] == 'user_interrupted', 'workflow interruption persisted')
+                    saved['pause_revision'] = event['session']['revision']
                 (directory / 'state.json').write_text(json.dumps(saved), encoding='utf-8')
             else:
-                scenario.resume(json.loads((directory / 'state.json').read_text(encoding='utf-8')))
+                saved = json.loads((directory / 'state.json').read_text(encoding='utf-8'))
+                if os.environ.get('PRAMAAN_FIXTURE_WORKFLOW') == '1':
+                    base = '/sessions/' + saved['session'] + '/workflow'
+                    replay = scenario.call('POST', base, key='restart-pause', json={'kind': 'interrupt'})
+                    scenario.check(replay['error_code'] == 'user_interrupted' and
+                        replay['session']['revision'] == saved['pause_revision'], 'interruption replay after restart')
+                    resumed = scenario.call('POST', base, key='restart-resume', json={'kind': 'resume'})
+                    scenario.check(resumed['outcome'] == 'conflict' and
+                        resumed['session']['revision'] == saved['pause_revision'], 'workflow resumed from PostgreSQL')
+                scenario.resume(saved)
             metrics = scenario.metrics()
             metrics['persistent_health'] = health_restart_check(app.state.provider_router.registry, stage)
             (directory / (stage + '.json')).write_text(json.dumps(metrics), encoding='utf-8')
@@ -129,7 +146,7 @@ def worker(stage, directory):
         engine.dispose()
 
 
-def run_cluster(bin_dir, regression=False):
+def run_cluster(bin_dir, regression=False, workflow=False):
     binaries = Path(bin_dir).resolve()
     suffix = '.exe' if os.name == 'nt' else ''
     def binary(name):
@@ -168,6 +185,7 @@ def run_cluster(bin_dir, regression=False):
                 engine.dispose()
             env = os.environ.copy()
             env['PRAMAAN_FIXTURE_DATABASE_URL'] = url
+            env['PRAMAAN_FIXTURE_WORKFLOW'] = '1' if workflow else '0'
             for stage in ('begin', 'resume'):
                 subprocess.run([sys.executable, str(Path(__file__).resolve()), '--worker', stage, str(root)],
                                env=env, cwd=ROOT, check=True)
@@ -175,6 +193,7 @@ def run_cluster(bin_dir, regression=False):
                        for stage in ('begin', 'resume')}
             if regression:
                 env.pop('PRAMAAN_TEST_POSTGRES_BIN', None)
+                env.pop('PRAMAAN_FIXTURE_WORKFLOW', None)
                 env.update(DATABASE_URL=url, APP_ENV='test', AUTH_MODE='mock', PERSISTENCE_MODE='memory',
                            AI_MODE='mock', ENABLE_PAID_LLM='false', ENABLE_LIVE_LLM='false',
                            ENABLE_LIVE_SPEECH='false', ENABLE_LIVE_VISION='false', ENABLE_FUTURE_AGI='false',
@@ -193,13 +212,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--postgres-bin', help='Directory containing initdb and pg_ctl')
     parser.add_argument('--regression', action='store_true', help='Also run backend tests against the isolated cluster')
+    parser.add_argument('--workflow', action='store_true', help='Route processing events through the Phase 7 workflow')
     parser.add_argument('--worker', choices=['begin', 'resume'], help=argparse.SUPPRESS)
     parser.add_argument('directory', nargs='?', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:
         worker(args.worker, args.directory)
     elif args.postgres_bin:
-        print(json.dumps(run_cluster(args.postgres_bin, args.regression), indent=2))
+        print(json.dumps(run_cluster(args.postgres_bin, args.regression, args.workflow), indent=2))
     else:
         parser.error('Specify --postgres-bin for an isolated restart test.')
 
