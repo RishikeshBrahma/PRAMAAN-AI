@@ -91,3 +91,20 @@ def test_mock_responses_validate_against_contract(client, headers):
     confirmation = {'observation_id': observation['id'], 'expected_revision': 1, 'decision': 'confirm'}
     validate_payload('Confirmation', confirmation)
     validate_payload('Session', client.post(path + '/confirmations', headers=headers('worker', 'confirm'), json=confirmation).json())
+
+
+def test_speech_operations_match_contract(client):
+    generated = client.get('/openapi.json').json()
+    for path, method in (
+        ('/sessions/{session_id}/text/extract', 'post'),
+        ('/sessions/{session_id}/speech/transcriptions/{audio_id}', 'post'),
+        ('/sessions/{session_id}/speech/transcripts/{transcript_id}', 'get'),
+        ('/sessions/{session_id}/speech/extract', 'post'),
+        ('/sessions/{session_id}/speech/synthesize', 'post'),
+    ):
+        expected = CONTRACT['paths'][path][method]
+        actual = generated['paths']['/api/v1' + path][method]
+        assert actual['operationId'] == expected['operationId']
+        assert actual.get('security', []) == expected.get('security', CONTRACT['security'])
+        assert {(p['name'], p['in']) for p in actual.get('parameters', []) if p['required']} == {
+            (p['name'], p['in']) for p in expected.get('parameters', []) if p['required']}

@@ -53,3 +53,5 @@ Phase 5 adds the [temporary Streamlit testing console](test_ui/README.md). It ca
 - Streamlit calls FastAPI over HTTP. React remains reserved for the frontend teammate.
 
 See [development progress](docs/DEVELOPMENT_PROGRESS.md), [Phase 3 verification](docs/PHASE3_REVIEW.md) and [Phase 4 review](docs/PHASE4_REVIEW.md). The organizer task pack remains unavailable. Local fixtures are explicitly synthetic.
+
+Phase 6.3 adds optional Sarvam speech processing and a push-to-talk testing console. Speech remains disabled by default. See the [speech review](docs/PHASE6_3_REVIEW.md) for configuration, consent and pending live verification.

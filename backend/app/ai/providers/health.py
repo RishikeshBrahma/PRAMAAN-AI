@@ -35,7 +35,8 @@ class Scope:
         if (self.capability == 'all') != (self.model == 'all-models'):
             raise ValueError('Invalid provider-wide scope')
         parts = self.model.split('/')
-        if (len(self.model) > 80 or len(parts) > (2 if self.provider == 'groq' else 1)
+        sarvam_model = self.provider == 'sarvam' and self.model in {'saaras:v4', 'bulbul:v3'}
+        if not sarvam_model and (len(self.model) > 80 or len(parts) > (2 if self.provider == 'groq' else 1)
                 or any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', part)
                        or part.lower().startswith(('sk-', 'gsk_', 'aiza', 'aq.', 'bearer')) for part in parts)):
             raise ValueError('Invalid model identifier')

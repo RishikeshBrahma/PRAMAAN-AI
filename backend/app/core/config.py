@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_env: Literal['local', 'test', 'staging', 'production'] = 'local'
     ai_mode: Literal['mock', 'live'] = 'mock'
     enable_live_llm: bool = False
+    enable_live_speech: bool = False
     enable_paid_llm: bool = False
     enable_future_agi: bool = False
     fi_api_key: SecretStr | None = None
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = Field(default=None, exclude=True, repr=False)
     sarvam_api_key: SecretStr | None = None
+    sarvam_speech_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
     groq_text_model: str = ''
     gemini_text_model: str = ''
     openai_text_model: str = ''
@@ -77,10 +79,12 @@ class Settings(BaseSettings):
     def validate_local_mode(self) -> 'Settings':
         if not self.gemini_api_key or not self.gemini_api_key.get_secret_value():
             self.gemini_api_key = self.google_api_key
-        if self.ai_mode == 'live' and not self.enable_live_llm:
-            raise ValueError('Live LLM mode requires explicit enablement')
+        if self.ai_mode == 'live' and not (self.enable_live_llm or self.enable_live_speech):
+            raise ValueError('Live mode requires explicit enablement')
         if self.enable_paid_llm and not (self.ai_mode == 'live' and self.enable_live_llm):
             raise ValueError('Paid LLM calls require explicit live enablement')
+        if self.enable_live_speech and self.ai_mode != 'live':
+            raise ValueError('Live speech requires explicit live mode')
         if self.auth_mode == 'mock' and self.app_env not in {'local', 'test'}:
             raise ValueError('Mock authentication is restricted to local and test environments')
         if self.persistence_mode == 'postgres' and not self.database_url:

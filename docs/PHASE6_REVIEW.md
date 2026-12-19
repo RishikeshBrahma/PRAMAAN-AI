@@ -57,3 +57,20 @@ Added optional manual Future AGI tracing, disabled by default, and administrator
 ## Remaining work
 
 Live provider compatibility, account billing eligibility, provider error metadata and hosted trace delivery remain unverified. Speech, vision, document extraction, durable usage and cost accounting, and end-to-end candidate persistence remain pending. The app does not expose an extraction endpoint or connect AI candidates to task sessions.
+
+## Controlled live verification — 2026-12-19
+
+The operator approved up to one request each for Groq `openai/gpt-oss-20b` and Gemini `gemini-3.5-flash-lite`, using the synthetic length sentence and a generated source ID. One metadata-only Future AGI trace was also conditionally approved. All approvals require verified free-tier eligibility. OpenAI was excluded. No retries were authorized.
+
+| Service | Local configuration | Result |
+| --- | --- | --- |
+| Groq | Key and model ID absent, billing unknown | Skipped |
+| Gemini | Key and model ID absent, billing unknown | Skipped |
+| OpenAI | Key and model ID absent, billing unknown | Excluded |
+| Future AGI | Both tracing credentials absent | Skipped |
+
+The free-tier allowlist was empty. Account eligibility and the Future AGI project could not be confirmed. No external requests or hosted traces were sent. No live values, units, source references, latency, token usage, cost or unsupported-model responses were observed. The proposed budget was two extraction requests and one trace, and actual usage was zero for each. Cost per live request remains unknown.
+
+The [Groq structured output guide](https://console.groq.com/docs/structured-outputs) lists GPT-OSS 20B for strict mode. [Google's structured output guide](https://ai.google.dev/gemini-api/docs/structured-output) describes JSON schema support. [Groq pricing](https://console.groq.com/docs/models) and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) show paid usage options. Public documentation cannot establish this account's free-tier eligibility. [OpenAI structured output documentation](https://developers.openai.com/api/docs/guides/structured-outputs) was reviewed without calling the API.
+
+Injected provider health, router, text adapter and Phase 6.2 tests passed 64 with 1 optional SDK test skipped in the core environment. Safe defaults remained `AI_MODE=mock`, `ENABLE_LIVE_LLM=false`, `ENABLE_PAID_LLM=false` and `ENABLE_FUTURE_AGI=false`. Phase 6.3 has not started.

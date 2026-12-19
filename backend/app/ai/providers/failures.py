@@ -69,6 +69,8 @@ def classify(provider: Provider, error: AdapterFailure, now: datetime) -> tuple[
     if code in INPUT_CODES:
         return 'invalid_input', None
     retry = retry_time(error.retry_after, now)
+    if provider == 'sarvam' and error.status == 402:
+        return 'quota_exhausted', Impact(Status.QUOTA_EXHAUSTED, 'quota_exhausted')
     if code in QUOTA_CODES.get(provider, set()):
         reset = error.quota_reset_at
         if reset is not None:

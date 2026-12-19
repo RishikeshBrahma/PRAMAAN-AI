@@ -185,7 +185,7 @@ class PostgresTaskRepository:
                 if previous.fingerprint != fingerprint:
                     raise AppError(409, 'idempotency_conflict', 'Idempotency key was used with a different request.')
                 model = {'createOrder': Order, 'assignOrder': Order, 'startSession': TaskSession,
-                         'uploadEvidence': Evidence, 'textEvidence': Evidence,
+                         'uploadEvidence': Evidence, 'textEvidence': Evidence, 'speechTranscribe': Evidence,
                          'recordObservation': Observation, 'confirmObservation': TaskSession}[operation]
                 return model.model_validate(previous.response)
             token = self._writing.set(True)

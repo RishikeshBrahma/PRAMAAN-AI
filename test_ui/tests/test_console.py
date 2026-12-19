@@ -69,10 +69,14 @@ class ConsoleTests(unittest.TestCase):
                 return {'id': SID}
             if path.endswith('/text'):
                 return {'id': EID}
+            if path.endswith('/text/extract'):
+                return {'suggestions': [{'observation': {'field_key': 'length', 'raw_value': 12, 'unit': 'm',
+                    'sources': [{'evidence_id': EID, 'modality': 'text'}]}, 'needs_confirmation': True,
+                    'question': 'Confirm length: 12 m.'}], 'clarifications': []}
             if path.endswith('/evidence'):
                 return {'id': EID}
             if path.endswith('/observations'):
-                return [{'id': OBS, 'field_key': 'sample_note', 'revision': 1, 'status': 'unconfirmed'}] if method == 'GET' else {'id': OBS}
+                return [{'id': OBS, 'field_key': 'sample_note', 'revision': 1, 'status': 'unconfirmed'}] if method == 'GET' else {'id': OBS, 'field_key': 'length', 'revision': 1}
             if path.endswith('/confirmations'):
                 return {'id': SID, 'status': 'ready_for_review'}
             if path.endswith('/next-action'):
@@ -162,6 +166,35 @@ class ConsoleTests(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertTrue(any(method == 'GET' and path == '/provider-diagnostics'
                             for method, path, _, _ in self.calls))
+
+    def test_speech_console_is_idle_until_submitted(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        at.radio[0].set_value('Speech testing').run()
+        next(w for w in at.text_input if w.label == 'Session UUID').set_value(SID).run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(b.label == 'Save and transcribe recording' and b.disabled for b in at.button))
+        self.assertFalse(any('/speech/' in path for _, path, _, _ in self.calls))
+
+    def test_typed_fallback_and_targeted_confirmation(self):
+        at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()
+        at.text_input[0].set_value('worker@example.test')
+        at.text_input[1].set_value('synthetic-password')
+        at.form_submit_button[0].click().run()
+        at.radio[0].set_value('Speech testing').run()
+        next(w for w in at.text_input if w.label == 'Session UUID').set_value(SID).run()
+        next(w for w in at.text_area if w.label == 'Typed input fallback').set_value('Synthetic length is 12 m.')
+        next(b for b in at.form_submit_button if b.label == 'Save typed input').click().run()
+        next(w for w in at.text_input if w.label == 'Template field keys, separated by commas').set_value('length')
+        next(w for w in at.checkbox if 'language model' in w.label).check().run()
+        next(b for b in at.button if b.label == 'Extract reviewable suggestions').click().run()
+        next(b for b in at.button if b.label == 'Record unconfirmed candidate').click().run()
+        next(b for b in at.form_submit_button if b.label == 'Submit speech confirmation').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(path.endswith('/text/extract') for _, path, _, _ in self.calls))
+        self.assertTrue(any(path.endswith('/confirmations') for _, path, _, _ in self.calls))
 
     def test_token_login_failure_does_not_establish_session(self):
         at = AppTest.from_file(str(UI / 'app.py'), default_timeout=15).run()

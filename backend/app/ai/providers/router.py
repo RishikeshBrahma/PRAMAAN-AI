@@ -107,6 +107,11 @@ class ProviderRouter:
             return 'consent'
         if self.settings.ai_mode == 'mock' and not registration.adapter.is_mock:
             return 'mock_mode'
+        if not registration.adapter.is_mock:
+            enabled = (self.settings.enable_live_speech if request.capability in {'stt', 'tts'}
+                       else self.settings.enable_live_llm)
+            if not enabled:
+                return 'mock_mode'
         if registration.billing == 'unknown' or registration.billing == 'paid' and not self.settings.enable_paid_llm:
             return 'billing_policy'
         if not registration.adapter.is_mock and registration.billing == 'free' and registration.scope.provider not in self.free:

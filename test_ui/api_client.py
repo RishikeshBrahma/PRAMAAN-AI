@@ -56,7 +56,7 @@ class ConsoleClient:
         self.publishable_key = publishable_key
         self.transport = transport
 
-    def _request(self, method, url, **kwargs):
+    def _request(self, method, url, *, binary=False, **kwargs):
         try:
             with httpx.Client(timeout=httpx.Timeout(20, connect=5), follow_redirects=False, trust_env=False,
                               transport=self.transport) as client:
@@ -75,6 +75,10 @@ class ConsoleClient:
                     code = None
                 label = f' ({code})' if isinstance(code, str) and code in SAFE_ERROR_CODES else ''
                 raise ConsoleError(f'Service returned HTTP {response.status_code}{label}.{suffix}', response.status_code)
+            if binary:
+                if response.headers.get('content-type', '').split(';')[0] != 'audio/wav':
+                    raise ConsoleError('The service returned an invalid audio response.')
+                return response.content
             return response.json() if response.content else None
         except (httpx.HTTPError, ValueError):
             raise ConsoleError('The service could not be reached or returned an invalid response.') from None

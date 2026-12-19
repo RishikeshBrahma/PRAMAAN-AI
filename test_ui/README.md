@@ -47,3 +47,7 @@ test_ui/.venv/Scripts/python.exe -m unittest discover -s test_ui/tests -v
 The HTTP smoke test starts an isolated in-memory API, uses synthetic tokens and data, and stops the process afterward. It requires the backend environment. The console tests use Streamlit AppTest and mocked HTTP responses.
 
 The console supports manual observation entry. Extraction, live provider diagnostics, professional approval and report workflows are outside this phase. The production frontend remains separate.
+
+## Phase 6.3 speech testing
+
+Select Speech testing after opening a worker session. Record and stop a short clip, then explicitly approve transcription. Review the transcript, select template field keys and separately approve extraction. Record a suggestion and confirm or correct it. Typed input can be saved and extracted through the same workflow. Spoken responses require a separate approval. The API keeps live processing disabled by default. See [the speech review](../docs/PHASE6_3_REVIEW.md).

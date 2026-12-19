@@ -243,6 +243,102 @@ def intelligence():
     st.dataframe(edges, hide_index=True, alt='Graph relationships including conflicts and supersession')
 
 
+def speech():
+    st.subheader('Speech testing')
+    sid = selected_session()
+    if not sid:
+        return
+    st.caption('Record a short clip, stop recording, then explicitly submit it. Use mono WAV up to 30 seconds.')
+    recording = st.audio_input('Push to talk — start and stop recording', sample_rate=16000)
+    language = st.selectbox('Spoken language', ['unknown', 'hi-IN', 'en-IN', 'od-IN'])
+    codemix = st.checkbox('Preserve code-mixed wording', value=True)
+    consent = st.checkbox('I approve sending this recording for transcription')
+    if st.button('Save and transcribe recording', disabled=not (recording and consent)):
+        data = recording.getvalue()
+        audio = call('POST', f'/sessions/{sid}/evidence', intent('speech-upload', [sid, hashlib.sha256(data).hexdigest()]),
+                     data={'modality': 'audio'}, files={'file': ('recording.wav', data, 'audio/wav')})
+        result = call('POST', f"/sessions/{sid}/speech/transcriptions/{audio['id']}",
+                      intent('speech-transcribe', [sid, audio['id'], language, codemix]),
+                      json={'language': language, 'codemix': codemix, 'consent': True})
+        st.session_state.speech_result = (sid, result)
+    with st.form('speech_text_fallback'):
+        typed = st.text_area('Typed input fallback', max_chars=10000)
+        save_text = st.form_submit_button('Save typed input')
+    if save_text and typed.strip():
+        evidence = call('POST', f'/sessions/{sid}/text', intent('speech-text', [sid, typed]), json={'text': typed})
+        st.session_state.speech_result = (sid, {'id': evidence['id'], 'audio_evidence_id': None, 'text': typed})
+    saved = st.session_state.get('speech_result')
+    if saved and saved[0] == sid:
+        transcript = saved[1]
+        st.write('Transcript for review')
+        st.text(transcript['text'])
+        st.caption(f"Text evidence {transcript['id']}")
+        if transcript.get('audio_evidence_id'):
+            st.caption(f"Audio evidence {transcript['audio_evidence_id']}")
+        fields = st.text_input('Template field keys, separated by commas')
+        allow = st.checkbox('I approve sending the transcript to the configured language model')
+        if st.button('Extract reviewable suggestions', disabled=not (allow and fields.strip())):
+            audio_linked = bool(transcript.get('audio_evidence_id'))
+            path = 'speech/extract' if audio_linked else 'text/extract'
+            source_key = 'transcript_id' if audio_linked else 'evidence_id'
+            result = call('POST', f'/sessions/{sid}/{path}', json={
+                source_key: transcript['id'], 'field_keys': [f.strip() for f in fields.split(',') if f.strip()],
+                'consent': True})
+            st.session_state.speech_suggestions = (sid, transcript['id'], result['suggestions'],
+                                                   result.get('clarifications', []))
+        suggestions = st.session_state.get('speech_suggestions')
+        if suggestions and suggestions[:2] == (sid, transcript['id']):
+            for question in suggestions[3]:
+                st.text(question)
+            asset = st.text_input('Measurement asset ID, if required')
+            measurement = st.text_input('Measurement type, if required')
+            period = st.text_input('Measurement period, if required')
+            for index, suggestion in enumerate(suggestions[2]):
+                observation = {**suggestion['observation'], 'context': {
+                    'asset_id': asset or None, 'measurement_type': measurement or None, 'period': period or None}}
+                st.text(f"{observation['field_key']}: {observation['raw_value']} {observation.get('unit') or ''}")
+                if suggestion['question']:
+                    st.text(suggestion['question'])
+                if st.button('Record unconfirmed candidate', key=f"speech-{transcript['id']}-{index}"):
+                    recorded = call('POST', f'/sessions/{sid}/observations',
+                                    intent('speech-candidate', [sid, observation]), json=observation)
+                    st.session_state.speech_pending = (sid, recorded, suggestion.get('question'))
+                    st.success('Candidate recorded for review.')
+    pending = st.session_state.get('speech_pending')
+    if pending and pending[0] == sid:
+        _, observation, question = pending
+        st.text(question or f"Confirm {observation['field_key']}.")
+        with st.form('speech_confirmation'):
+            decision = st.selectbox('Review decision', ['confirm', 'correct'])
+            corrected = st.text_input('Corrected value, if needed')
+            reason = st.text_input('Reason for correction')
+            submit = st.form_submit_button('Submit speech confirmation')
+        if submit:
+            try:
+                value = json.loads(corrected)
+            except json.JSONDecodeError:
+                value = corrected
+            body = {'observation_id': observation['id'], 'expected_revision': observation['revision'],
+                    'decision': decision, 'corrected_value': value if decision == 'correct' else None,
+                    'reason': reason or None}
+            call('POST', f'/sessions/{sid}/confirmations', intent('speech-confirm', [sid, body]), json=body)
+            st.session_state.pop('speech_pending', None)
+            st.success('Review decision saved.')
+    st.write('Text and spoken response')
+    with st.form('speech_response'):
+        text = st.text_area('Response text', max_chars=2500)
+        voice = st.selectbox('Response language', ['en-IN', 'hi-IN', 'od-IN'])
+        approve = st.checkbox('I approve sending this text for speech synthesis')
+        submitted = st.form_submit_button('Synthesize response')
+    if submitted:
+        if not approve or not text.strip():
+            raise ConsoleError('Enter text and approve synthesis first.')
+        audio = call('POST', f'/sessions/{sid}/speech/synthesize', binary=True,
+                     json={'text': text, 'language_code': voice, 'consent': True})
+        st.audio(audio, format='audio/wav', alt='Synthesized response')
+    st.caption('Text evidence and manual candidates remain available in Evidence capture.')
+
+
 def diagnostics():
     st.subheader('Provider diagnostics')
     if st.session_state.profile['role'] == 'admin':
@@ -280,13 +376,15 @@ try:
                 for key in list(st.session_state):
                     del st.session_state[key]
                 st.rerun()
-            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Provider diagnostics'])
+            section = st.radio('Console section', ['Work assignment', 'Evidence capture', 'Workflow and graph', 'Speech testing', 'Provider diagnostics'])
         if section == 'Work assignment':
             work()
         elif section == 'Evidence capture':
             evidence()
         elif section == 'Workflow and graph':
             intelligence()
+        elif section == 'Speech testing':
+            speech()
         else:
             diagnostics()
 except ConsoleError as error:

@@ -51,3 +51,7 @@ Added opt-in HTTP text adapters for Groq, Gemini and OpenAI with structured cand
 ## Phase 6.2
 
 Added gated provider verification, expanded deterministic error classification, optional metadata-only Future AGI tracing and administrator diagnostics. PostgreSQL regression passed 97 tests with 2 skipped. Six Streamlit tests passed. No live provider requests or hosted traces were sent. See the [Phase 6 review](PHASE6_REVIEW.md) for limitations and [Future AGI setup](FUTURE_AGI_INTEGRATION.md).
+
+## Phase 6.3
+
+Added bounded Sarvam speech adapters, source-linked transcription, reviewable extraction suggestions, typed input fallback and push-to-talk testing. See the [Phase 6.3 review](PHASE6_3_REVIEW.md) for verification and limitations. Live speech verification remains pending approval and account configuration.

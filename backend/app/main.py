@@ -16,6 +16,7 @@ from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
 from app.ai.providers.router import ProviderRouter, Registration
 from app.ai.providers.text import text_registrations
+from app.ai.speech.sarvam import speech_registrations
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, ErrorResponse
 from app.core.logging import configure_logging
@@ -26,6 +27,7 @@ from app.repositories.mock import InMemoryTaskRepository
 from app.repositories.postgres import PostgresTaskRepository
 from app.services.evidence import EvidenceService
 from app.services.intelligence import IntelligenceService
+from app.services.speech import SpeechService
 from app.services.tasks import TaskService
 from app.storage.private import EvidenceStorage, MemoryEvidenceStorage, SupabasePrivateStorage
 
@@ -61,7 +63,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     app.state.provider_router = ProviderRouter(settings, HealthRegistry(health_store,
         rate_seconds=settings.provider_rate_cooldown_seconds,
         degraded_seconds=settings.provider_degraded_cooldown_seconds,
-        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or text_registrations(settings),
+        grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or
+        (text_registrations(settings) + speech_registrations(settings)),
         app.state.observability)
     app.state.task_service = TaskService(repository)
     app.state.intelligence_service = IntelligenceService(repository, app.state.task_service, app.state.observability)
@@ -72,6 +75,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
         app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
     app.state.storage = storage
     app.state.evidence_service = EvidenceService(repository, app.state.task_service, storage, settings.max_upload_bytes)
+    app.state.speech_service = SpeechService(repository, app.state.task_service, app.state.intelligence_service,
+                                             storage, app.state.provider_router)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_allowed_origins,
                        allow_credentials=False, allow_methods=['GET', 'POST', 'OPTIONS'],
@@ -92,6 +97,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
             logger.error('request_id=%s unhandled_error_type=%s', request.state.request_id, type(exc).__name__)
             response = error_response(request, 500, 'internal_error', 'An unexpected error occurred.')
         response.headers['X-Request-ID'] = request.state.request_id
+        if '/speech/' in request.url.path:
+            response.headers['Cache-Control'] = 'no-store'
         route = request.scope.get('route')
         logger.info('request_id=%s method=%s route=%s status=%s duration_ms=%.1f',
                     request.state.request_id, request.method, getattr(route, 'path', 'unmatched'),

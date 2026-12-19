@@ -1,7 +1,7 @@
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Header, Request, UploadFile
+from fastapi import APIRouter, File, Form, Header, Request, Response, UploadFile
 
 from app.ai.observability import DiagnosticsReport
 from app.core.errors import AppError, ErrorResponse
@@ -9,6 +9,7 @@ from app.core.security import CurrentProfile
 from app.schemas.tasks import Assign, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
 from app.schemas.tasks import Action
 from app.intelligence.schemas import Confirmation, Graph, Observation, ObservationInput
+from app.services.speech import ExtractSpeech, ExtractText, Speak, SpeechOptions, SpeechSuggestions, Transcript
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
@@ -126,3 +127,36 @@ def next_action(session_id: UUID, request: Request, actor: CurrentProfile) -> Ac
 def confirm_observation(session_id: UUID, body: Confirmation, key: IdempotencyKey,
                         request: Request, actor: CurrentProfile) -> Session:
     return request.app.state.intelligence_service.confirm(actor, session_id, body, key)
+
+
+@router.post('/sessions/{session_id}/speech/transcriptions/{audio_id}', response_model=Transcript,
+             operation_id='transcribeSpeech', tags=['speech'])
+def transcribe_speech(session_id: UUID, audio_id: UUID, body: SpeechOptions, key: IdempotencyKey,
+                      request: Request, actor: CurrentProfile) -> Transcript:
+    return request.app.state.speech_service.transcribe(actor, session_id, audio_id, body, key)
+
+
+@router.get('/sessions/{session_id}/speech/transcripts/{transcript_id}', response_model=Transcript,
+            operation_id='getSpeechTranscript', tags=['speech'])
+def get_speech_transcript(session_id: UUID, transcript_id: UUID, request: Request, actor: CurrentProfile) -> Transcript:
+    return request.app.state.speech_service.transcript(actor, session_id, transcript_id)
+
+
+@router.post('/sessions/{session_id}/speech/extract', response_model=SpeechSuggestions,
+             operation_id='extractSpeech', tags=['speech'])
+def extract_speech(session_id: UUID, body: ExtractSpeech, request: Request, actor: CurrentProfile) -> SpeechSuggestions:
+    return request.app.state.speech_service.extract(actor, session_id, body)
+
+
+@router.post('/sessions/{session_id}/text/extract', response_model=SpeechSuggestions,
+             operation_id='extractTextEvidence', tags=['intelligence'])
+def extract_text_evidence(session_id: UUID, body: ExtractText, request: Request, actor: CurrentProfile) -> SpeechSuggestions:
+    return request.app.state.speech_service.extract_text(actor, session_id, body)
+
+
+@router.post('/sessions/{session_id}/speech/synthesize', response_class=Response,
+             responses={200: {'content': {'audio/wav': {'schema': {'type': 'string', 'format': 'binary'}}}}},
+             operation_id='synthesizeSpeech', tags=['speech'])
+def synthesize_speech(session_id: UUID, body: Speak, request: Request, actor: CurrentProfile) -> Response:
+    return Response(request.app.state.speech_service.speak(actor, session_id, body),
+                    media_type='audio/wav', headers={'Cache-Control': 'no-store'})
