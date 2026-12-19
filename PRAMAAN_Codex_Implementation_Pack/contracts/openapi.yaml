@@ -10,6 +10,96 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /sessions/{session_id}/text/extract:
+    post:
+      operationId: extractTextEvidence
+      description: Extract reviewable suggestions from authorized text evidence with explicit consent.
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExtractText'}
+      responses:
+        '200':
+          description: Reviewable source-linked suggestions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechSuggestions'}
+        default: &speechError
+          description: Error
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /sessions/{session_id}/speech/transcriptions/{audio_id}:
+    post:
+      operationId: transcribeSpeech
+      description: Transcribe authorized audio evidence with explicit consent. Replays the same idempotency key.
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: audio_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechOptions'}
+      responses:
+        '200':
+          description: Private transcript linked to original audio
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Transcript'}
+        default: *speechError
+  /sessions/{session_id}/speech/transcripts/{transcript_id}:
+    get:
+      operationId: getSpeechTranscript
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: transcript_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Private transcript
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Transcript'}
+        default: *speechError
+  /sessions/{session_id}/speech/extract:
+    post:
+      operationId: extractSpeech
+      description: Returns unconfirmed suggestions for human review. Does not save observations.
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExtractSpeech'}
+      responses:
+        '200':
+          description: Reviewable source-linked suggestions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechSuggestions'}
+        default: *speechError
+  /sessions/{session_id}/speech/synthesize:
+    post:
+      operationId: synthesizeSpeech
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Speak'}
+      responses:
+        '200':
+          description: Synthesized WAV
+          content:
+            audio/wav:
+              schema: {type: string, format: binary}
+        default: *speechError
   /provider-diagnostics:
     get:
       operationId: providerDiagnostics
@@ -1563,6 +1653,60 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ExtractText:
+      type: object
+      additionalProperties: false
+      required: [evidence_id, field_keys]
+      properties:
+        evidence_id: {type: string, format: uuid}
+        field_keys: {type: array, minItems: 1, maxItems: 100, items: {type: string}}
+        consent: {type: boolean, default: false}
+    SpeechOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        language: {type: string, enum: [hi-IN, en-IN, od-IN, unknown], default: unknown}
+        codemix: {type: boolean, default: true}
+        consent: {type: boolean, default: false}
+    Transcript:
+      type: object
+      required: [id, audio_evidence_id, language_code, text]
+      properties:
+        id: {type: string, format: uuid}
+        audio_evidence_id: {type: string, format: uuid}
+        language_code: {type: [string, 'null'], enum: [hi-IN, en-IN, od-IN, null]}
+        text: {type: string}
+    ExtractSpeech:
+      type: object
+      additionalProperties: false
+      required: [transcript_id, field_keys]
+      properties:
+        transcript_id: {type: string, format: uuid}
+        field_keys: {type: array, minItems: 1, maxItems: 100, items: {type: string}}
+        consent: {type: boolean, default: false}
+    SpeechSuggestions:
+      type: object
+      required: [suggestions, trace_id]
+      properties:
+        clarifications: {type: array, items: {type: string}}
+        trace_id: {type: [string, 'null'], format: uuid}
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [observation, needs_confirmation, question]
+            properties:
+              observation: {$ref: '#/components/schemas/ObservationInput'}
+              needs_confirmation: {type: boolean}
+              question: {type: [string, 'null']}
+    Speak:
+      type: object
+      additionalProperties: false
+      required: [text, language_code]
+      properties:
+        text: {type: string, minLength: 1, maxLength: 2500}
+        language_code: {type: string, enum: [hi-IN, en-IN, od-IN]}
+        consent: {type: boolean, default: false}
     DiagnosticsReport:
       type: object
       required: [future_agi, providers, recent]
