@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, ConfirmDialog, Select, TextArea, TextInput } from '../../components/controls'
+import { Button, Select, TextArea, TextInput } from '../../components/controls'
 import { EmptyState, Progress } from '../../components/feedback'
 import { WorkerShell, PageHeading } from '../../layouts/Layouts'
 import { CaptureView } from './CaptureView'
@@ -8,7 +8,9 @@ import { useWorker } from './WorkerProvider'
 import { fieldLabels, syntheticValues, type CaptureKind, type FieldKey, type WorkerTask } from './fixtures'
 import { currentObservation } from './mockStore'
 import { demoProfile } from '../tasks/fixtures'
-import { ActionLink, Checklist, displayValue, Guidance, ObservationHistory, SourcePanel, WorkerError } from './WorkerComponents'
+import { ActionLink, Checklist, displayValue, Guidance, SourcePanel, WorkerError } from './WorkerComponents'
+
+const WorkerReview = lazy(() => import('./WorkerReview').then((m) => ({ default: m.WorkerReview })))
 
 function fieldFrom(value: string | null): FieldKey {
   return value && Object.hasOwn(fieldLabels, value) ? value as FieldKey : 'width'
@@ -166,45 +168,6 @@ function Confirm({ task, field, observation }: { task: WorkerTask; field: FieldK
     <Link className="text-button" to={path(task.order.id, 'work')}>Back to task</Link>
   </WorkerShell>
 }
-function Review({ task }: { task: WorkerTask }) {
-  const { path, taskRoot } = useWorker()
-  const { execute, busy } = useWorker()
-  const navigate = useNavigate()
-  const session = task.session
-  const ready = session?.status === 'ready_for_review'
-  const reviewerAssigned = !!task.order.reviewer_id
-  async function submit() {
-    if (session && await execute(task.order.id, { type: 'submit', expected: session.revision }))
-      navigate(path(task.order.id, 'result'))
-  }
-  return <WorkerShell actions={<>
-    <ActionLink secondary to={session?.status === 'submitted' ? taskRoot : path(task.order.id, 'work')}>Back to task</ActionLink>
-    {ready && reviewerAssigned ? <ConfirmDialog trigger={<Button disabled={busy}>Submit for review</Button>}
-      title="Confirm submission" description="Submit this synthetic dossier for independent expert review?"
-      onConfirm={() => void submit()} /> : session?.status !== 'submitted' &&
-      <Button disabled>Submission blocked</Button>}
-  </>}>
-    <PageHeading context={task.label + ' · Review'} title="Review dossier" description="Check the current findings and outstanding items." />
-    {task.review?.outcome === 'rework_requested' && <Guidance title="Current task preview" tone="warning">
-      The prior dossier has expert feedback. This preview shows the current rework checklist.
-    </Guidance>}
-    <WorkerError />
-    {session && <Progress value={session.completed} total={session.required} />}
-    <Checklist task={task} />
-    {task.checklist.flatMap((r) => {
-      const obs = currentObservation(task, r.key)
-      return obs ? [<section className="panel stack-sm" key={obs.id}><h3>{r.label}</h3>
-        <strong>{displayValue(obs)}</strong><span className="muted">{obs.status}</span>
-        <span className="muted">Source · {task.evidence.find((e) => e.dto.id === obs.sources[0]?.evidence_id)?.label ?? 'Unavailable'}</span>
-      </section>] : []
-    })}
-    <ObservationHistory task={task} />
-    {ready && !reviewerAssigned ? <Guidance title="Reviewer required" tone="warning">Ask a supervisor to assign an independent expert before submitting.</Guidance>
-      : ready ? <Guidance title="Ready for review" tone="success">The mock session reports no unresolved items. Expert review is still required.</Guidance>
-      : session?.status !== 'submitted' && <Guidance title="Submission blocked" tone="warning">
-        Required information or conflicts remain. Return to the checklist to resolve them.</Guidance>}
-  </WorkerShell>
-}
 function Feedback({ task }: { task: WorkerTask }) {
   const { path, taskRoot } = useWorker()
   return <WorkerShell actions={<>
@@ -256,7 +219,7 @@ export function WorkerJourney() {
       ? <CaptureView key={kind + field} task={task} kind={kind as CaptureKind} initialField={field} /> : <Details task={task} />
     case 'conflict': return <Conflict task={task} field={field} />
     case 'confirm': return <Confirm key={params.get('observation') ?? field} task={task} field={field} observation={params.get('observation')} />
-    case 'review': return <Review task={task} />
+    case 'review': return <Suspense fallback={<p role="status">Loading dossier preview…</p>}><WorkerReview task={task} /></Suspense>
     case 'feedback': return <Feedback task={task} />
     case 'source': return <Source task={task} evidenceId={params.get('evidence')} />
     case 'result': return <WorkerShell actions={<ActionLink to={taskRoot}>Return to tasks</ActionLink>}>

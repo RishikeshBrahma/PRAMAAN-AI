@@ -1,16 +1,11 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { PublicDemoContext } from '../app/PublicDemoContext'
 import { Link, NavLink } from 'react-router-dom'
-import { SquareCheck, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { IconButton, Modal } from '../components/controls'
+import { Wordmark } from '../components/Wordmark'
+export { Wordmark } from '../components/Wordmark'
 
-export function Wordmark() {
-  return (
-    <span className="wordmark">
-      <SquareCheck size={22} aria-hidden="true" /> PRAMAAN AI
-    </span>
-  )
-}
 export function LanguageSelect() {
   const publicDemo = useContext(PublicDemoContext)
   const [language, setLanguage] = useState(() => publicDemo ? 'en' : localStorage.getItem('pramaan-language') ?? 'en')

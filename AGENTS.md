@@ -14,6 +14,11 @@ loading, empty, error, disabled and focus states. Use API data and keep business
 logic in the backend. Avoid arbitrary redesigns, unnecessary gradients,
 decorative cards and animations. Do not invent missing design specifications.
 
+Follow the [mobile-first policy](docs/frontend/MOBILE_FIRST_POLICY.md). Verify
+fluid layouts from 320 px upward, preserve keyboard and touch access, and test
+production bundle loading before adding eager imports. Record measured
+performance and browser limitations in the phase review.
+
 For manual design handoff use the local exports, token transcription,
 [component mapping](docs/frontend/COMPONENT_MAPPING.md) and
 [screen implementation plan](docs/frontend/IMPLEMENTATION_PLAN.md).

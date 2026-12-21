@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import type { Profile } from '../../api/types'
-import { clearDemoSession, demoSignedIn, markDemoSignedIn, readDemoRole } from '../worker/demoStorage'
-import { profiles, roles, type Role } from '../management/domain'
+import { clearDemoSession, demoSignedIn, markDemoSignedIn, readDemoRole } from './demoSession'
+import { profiles, roles, type Role } from './roles'
 
 const Context = createContext<{
   profile: Profile | null

@@ -1,10 +1,9 @@
 import { z } from 'zod'
 import type { WorkerTask } from './fixtures'
+import { demoStorage, demoSignedIn, TASKS_KEY } from '../auth/demoSession'
+export { clearDemoSession, markDemoSignedIn } from '../auth/demoSession'
 
 // This storage is for the synthetic preview only. It never contains credentials or files.
-const AUTH_KEY = 'pramaan-demo-auth-v1'
-const ROLE_KEY = 'pramaan-demo-role-v1'
-const TASKS_KEY = 'pramaan-demo-tasks-v1'
 const field = z.enum(['site_reference', 'length', 'width', 'photo_record', 'document_reference'])
 const modality = z.enum(['text', 'audio', 'image', 'document'])
 const revision = z.number().int().nonnegative()
@@ -53,25 +52,10 @@ const task = z.object({
 }).passthrough()
 const tasksSchema = z.array(task).min(3).max(100)
 
-function storage(): Storage | undefined {
-  try { return window.sessionStorage } catch { return undefined }
-}
-export function demoSignedIn() {
-  try { return storage()?.getItem(AUTH_KEY) === 'yes' } catch { return false }
-}
-export function markDemoSignedIn(role: string = 'worker') {
-  try { storage()?.setItem(AUTH_KEY, 'yes'); storage()?.setItem(ROLE_KEY, role) } catch { /* Memory-only fallback. */ }
-}
-export function readDemoRole() {
-  try { return storage()?.getItem(ROLE_KEY) } catch { return undefined }
-}
-export function clearDemoSession() {
-  try { storage()?.removeItem(AUTH_KEY); storage()?.removeItem(ROLE_KEY); storage()?.removeItem(TASKS_KEY) } catch { /* Storage unavailable. */ }
-}
 export function readDemoTasks(): WorkerTask[] | undefined {
   try {
     if (!demoSignedIn()) return undefined
-    const raw = storage()?.getItem(TASKS_KEY)
+    const raw = demoStorage()?.getItem(TASKS_KEY)
     if (!raw || raw.length > 1_000_000) return undefined
     const result = tasksSchema.safeParse(JSON.parse(raw))
     return result.success ? result.data as unknown as WorkerTask[] : undefined
@@ -81,7 +65,7 @@ export function saveDemoTasks(tasks: WorkerTask[]) {
   try {
     if (demoSignedIn()) {
       const raw = JSON.stringify(tasks)
-      if (raw.length <= 1_000_000) storage()?.setItem(TASKS_KEY, raw)
+      if (raw.length <= 1_000_000) demoStorage()?.setItem(TASKS_KEY, raw)
     }
   } catch { /* Keep the current in-memory session when storage is unavailable. */ }
 }

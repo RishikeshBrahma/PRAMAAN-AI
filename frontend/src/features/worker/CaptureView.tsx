@@ -119,7 +119,7 @@ export function CaptureView({ task, kind, initialField }: { task: WorkerTask; ki
         </label>}
         {file && <section className="panel stack-sm">
           <h2>Local preview</h2><p className="source-text">{file.name}</p>
-          {kind === 'image' && preview && <img className="worker-image" src={preview} alt="Selected photo preview" />}
+          {kind === 'image' && preview && <img className="worker-image" src={preview} alt="Selected photo preview" decoding="async" />}
           {kind === 'document' && preview && <a className="text-button" href={preview} target="_blank" rel="noreferrer">Open local PDF preview</a>}
           <p className="muted">This file stays in the browser and is not uploaded. Automated quality checks are unavailable.</p>
           <Checkbox label="I checked that the source is readable" checked={readable} onChange={(e) => setReadable(e.target.checked)} disabled={unreadable} />

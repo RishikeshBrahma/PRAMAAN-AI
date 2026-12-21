@@ -29,6 +29,19 @@ Verify 200% text resizing, keyboard focus and order, screen reader labels,
 contrast, Hindi and Odia shaping, long translated labels and narrow tables.
 The accessibility study is illustrative and does not establish conformance.
 
+## Phase 9.4.1 verification targets
+
+Check 320, 360, 375, 390, 393, 412, 430, 480, 640, 768, 1024,
+1280, 1440 and 1920 CSS px. Use 640 × 360 and 1024 × 768 landscape
+studies as well. Management navigation collapses below 1024 px; worker actions
+stack below 768 px. Let content scroll in short viewports. The page viewport
+supports safe-area insets, including the bottom action bar.
+
+Form controls use at least 16 px text. Action targets should be at least
+44 × 44 CSS px. Keep long text and filenames readable and maintain visible focus.
+See the [test matrix](RESPONSIVE_TEST_MATRIX.md) for measured coverage and
+limitations.
+
 ## Missing studies
 
 The supplied exports show mobile worker screens and desktop operations screens,

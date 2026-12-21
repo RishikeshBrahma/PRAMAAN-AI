@@ -8,7 +8,7 @@ import { Notice } from '../../components/feedback'
 import { useDemoAuth } from './DemoAuth'
 import { useState } from 'react'
 import { Select } from '../../components/controls'
-import { roleHome, roleLabel, roles, type Role } from '../management/domain'
+import { roleHome, roleLabel, roles, type Role } from './roles'
 
 const schema = z.object({
   email: z.email('Enter a valid email address'),

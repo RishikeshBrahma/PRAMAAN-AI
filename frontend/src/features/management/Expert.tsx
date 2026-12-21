@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button, Select, TextArea } from '../../components/controls'
 import { EmptyState, Notice, StatusBadge } from '../../components/feedback'
@@ -11,6 +11,7 @@ import { dossiersFor, profiles } from './domain'
 import { ActionLink, PagedTable, TaskIssues } from './ManagementComponents'
 
 const expert = '/manage/expert'
+const EvidenceGraph = lazy(() => import('./EvidenceGraph').then((m) => ({ default: m.EvidenceGraph })))
 type Entry = { task: WorkerTask; dossier: DossierSnapshot }
 function entries(tasks: WorkerTask[]): Entry[] {
   return tasks.flatMap((task) => dossiersFor(task).map((dossier) => ({ task, dossier })))
@@ -126,9 +127,8 @@ export function DossierDetail({ editable = false }: { editable?: boolean }) {
               {d.evidence.find((e) => e.dto.id === s.evidence_id)!.label}</a>
             : <span className="muted" key={s.evidence_id}>Source unavailable</span>)}</div>)}
       </section><section className="panel stack-sm"><h2>Evidence links</h2><p className="muted">Source to observation relationships</p>
-        {d.intelligence ? d.intelligence.graph.edges.map((edge, i) => <div className="evidence-link" key={i}>
-          <span>{String(edge.source ?? 'Unknown')}</span><span aria-label="to">→</span>
-          <span>{String(edge.target ?? 'Unknown')} · {String(edge.kind ?? 'link')}</span></div>)
+        {d.intelligence ? <Suspense fallback={<p role="status">Loading evidence links…</p>}>
+          <EvidenceGraph graph={d.intelligence.graph} /></Suspense>
           : observations.map((o) => <div className="evidence-link" key={o.id}><span>{sourceLabel(d, o)}</span>
             <span aria-label="supports">→</span><strong>{label(o.field_key)} · r{o.revision}</strong></div>)}</section>
         <section className="panel stack-sm"><h2>Calculation results</h2>

@@ -539,6 +539,12 @@ td {
 .management-content > * { min-width: 0; }
 .breadcrumbs, .management-actions, .management-section-heading, .management-pagination,
 .management-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
 .breadcrumbs { color: var(--muted); font-size: .875rem; }
 .management-preview { justify-content: space-between; }
 .management-preview .field { display: flex; align-items: center; gap: 8px; }
@@ -574,4 +580,50 @@ td {
   .management-table td { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border: 0; }
   .management-table td::before { content: attr(data-label); color: var(--muted); font-size: .875rem; }
   .management-preview .field { flex-wrap: wrap; }
+}
+
+/* Keep long IDs and filenames readable in every workspace. */
+.ops-layout, .auth-shell, .worker-shell, .dialog-content {
+  overflow-wrap: anywhere;
+}
+.stack > *, .stack-sm > *, .field, .management-table td, .management-table th {
+  min-width: 0;
+}
+.control, .language-select, .file-control {
+  font-size: max(1rem, 16px);
+  min-width: 0;
+  max-width: 100%;
+}
+.button, .icon-button, .text-button, .management-nav a, .menu-links a,
+.rail a, .landing-footer nav a, .preview-action {
+  min-height: 44px;
+  min-width: 44px;
+}
+.topbar, .action-bar, .dialog-content {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.topbar {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.dialog-content {
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.route-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  padding: 16px;
+}
+@media (max-width: 767px) {
+  .management-table td > * { min-width: 0; }
+  .management-table td::before { flex: 0 0 auto; }
+  .management-actions > *, .landing-actions > * { max-width: 100%; }
+}
+@media (max-height: 500px) {
+  .worker-shell, .public-demo { height: auto; min-height: 100dvh; }
+  .worker-shell .worker-content { overflow: visible; }
+  .public-demo .worker-shell { min-height: 0; }
 }

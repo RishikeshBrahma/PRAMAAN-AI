@@ -5,7 +5,7 @@ import {
   GitBranch, Layers, ListChecks, Menu, Network, Route, ShieldCheck, SlidersHorizontal,
   UserRoundCheck, X, type LucideIcon,
 } from 'lucide-react'
-import { Wordmark } from '../../layouts/Layouts'
+import { Wordmark } from '../../components/Wordmark'
 import { demoTasks } from '../tasks/fixtures'
 import './landing.css'
 

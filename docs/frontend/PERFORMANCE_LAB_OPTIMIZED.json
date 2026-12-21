@@ -1,0 +1,116 @@
+[
+  {
+    "profile": "local",
+    "run": 1,
+    "loadMs": 46.5,
+    "domContentLoadedMs": 46.39999997615814,
+    "lcpMs": 108,
+    "cls": 0.000030130867009460815,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 5,
+    "fontTransferBytes": 73372,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 16,
+    "demoNavigationMs": 52.799999952316284
+  },
+  {
+    "profile": "local",
+    "run": 2,
+    "loadMs": 35.799999952316284,
+    "domContentLoadedMs": 34.700000047683716,
+    "lcpMs": 104,
+    "cls": 0.000030130867009460815,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 5,
+    "fontTransferBytes": 73372,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 16,
+    "demoNavigationMs": 56.200000047683716
+  },
+  {
+    "profile": "local",
+    "run": 3,
+    "loadMs": 40.299999952316284,
+    "domContentLoadedMs": 40.299999952316284,
+    "lcpMs": 104,
+    "cls": 0.000030130867009460815,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 5,
+    "fontTransferBytes": 73372,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 16,
+    "demoNavigationMs": 45
+  },
+  {
+    "profile": "slow-mobile",
+    "run": 1,
+    "loadMs": 4400.299999952316,
+    "domContentLoadedMs": 4400,
+    "lcpMs": 4660,
+    "cls": 0,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 2,
+    "fontTransferBytes": 0,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 40,
+    "demoNavigationMs": 4882.899999976158
+  },
+  {
+    "profile": "slow-mobile",
+    "run": 2,
+    "loadMs": 4393.199999928474,
+    "domContentLoadedMs": 4393.100000023842,
+    "lcpMs": 4672,
+    "cls": 0,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 2,
+    "fontTransferBytes": 0,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 40,
+    "demoNavigationMs": 4854.200000047684
+  },
+  {
+    "profile": "slow-mobile",
+    "run": 3,
+    "loadMs": 4391.299999952316,
+    "domContentLoadedMs": 4391.100000023842,
+    "lcpMs": 4656,
+    "cls": 0,
+    "jsTransferBytes": 91993,
+    "jsEncodedBytes": 91693,
+    "resourceCount": 2,
+    "fontTransferBytes": 0,
+    "cssTransferBytes": 7990,
+    "jsPaths": [
+      "/assets/index-BYWGj-_1.js"
+    ],
+    "jsGzipBytes": 91693,
+    "maxObservedEventMs": 40,
+    "demoNavigationMs": 4849.199999928474
+  }
+]

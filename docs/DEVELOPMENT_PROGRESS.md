@@ -122,3 +122,11 @@ Added synthetic task collection policies, field-bound evidence, scoped external 
 ## Phase 8.2.1
 
 Closed ambiguous legacy collection and revalidated policy bindings before external processing. Verified privacy behavior on isolated local PostgreSQL across application processes and with offline provider and storage tests. Hosted Supabase verification remains blocked pending confirmation of the configured project and free allowance. See the [Phase 8.2.1 review](PHASE8_2_1_REVIEW.md).
+
+## Phase 9.4.1
+
+Split frontend routes and role workspaces, improved narrow-screen controls and
+safe-area handling, and added production layout and loading checks. Initial
+JavaScript fell to 91,693 gzip bytes. See the [Phase 9.4.1 review](PHASE9_4_1_REVIEW.md)
+and [performance baseline](frontend/PERFORMANCE_BASELINE.md) for results and
+remaining device verification.

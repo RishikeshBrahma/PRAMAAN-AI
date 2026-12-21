@@ -1,0 +1,52 @@
+{
+  "before": {
+    "width": 1254,
+    "dpr": 1
+  },
+  "after": {
+    "width": 627,
+    "dpr": 2
+  },
+  "screens": [
+    {
+      "route": "/",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/login",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/demo",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/tasks",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/tasks/00000000-0000-4000-8000-000000000101/work",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/manage/supervisor",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/manage/expert",
+      "viewport": 627,
+      "content": 627
+    },
+    {
+      "route": "/manage/admin",
+      "viewport": 627,
+      "content": 627
+    }
+  ]
+}
