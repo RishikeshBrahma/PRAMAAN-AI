@@ -24,19 +24,19 @@ function TaskCard({ task, selected, onSelect }: { task: WorkerTask; selected: bo
 
 export function TaskList() {
   const { signOut } = useDemoAuth()
-  const { tasks, store, scenario, setScenario, execute, busy } = useWorker()
+  const { tasks, store, scenario, setScenario, execute, busy, taskRoot, scope } = useWorker()
   const navigate = useNavigate()
   const [selected, setSelected] = useState(tasks[0]?.order.id)
   const [tab, setTab] = useState('active')
-  const query = useQuery({ queryKey: ['worker-tasks', scenario], queryFn: () => store.list(scenario) })
+  const query = useQuery({ queryKey: ['worker-tasks', scope, scenario], queryFn: () => store.list(scenario) })
   const rows = tasks.filter((t) => query.data?.includes(t.order.id))
   const filtered = rows.filter((t) => (t.order.status === 'submitted') === (tab === 'submitted'))
   const current = filtered.find((t) => t.order.id === selected) ?? filtered[0]
   async function openTask() {
     if (!current) return
-    if (tab === 'submitted') { navigate('/tasks/' + current.order.id); return }
+    if (tab === 'submitted') { navigate(taskRoot + '/' + current.order.id); return }
     if (!current.session && !await execute(current.order.id, { type: 'start', expected: current.order.revision })) return
-    navigate('/tasks/' + current.order.id + '/work')
+    navigate(taskRoot + '/' + current.order.id + '/work')
   }
   function render(submitted: boolean) {
     if (query.isPending) return <Skeleton label="Loading assignments" />
@@ -48,7 +48,7 @@ export function TaskList() {
       selected={current?.order.id === task.order.id} onSelect={() => setSelected(task.order.id)} />)}</div>
   }
   const actions = current && !query.isPending && !query.isError ? <>
-    {tab === 'active' && <Link className="button secondary" to={'/tasks/' + current.order.id}>Task details</Link>}
+    {tab === 'active' && <Link className="button secondary" to={taskRoot + '/' + current.order.id}>Task details</Link>}
     <Button disabled={busy} onClick={() => void openTask()}>
       {tab === 'submitted' ? 'View submission' : current.session ? 'Resume task' : 'Start task'}
     </Button>
@@ -61,14 +61,14 @@ export function TaskList() {
       { value: 'submitted', label: 'Submitted', content: render(true) },
     ]} />
     <p className="eyebrow">Synthetic example · Local preview</p>
-    <details className="preview-conditions">
+    {scope === 'app' && <details className="preview-conditions">
       <summary>Preview conditions</summary>
       <Select label="Mock response" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
         <option value="normal">Normal</option><option value="empty">No assignments</option>
         <option value="denied">Permission denied</option><option value="unavailable">Connection lost</option>
         <option value="stale">Next action has a stale revision</option><option value="slow">Slow loading</option>
       </Select>
-    </details>
-    <button className="text-button" onClick={() => { signOut(); navigate('/') }}>Sign out</button>
+    </details>}
+    {scope === 'app' && <button className="text-button" onClick={() => { signOut(); navigate('/login') }}>Sign out</button>}
   </WorkerShell>
 }

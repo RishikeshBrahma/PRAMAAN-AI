@@ -3,6 +3,9 @@ import { MockFailure, type Command, type Scenario } from './fixtures'
 import { MockWorkerStore } from './mockStore'
 
 type WorkerContextValue = {
+  scope: 'app' | 'public'
+  taskRoot: string
+  path: (id: string, view: string, params?: Record<string, string>) => string
   tasks: ReturnType<MockWorkerStore['snapshot']>
   store: MockWorkerStore
   scenario: Scenario
@@ -14,8 +17,13 @@ type WorkerContextValue = {
 }
 const Context = createContext<WorkerContextValue | null>(null)
 
-export function WorkerProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() => new MockWorkerStore())
+export function WorkerProvider({ children, scope = 'app' }: { children: ReactNode; scope?: 'app' | 'public' }) {
+  const [store] = useState(() => new MockWorkerStore(scope === 'app'))
+  const taskRoot = scope === 'public' ? '/demo/tasks' : '/tasks'
+  function path(id: string, view: string, params: Record<string, string> = {}) {
+    const query = new URLSearchParams(params).toString()
+    return taskRoot + '/' + id + '/' + view + (query ? '?' + query : '')
+  }
   const tasks = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot)
   const [scenario, updateScenario] = useState<Scenario>('normal')
   const [busy, setBusy] = useState(false)
@@ -42,7 +50,7 @@ export function WorkerProvider({ children }: { children: ReactNode }) {
       setBusy(false)
     }
   }
-  return <Context.Provider value={{ tasks, store, scenario, setScenario, busy, error,
+  return <Context.Provider value={{ scope, taskRoot, path, tasks, store, scenario, setScenario, busy, error,
     clearError: () => setError(null), execute }}>{children}</Context.Provider>
 }
 export function useWorker() {

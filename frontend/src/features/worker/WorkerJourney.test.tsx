@@ -1,7 +1,9 @@
-import { afterEach, expect, it } from 'vitest'
+import { beforeEach, afterEach, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../../app/App'
+
+beforeEach(() => { window.history.replaceState({}, '', '/login') })
 
 afterEach(() => {
   cleanup()

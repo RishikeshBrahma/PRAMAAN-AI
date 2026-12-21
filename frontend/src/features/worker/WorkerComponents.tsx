@@ -4,10 +4,6 @@ import { Notice, StatusBadge, type Status } from '../../components/feedback'
 import { useWorker } from './WorkerProvider'
 import { fieldLabels, type FieldRow, type Observation, type WorkerTask } from './fixtures'
 
-export function path(id: string, view: string, params: Record<string, string> = {}) {
-  const query = new URLSearchParams(params).toString()
-  return '/tasks/' + id + '/' + view + (query ? '?' + query : '')
-}
 export function ActionLink({ to, children, secondary = false }: { to: string; children: React.ReactNode; secondary?: boolean }) {
   return <Link className={'button ' + (secondary ? 'secondary' : 'primary')} to={to}>{children}</Link>
 }
@@ -27,6 +23,7 @@ export function FieldBadge({ state }: { state: FieldRow['state'] }) {
   return <StatusBadge status={badge[state]}>{state[0]!.toUpperCase() + state.slice(1)}</StatusBadge>
 }
 export function Checklist({ task, interactive = false }: { task: WorkerTask; interactive?: boolean }) {
+  const { path } = useWorker()
   return <section className="panel stack-sm"><h2>Task checklist</h2>
     <ul className="worker-list">{task.checklist.map((row) => <li key={row.key} className="check-row">
       <span>{row.label}</span><FieldBadge state={row.state} />
@@ -44,6 +41,7 @@ export function displayValue(obs: Observation) {
   return (typeof v === 'string' || typeof v === 'number' ? String(v) : 'Value unavailable') + (obs.unit ? ' ' + obs.unit : '')
 }
 export function SourcePanel({ task, observation }: { task: WorkerTask; observation: Observation }) {
+  const { path } = useWorker()
   const source = observation.sources[0]
   const evidence = task.evidence.find((e) => e.dto.id === source?.evidence_id)
   return <section className="panel stack-sm">
@@ -57,6 +55,7 @@ export function SourcePanel({ task, observation }: { task: WorkerTask; observati
   </section>
 }
 export function ObservationHistory({ task }: { task: WorkerTask }) {
+  const { path } = useWorker()
   const currentIds = new Set(task.checklist.flatMap((row) => row.observationIds))
   const history = task.observations.filter((observation) => !currentIds.has(observation.id))
   if (!history.length) return null

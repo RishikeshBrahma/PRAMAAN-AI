@@ -4,7 +4,7 @@ import path from 'node:path'
 
 const screenshots = path.resolve('../docs/frontend/phase9_3_screenshots')
 async function signIn(page: Page) {
-  await page.goto('/')
+  await page.goto('/login')
   await page.getByLabel('Email address').fill('worker@example.com')
   await page.getByLabel('Password').fill('demo-password')
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -198,7 +198,7 @@ test('reload restores progress and sign out removes the local preview', async ({
 
 test('capture the major worker screens at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await screenshot(page, '01-sign-in-390')
   await signIn(page)

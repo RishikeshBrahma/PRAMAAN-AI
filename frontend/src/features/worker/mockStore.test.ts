@@ -4,6 +4,18 @@ import { MockFailure } from './fixtures'
 import { clearDemoSession, markDemoSignedIn } from './demoStorage'
 
 describe('offline worker adapter', () => {
+  it('keeps public demo mutations separate from signed-in mock progress', async () => {
+    markDemoSignedIn()
+    const app = new MockWorkerStore()
+    const publicDemo = new MockWorkerStore(false)
+    const task = publicDemo.snapshot()[0]!
+    await publicDemo.execute(task.order.id, { type: 'confirm', expected: task.session!.revision,
+      observationId: task.checklist[3]!.observationIds[1]!, observationRevision: 2 }, 'normal')
+    expect(publicDemo.snapshot()[0]!.checklist[3]!.state).toBe('confirmed')
+    expect(app.snapshot()[0]!.checklist[3]!.state).toBe('conflicting')
+    expect(new MockWorkerStore().snapshot()[0]!.checklist[3]!.state).toBe('conflicting')
+    expect(sessionStorage.getItem('pramaan-demo-tasks-v1')).toBeNull()
+  })
   it('restores the synthetic session after reload and clears it on sign out', async () => {
     markDemoSignedIn()
     const store = new MockWorkerStore()

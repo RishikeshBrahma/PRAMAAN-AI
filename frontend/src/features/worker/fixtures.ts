@@ -42,6 +42,11 @@ export const fieldLabels: Record<FieldKey, string> = {
   site_reference: 'Site reference', length: 'Length', width: 'Width',
   photo_record: 'Photo record', document_reference: 'Document reference',
 }
+export const syntheticValues: Record<FieldKey, string[]> = {
+  site_reference: ['Site A', 'Site B'], length: ['4.20', '4.25', '4.30'], width: ['2.40', '2.80', '2.85'],
+  photo_record: ['Photo recorded', 'Synthetic photo reviewed'],
+  document_reference: ['Synthetic survey record', 'Corrected synthetic survey record'],
+}
 const keys = Object.keys(fieldLabels) as FieldKey[]
 const action = (type: Action['type'], field: FieldKey | null, instruction: string): Action =>
   ({ type, field_key: field, instruction, reason: 'Synthetic fixture guidance' })

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { PublicDemoContext } from '../app/PublicDemoContext'
 import { Link, NavLink } from 'react-router-dom'
 import { SquareCheck, Menu } from 'lucide-react'
 import { IconButton, Modal } from '../components/controls'
@@ -11,7 +12,8 @@ export function Wordmark() {
   )
 }
 export function LanguageSelect() {
-  const [language, setLanguage] = useState(() => localStorage.getItem('pramaan-language') ?? 'en')
+  const publicDemo = useContext(PublicDemoContext)
+  const [language, setLanguage] = useState(() => publicDemo ? 'en' : localStorage.getItem('pramaan-language') ?? 'en')
   return (
     <select
       className="language-select"
@@ -19,7 +21,7 @@ export function LanguageSelect() {
       value={language}
       onChange={(e) => {
         setLanguage(e.target.value)
-        localStorage.setItem('pramaan-language', e.target.value)
+        if (!publicDemo) localStorage.setItem('pramaan-language', e.target.value)
       }}
     >
       <option value="en">English</option>

@@ -33,14 +33,17 @@ function assess(task: WorkerTask): WorkerTask {
 }
 
 export class MockWorkerStore {
-  private tasks = readDemoTasks() ?? initialTasks()
+  private tasks: WorkerTask[]
+  constructor(private persistent = true) {
+    this.tasks = (persistent ? readDemoTasks() : undefined) ?? initialTasks()
+  }
   private listeners = new Set<() => void>()
   private staleOnce = false
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
   snapshot = () => this.tasks
   private save(task: WorkerTask) {
     this.tasks = this.tasks.map((t) => t.order.id === task.order.id ? task : t)
-    saveDemoTasks(this.tasks)
+    if (this.persistent) saveDemoTasks(this.tasks)
     this.listeners.forEach((fn) => fn())
   }
   setScenario(scenario: Scenario) { this.staleOnce = scenario === 'stale' }

@@ -67,3 +67,15 @@ separate verification against the deployed environment.
 The implemented screens use local synthetic responses. The endpoint mapping above describes the intended future integration and is not active in this phase. The current dossier preview is a view of the mock task state. A prior immutable dossier and authorized originals require the report and evidence endpoints. Review the [Phase 9.3 report](../PHASE9_3_REVIEW.md) before enabling live integration.
 
 Mock task revisions, synthetic notes, source labels and filenames are retained in tab-scoped session storage for reload recovery. Sign-out clears them. Binary files and credentials are never stored. The local sign-in marker provides no security and must be replaced by verified Supabase sessions for production. All API calls, authorization, source retrieval and server-owned revision checks remain pending integration.
+
+## Public routes
+
+| Route | Behavior |
+| --- | --- |
+| / | Public product overview and navigation |
+| /demo | Public synthetic worker task list |
+| /demo/tasks/:id/:view | Isolated, in-memory worker journey |
+| /login | Existing local sign-in preview |
+| /tasks and /tasks/:id/:view | Signed-in mock worker journey |
+
+The public demo never sets the sign-in marker or reads or writes the signed-in task store. Reset clears only public demo state. Production authentication and backend authorization remain future integration work.

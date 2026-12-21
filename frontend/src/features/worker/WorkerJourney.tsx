@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, ConfirmDialog, TextArea, TextInput } from '../../components/controls'
+import { Button, ConfirmDialog, Select, TextArea, TextInput } from '../../components/controls'
 import { EmptyState, Progress } from '../../components/feedback'
 import { WorkerShell, PageHeading } from '../../layouts/Layouts'
 import { CaptureView } from './CaptureView'
 import { useWorker } from './WorkerProvider'
-import { fieldLabels, type CaptureKind, type FieldKey, type WorkerTask } from './fixtures'
+import { fieldLabels, syntheticValues, type CaptureKind, type FieldKey, type WorkerTask } from './fixtures'
 import { currentObservation } from './mockStore'
-import { ActionLink, Checklist, displayValue, Guidance, ObservationHistory, path, SourcePanel, WorkerError } from './WorkerComponents'
+import { ActionLink, Checklist, displayValue, Guidance, ObservationHistory, SourcePanel, WorkerError } from './WorkerComponents'
 
 function fieldFrom(value: string | null): FieldKey {
   return value && Object.hasOwn(fieldLabels, value) ? value as FieldKey : 'width'
 }
 function Details({ task }: { task: WorkerTask }) {
+  const { path, taskRoot } = useWorker()
   const { execute, busy } = useWorker()
   const navigate = useNavigate()
   async function start() {
@@ -20,7 +21,7 @@ function Details({ task }: { task: WorkerTask }) {
     navigate(path(task.order.id, 'work'))
   }
   return <WorkerShell actions={<>
-    <ActionLink secondary to="/tasks">Back to tasks</ActionLink>
+    <ActionLink secondary to={taskRoot}>Back to tasks</ActionLink>
     {task.order.status === 'submitted' && task.review && <ActionLink secondary to={path(task.order.id, 'review')}>Preview dossier</ActionLink>}
     {task.order.status === 'submitted'
       ? <ActionLink to={path(task.order.id, task.review ? 'feedback' : 'review')}>{task.review ? 'View feedback' : 'View submission'}</ActionLink>
@@ -35,6 +36,7 @@ function Details({ task }: { task: WorkerTask }) {
   </WorkerShell>
 }
 function Work({ task }: { task: WorkerTask }) {
+  const { path, taskRoot } = useWorker()
   const session = task.session
   if (!session) return <Details task={task} />
   const next = session.next_action
@@ -76,10 +78,11 @@ function Work({ task }: { task: WorkerTask }) {
       </section>
       <Link className="text-button" to={path(task.order.id, 'review')}>Preview dossier</Link>
     </>}
-    <Link className="text-button" to="/tasks">Back to tasks</Link>
+    <Link className="text-button" to={taskRoot}>Back to tasks</Link>
   </WorkerShell>
 }
 function ChecklistView({ task }: { task: WorkerTask }) {
+  const { path } = useWorker()
   return <WorkerShell actions={<>
     <ActionLink secondary to={path(task.order.id, 'review')}>Preview dossier</ActionLink>
     <ActionLink to={path(task.order.id, 'work')}>Resume task</ActionLink>
@@ -90,6 +93,7 @@ function ChecklistView({ task }: { task: WorkerTask }) {
   </WorkerShell>
 }
 function Conflict({ task, field }: { task: WorkerTask; field: FieldKey }) {
+  const { path, taskRoot } = useWorker()
   const row = task.checklist.find((r) => r.key === field)
   const candidates = task.observations.filter((o) => row?.observationIds.includes(o.id))
   return <WorkerShell actions={<>
@@ -103,10 +107,11 @@ function Conflict({ task, field }: { task: WorkerTask; field: FieldKey }) {
       <SourcePanel task={task} observation={o} />
       <ActionLink secondary to={path(task.order.id, 'confirm', { field, observation: o.id })}>Review {displayValue(o)}</ActionLink>
     </div>)}
-    <Link className="text-button" to="/tasks">Return to tasks</Link>
+    <Link className="text-button" to={taskRoot}>Return to tasks</Link>
   </WorkerShell>
 }
 function Confirm({ task, field, observation }: { task: WorkerTask; field: FieldKey; observation?: string | null }) {
+  const { path, scope } = useWorker()
   const { execute, busy } = useWorker()
   const navigate = useNavigate()
   const obs = observation ? task.observations.find((o) => o.id === observation) : currentObservation(task, field)
@@ -127,7 +132,11 @@ function Confirm({ task, field, observation }: { task: WorkerTask; field: FieldK
   }
   return <WorkerShell actions={<>
     {correcting ? <Button variant="secondary" onClick={() => setCorrecting(false)}>Cancel correction</Button>
-      : <Button variant="secondary" onClick={() => { setValue(String(obs.raw_value ?? '')); setCorrecting(true) }}>Correct value</Button>}
+      : <Button variant="secondary" onClick={() => {
+        setValue(scope === 'public' ? syntheticValues[field][0]! : String(obs.raw_value ?? ''))
+        if (scope === 'public') setReason('Checked synthetic source')
+        setCorrecting(true)
+      }}>Correct value</Button>}
     {correcting ? <Button type="submit" form="correction" disabled={busy}>Save correction</Button>
       : <Button disabled={busy} onClick={() => void confirm()}>Confirm value</Button>}
   </>}>
@@ -140,14 +149,24 @@ function Confirm({ task, field, observation }: { task: WorkerTask; field: FieldK
     </section>
     <SourcePanel task={task} observation={obs} />
     {correcting && <form id="correction" className="stack" onSubmit={(e) => void confirm(e)}>
-      <TextInput label="Corrected value" value={value} onChange={(e) => setValue(e.target.value)} />
-      <TextArea label="Reason for correction" value={reason} onChange={(e) => setReason(e.target.value)} />
+      {scope === 'public' ? <>
+        <Select label="Corrected value" value={value} onChange={(e) => setValue(e.target.value)}>
+          {syntheticValues[field].map((item) => <option key={item} value={item}>{item}</option>)}
+        </Select>
+        <Select label="Reason for correction" value={reason} onChange={(e) => setReason(e.target.value)}>
+          <option>Checked synthetic source</option><option>Reviewed synthetic measurement</option>
+        </Select>
+      </> : <>
+        <TextInput label="Corrected value" value={value} onChange={(e) => setValue(e.target.value)} />
+        <TextArea label="Reason for correction" value={reason} onChange={(e) => setReason(e.target.value)} />
+      </>}
       {error && <div className="field-error" role="alert">{error}</div>}
     </form>}
     <Link className="text-button" to={path(task.order.id, 'work')}>Back to task</Link>
   </WorkerShell>
 }
 function Review({ task }: { task: WorkerTask }) {
+  const { path, taskRoot } = useWorker()
   const { execute, busy } = useWorker()
   const navigate = useNavigate()
   const session = task.session
@@ -157,7 +176,7 @@ function Review({ task }: { task: WorkerTask }) {
       navigate(path(task.order.id, 'result'))
   }
   return <WorkerShell actions={<>
-    <ActionLink secondary to={session?.status === 'submitted' ? '/tasks' : path(task.order.id, 'work')}>Back to task</ActionLink>
+    <ActionLink secondary to={session?.status === 'submitted' ? taskRoot : path(task.order.id, 'work')}>Back to task</ActionLink>
     {ready ? <ConfirmDialog trigger={<Button disabled={busy}>Submit for review</Button>}
       title="Confirm submission" description="Submit this synthetic dossier for independent expert review?"
       onConfirm={() => void submit()} /> : session?.status !== 'submitted' &&
@@ -184,8 +203,9 @@ function Review({ task }: { task: WorkerTask }) {
   </WorkerShell>
 }
 function Feedback({ task }: { task: WorkerTask }) {
+  const { path, taskRoot } = useWorker()
   return <WorkerShell actions={<>
-    <ActionLink secondary to="/tasks">Back to tasks</ActionLink>
+    <ActionLink secondary to={taskRoot}>Back to tasks</ActionLink>
     {task.review?.outcome === 'rework_requested' && <ActionLink to={path(task.order.id, 'work')}>Resume rework</ActionLink>}
   </>}>
     <PageHeading context={task.label} title="Expert feedback" description="Review the recorded outcome for this dossier." />
@@ -197,6 +217,7 @@ function Feedback({ task }: { task: WorkerTask }) {
   </WorkerShell>
 }
 function Source({ task, evidenceId }: { task: WorkerTask; evidenceId: string | null }) {
+  const { path } = useWorker()
   const evidence = task.evidence.find((e) => e.dto.id === evidenceId)
   return <WorkerShell actions={<ActionLink to={path(task.order.id, 'work')}>Back to task</ActionLink>}>
     <PageHeading context={task.label} title="Original source" description="Source reference retained in the local preview." />
@@ -208,18 +229,19 @@ function Source({ task, evidenceId }: { task: WorkerTask; evidenceId: string | n
   </WorkerShell>
 }
 export function WorkerJourney() {
+  const { path, taskRoot } = useWorker()
   const { id, view = 'details' } = useParams()
   const [params] = useSearchParams()
   const { tasks, scenario, setScenario } = useWorker()
   const task = tasks.find((t) => t.order.id === id)
   if (scenario === 'denied') return <WorkerShell><PageHeading context="Worker access" title="Permission denied"
-    description="Your account cannot access this task." /><ActionLink to="/tasks">Back to tasks</ActionLink></WorkerShell>
+    description="Your account cannot access this task." /><ActionLink to={taskRoot}>Back to tasks</ActionLink></WorkerShell>
   if (scenario === 'unavailable') return <WorkerShell><PageHeading context="Worker access" title="Connection unavailable"
     description="Your saved local task remains available when the connection recovers." />
     <Button onClick={() => setScenario('normal')}>Retry connection</Button>
-    <ActionLink secondary to="/tasks">Back to tasks</ActionLink></WorkerShell>
+    <ActionLink secondary to={taskRoot}>Back to tasks</ActionLink></WorkerShell>
   if (!task || scenario === 'empty') return <WorkerShell><EmptyState title="Task unavailable">This task is not available in the local preview.</EmptyState>
-    <ActionLink to="/tasks">Back to tasks</ActionLink></WorkerShell>
+    <ActionLink to={taskRoot}>Back to tasks</ActionLink></WorkerShell>
   const field = fieldFrom(params.get('field'))
   const kind = params.get('kind')
   if (view === 'details') return <Details task={task} />
@@ -234,7 +256,7 @@ export function WorkerJourney() {
     case 'review': return <Review task={task} />
     case 'feedback': return <Feedback task={task} />
     case 'source': return <Source task={task} evidenceId={params.get('evidence')} />
-    case 'result': return <WorkerShell actions={<ActionLink to="/tasks">Return to tasks</ActionLink>}>
+    case 'result': return <WorkerShell actions={<ActionLink to={taskRoot}>Return to tasks</ActionLink>}>
       <PageHeading context={task.label} title="Submission result" description="Synthetic dossier submitted for review." />
       {task.report ? <Guidance title="Submitted for review" tone="success">Dossier version {task.report.version}. An expert review is still required.</Guidance>
         : <EmptyState title="No submission">No dossier has been submitted.</EmptyState>}
