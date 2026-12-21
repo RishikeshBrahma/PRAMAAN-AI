@@ -408,3 +408,114 @@ td {
     scroll-behavior: auto !important;
   }
 }
+
+.worker-shell .worker-content {
+  min-width: 0;
+  min-height: 0;
+  margin-inline: auto;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.worker-shell {
+  height: 100dvh;
+}
+.worker-shell .topbar, .worker-shell .action-bar {
+  flex-shrink: 0;
+}
+.worker-shell .action-bar {
+  position: static;
+  flex-direction: column;
+  align-items: center;
+}
+.worker-shell .action-bar .button {
+  flex: none;
+  width: 100%;
+}
+.worker-shell .stack > *, .worker-shell .stack-sm > * {
+  min-width: 0;
+}
+.worker-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.worker-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.check-row > :first-child {
+  flex: 1 1 110px;
+}
+.worker-notice {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--blue-tint);
+  color: var(--processing);
+}
+.worker-notice p, .worker-notice strong {
+  display: block;
+}
+.worker-notice.warning {
+  background: var(--amber-tint);
+  color: var(--attention);
+}
+.worker-notice.success {
+  background: var(--green-tint);
+  color: var(--confirmed);
+}
+.source-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.candidate-value {
+  font-size: 1.75rem;
+}
+.worker-image {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+.file-control {
+  min-width: 0;
+  max-width: 100%;
+}
+.preview-conditions summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.history-summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 600;
+}
+.worker-shell .text-button {
+  display: inline-flex;
+  align-items: center;
+}
+.dialog-content {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+@media (min-width: 768px) {
+  .worker-shell .action-bar {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .worker-shell .action-bar .button {
+    width: auto;
+    flex: 1;
+  }
+}

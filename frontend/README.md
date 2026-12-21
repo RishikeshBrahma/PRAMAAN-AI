@@ -1,6 +1,6 @@
 # PRAMAAN AI frontend
 
-Phase 9.2 provides a local React foundation and two mock reference screens. No backend, Supabase or AI requests are made by the screens.
+Phase 9.3 implements a local worker mobile journey using synthetic fixtures. The React application does not connect to Supabase, the backend or AI providers.
 
 ## Start locally
 
@@ -12,9 +12,11 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use a synthetic email and any password with at least eight characters. The values stay in the form and are not sent or saved. Reloading resets the demo session. The local language selection is a preference only, and translations are pending.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use any valid synthetic email and a password of at least eight characters. Credentials are neither sent nor saved. Reloading resets the mock session.
 
-The development-only [component showcase](http://127.0.0.1:5173/showcase) includes supervisor and expert shell previews. Production builds do not expose these routes. The mock sign-in is a demonstration and does not authenticate a real user.
+Start with WO-1042 to resolve a synthetic width conflict, add a document, confirm the finding and submit a dossier. The Submitted tab includes WO-1044 with sample expert rework feedback. WO-1046 can be started from its task details. Expand Preview conditions on the task list to exercise loading, empty, denied, offline and stale-revision states.
+
+Microphone and camera hardware are disconnected. The voice screen offers an explicitly synthetic transcript for editing. Photo and PDF files can be previewed locally and checked for type and size. The worker enters the observed value manually and confirms readability. Files are not uploaded or retained after leaving capture. Language selection saves a preference only. Interface translations and live speech remain unconnected.
 
 ## Verify
 
@@ -27,26 +29,21 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Playwright starts Vite locally and writes screenshots to [the review directory](../docs/frontend/phase9_2_screenshots/). To regenerate contract types after an authorized contract change run `npm run generate` and review the diff. The generated file is checked in.
-
-## Configuration
-
-No environment file is required for the mock screens. The optional `.env.example` lists public frontend configuration. Vite exposes only the explicitly allowed names after validation. The Supabase key must be a publishable key or an anonymous JWT. Never put service-role keys, database credentials or AI keys in the frontend.
-
-The typed client and Supabase client configuration are prepared for later integration. The application does not call them in this phase. Configure and authorize live authentication and API wiring in a later phase. The backend must remain authoritative for roles and permissions.
+Playwright starts Vite locally. Worker screenshots are written to [the Phase 9.3 directory](../docs/frontend/phase9_3_screenshots/). Foundation test captures go to the local test-results directory. See the [Phase 9.3 review](../docs/PHASE9_3_REVIEW.md) for results and limitations.
 
 ## Structure
 
-- `src/app` contains providers and routing.
-- `src/config` validates the public configuration at build and runtime.
-- `src/api` contains generated OpenAPI types and the bounded JSON client.
-- `src/auth` contains the optional Supabase client configuration.
-- `src/components` contains typed, accessible primitives and display components.
-- `src/layouts` contains worker, operations and authentication shells.
-- `src/features` contains the mock screens, fixtures and development showcase.
-- `src/styles` contains the design tokens and responsive styles.
-- `tests` contains browser checks. Unit tests sit next to their subjects.
+- `src/features/worker` contains typed synthetic fixtures, the offline adapter, shared workflow state and worker views.
+- `src/features/tasks` contains the assignment list and existing fixture identities.
+- `src/components`, `src/layouts` and `src/styles` provide shared controls, shells and design tokens.
+- `src/api` contains generated OpenAPI types and the bounded client. Regenerate with `npm run generate` after an authorized contract change and review the diff.
+- `src/config` and `src/auth` prepare public configuration and the optional Supabase client.
+- `tests` contains browser scenarios. Unit tests sit beside their subjects.
 
-The local components follow the shadcn/ui composition approach using Radix primitives for dialogs, tabs and tooltips. Native inputs and selects handle basic form controls. No shadcn CLI or runtime theme service is required.
+The development-only showcase remains at [/showcase](http://127.0.0.1:5173/showcase). Supervisor and expert shell previews remain development-only.
 
-See [the design handoff](../docs/frontend/FIGMA_LINKS.md) and [Phase 9.2 review](../docs/PHASE9_2_REVIEW.md) for design assumptions and verification.
+## Configuration and security
+
+No environment file is needed for the worker preview. The optional `.env.example` lists public frontend configuration. Vite exposes only explicitly allowed public names. Never place service-role keys, database credentials or AI keys in the frontend.
+
+The typed API and Supabase clients are prepared for later integration. Production authorization, validation, evidence processing and recommendations remain server-owned. See [the design handoff](../docs/frontend/FIGMA_LINKS.md) and [screen mapping](../docs/frontend/SCREEN_API_MAPPING.md).

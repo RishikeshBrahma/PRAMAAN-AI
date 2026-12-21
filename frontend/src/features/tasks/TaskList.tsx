@@ -2,135 +2,73 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { WorkerShell, PageHeading } from '../../layouts/Layouts'
-import { Button } from '../../components/controls'
+import { Button, Select } from '../../components/controls'
 import { EmptyState, ErrorState, Progress, Skeleton, StatusBadge } from '../../components/feedback'
 import { TabGroup } from '../../components/Tabs'
-import { demoTasks, type DemoTask } from './fixtures'
 import { useDemoAuth } from '../auth/DemoAuth'
+import { useWorker } from '../worker/WorkerProvider'
+import { MockFailure, type Scenario, type WorkerTask } from '../worker/fixtures'
+import { WorkerError } from '../worker/WorkerComponents'
 
-function TaskCard({
-  task,
-  selected,
-  onSelect,
-}: {
-  task: DemoTask
-  selected: boolean
-  onSelect: () => void
-}) {
+function TaskCard({ task, selected, onSelect }: { task: WorkerTask; selected: boolean; onSelect: () => void }) {
   const submitted = task.order.status === 'submitted'
-  return (
-    <button
-      type="button"
-      className="panel task-card stack"
-      aria-pressed={selected}
-      onClick={onSelect}
-    >
-      <span className="eyebrow">
-        {task.label} · {task.order.site}
-      </span>
-      <strong className="text-xl">{task.template.name}</strong>
-      <StatusBadge status={submitted ? 'confirmed' : 'processing'}>
-        {submitted ? 'Submitted' : 'In progress'}
-      </StatusBadge>
-      <Progress value={task.session.completed} total={task.session.required} />
-    </button>
-  )
+  return <button type="button" className="panel task-card stack" aria-pressed={selected} onClick={onSelect}>
+    <span className="eyebrow">{task.label} · {task.order.site}</span>
+    <strong className="text-xl">{task.template.name}</strong>
+    <StatusBadge status={submitted ? 'confirmed' : 'processing'}>
+      {task.review?.outcome === 'rework_requested' ? 'Rework requested' : submitted ? 'Submitted' : task.session ? 'In progress' : 'Assigned'}
+    </StatusBadge>
+    <Progress value={task.session?.completed ?? 0} total={task.session?.required ?? task.checklist.length} />
+  </button>
 }
 
 export function TaskList() {
   const { signOut } = useDemoAuth()
+  const { tasks, store, scenario, setScenario, execute, busy } = useWorker()
   const navigate = useNavigate()
-  const [selected, setSelected] = useState(demoTasks[0]?.order.id)
+  const [selected, setSelected] = useState(tasks[0]?.order.id)
   const [tab, setTab] = useState('active')
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['demo-tasks'],
-    queryFn: async () => demoTasks,
-  })
-  const renderTasks = (submitted: boolean) => {
-    const rows = (data ?? []).filter((t) => (t.order.status === 'submitted') === submitted)
-    if (isPending) return <Skeleton />
-    if (isError)
-      return <ErrorState message="Tasks could not be loaded." onRetry={() => void refetch()} />
-    if (!rows.length)
-      return <EmptyState title="No tasks">New assignments will appear here.</EmptyState>
-    return (
-      <div className="stack">
-        {rows.map((task) => (
-          <TaskCard
-            key={task.order.id}
-            task={task}
-            selected={
-              (rows.find((t) => t.order.id === selected) ?? rows[0])?.order.id === task.order.id
-            }
-            onSelect={() => setSelected(task.order.id)}
-          />
-        ))}
-      </div>
-    )
+  const query = useQuery({ queryKey: ['worker-tasks', scenario], queryFn: () => store.list(scenario) })
+  const rows = tasks.filter((t) => query.data?.includes(t.order.id))
+  const filtered = rows.filter((t) => (t.order.status === 'submitted') === (tab === 'submitted'))
+  const current = filtered.find((t) => t.order.id === selected) ?? filtered[0]
+  async function openTask() {
+    if (!current) return
+    if (tab === 'submitted') { navigate('/tasks/' + current.order.id); return }
+    if (!current.session && !await execute(current.order.id, { type: 'start', expected: current.order.revision })) return
+    navigate('/tasks/' + current.order.id + '/work')
   }
-  const rows = (data ?? []).filter(
-    (t) => (t.order.status === 'submitted') === (tab === 'submitted'),
-  )
-  const current = rows.find((t) => t.order.id === selected) ?? rows[0]
-  const actions =
-    current && !isError && !isPending ? (
-      <Button onClick={() => navigate('/tasks/' + current.order.id)}>
-        {tab === 'submitted' ? 'View submission' : 'Resume task'}
-      </Button>
-    ) : undefined
-  return (
-    <WorkerShell actions={actions}>
-      <PageHeading
-        context="Worker / Assignments"
-        title="Your tasks"
-        description="Select an assigned task to continue."
-      />
-      <TabGroup
-        defaultValue="active"
-        onValueChange={setTab}
-        items={[
-          { value: 'active', label: 'Active', content: renderTasks(false) },
-          { value: 'submitted', label: 'Submitted', content: renderTasks(true) },
-        ]}
-      />
-      <p className="eyebrow">Synthetic example · Local preview</p>
-      <button
-        type="button"
-        className="text-button"
-        onClick={() => {
-          signOut()
-          navigate('/')
-        }}
-      >
-        Sign out
-      </button>
-    </WorkerShell>
-  )
-}
-
-export function TaskPreview({ id }: { id?: string }) {
-  const task = demoTasks.find((t) => t.order.id === id)
-  return (
-    <WorkerShell>
-      <PageHeading
-        context="Worker / Assignments"
-        title="Task details"
-        description="Local task preview."
-      />
-      {task ? (
-        <section className="panel stack">
-          <h2>{task.template.name}</h2>
-          <p>
-            {task.label} · {task.order.site}
-          </p>
-          <Progress value={task.session.completed} total={task.session.required} />
-        </section>
-      ) : (
-        <EmptyState title="Task unavailable">This task is not in the local preview.</EmptyState>
-      )}
-      <Link className="button secondary" to="/tasks">
-        Back to tasks
-      </Link>
-    </WorkerShell>
-  )
+  function render(submitted: boolean) {
+    if (query.isPending) return <Skeleton label="Loading assignments" />
+    if (query.isError) return <ErrorState message={query.error instanceof MockFailure ? query.error.message : 'Tasks could not be loaded.'}
+      onRetry={() => { setScenario('normal'); void query.refetch() }} />
+    const list = rows.filter((t) => (t.order.status === 'submitted') === submitted)
+    if (!list.length) return <EmptyState title="No tasks">New assignments will appear here.</EmptyState>
+    return <div className="stack">{list.map((task) => <TaskCard key={task.order.id} task={task}
+      selected={current?.order.id === task.order.id} onSelect={() => setSelected(task.order.id)} />)}</div>
+  }
+  const actions = current && !query.isPending && !query.isError ? <>
+    {tab === 'active' && <Link className="button secondary" to={'/tasks/' + current.order.id}>Task details</Link>}
+    <Button disabled={busy} onClick={() => void openTask()}>
+      {tab === 'submitted' ? 'View submission' : current.session ? 'Resume task' : 'Start task'}
+    </Button>
+  </> : undefined
+  return <WorkerShell actions={actions}>
+    <PageHeading context="Worker / Assignments" title="Your tasks" description="Select an assigned task to continue." />
+    <WorkerError />
+    <TabGroup defaultValue="active" onValueChange={setTab} items={[
+      { value: 'active', label: 'Active', content: render(false) },
+      { value: 'submitted', label: 'Submitted', content: render(true) },
+    ]} />
+    <p className="eyebrow">Synthetic example · Local preview</p>
+    <details className="preview-conditions">
+      <summary>Preview conditions</summary>
+      <Select label="Mock response" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
+        <option value="normal">Normal</option><option value="empty">No assignments</option>
+        <option value="denied">Permission denied</option><option value="unavailable">Connection lost</option>
+        <option value="stale">Next action has a stale revision</option><option value="slow">Slow loading</option>
+      </Select>
+    </details>
+    <button className="text-button" onClick={() => { signOut(); navigate('/') }}>Sign out</button>
+  </WorkerShell>
 }

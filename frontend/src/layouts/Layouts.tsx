@@ -59,7 +59,7 @@ export function AuthLayout({ children, actions }: { children: ReactNode; actions
 }
 export function WorkerShell({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="shell">
+    <div className="shell worker-shell">
       <header className="topbar">
         <Wordmark />
         <LanguageSelect />

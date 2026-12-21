@@ -1,21 +1,23 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { DemoAuthProvider, useDemoAuth } from '../features/auth/DemoAuth'
 import { SignIn } from '../features/auth/SignIn'
-import { TaskList, TaskPreview } from '../features/tasks/TaskList'
+import { TaskList } from '../features/tasks/TaskList'
+import { WorkerJourney } from '../features/worker/WorkerJourney'
+import { WorkerProvider } from '../features/worker/WorkerProvider'
 import { OperationsPreview, Showcase } from '../features/showcase/Showcase'
 import { Providers } from './Providers'
 
 function RequireDemoAuth({ children }: { children: React.ReactNode }) {
   return useDemoAuth().profile ? children : <Navigate to="/" replace />
 }
-function TaskRoute() {
-  const { id } = useParams()
-  return <TaskPreview id={id} />
+function WorkerSession({ children }: { children: React.ReactNode }) {
+  return useDemoAuth().profile ? <WorkerProvider>{children}</WorkerProvider> : children
 }
 export function App() {
   return (
     <Providers>
       <DemoAuthProvider>
+        <WorkerSession>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<SignIn />} />
@@ -31,9 +33,13 @@ export function App() {
               path="/tasks/:id"
               element={
                 <RequireDemoAuth>
-                  <TaskRoute />
+                  <WorkerJourney />
                 </RequireDemoAuth>
               }
+            />
+            <Route
+              path="/tasks/:id/:view"
+              element={<RequireDemoAuth><WorkerJourney /></RequireDemoAuth>}
             />
             {import.meta.env.DEV && (
               <>
@@ -44,6 +50,7 @@ export function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        </WorkerSession>
       </DemoAuthProvider>
     </Providers>
   )

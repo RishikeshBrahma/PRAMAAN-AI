@@ -61,3 +61,7 @@ routes inspected, so assignment pickers need an approved source of IDs.
 Do not invent endpoints for registration, account administration or autonomous
 approval. Supabase login configuration and any additional screen actions need
 separate verification against the deployed environment.
+
+## Phase 9.3 worker implementation
+
+The implemented screens use local synthetic responses. The endpoint mapping above describes the intended future integration and is not active in this phase. The current dossier preview is a view of the mock task state. A prior immutable dossier and authorized originals require the report and evidence endpoints. Review the [Phase 9.3 report](../PHASE9_3_REVIEW.md) before enabling live integration.

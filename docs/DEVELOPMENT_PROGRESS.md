@@ -92,3 +92,7 @@ The sign-in and assigned-task screens use synthetic fixtures only. The typed
 API client and Supabase configuration are prepared for later integration.
 See the [Phase 9.2 review](PHASE9_2_REVIEW.md) for test results, screenshots,
 design assumptions and remaining integration work.
+
+## Phase 9.3
+
+Implemented the local React worker journey with typed synthetic workflow state, evidence review, confirmation, conflict resolution, dossier submission and rework. See the [Phase 9.3 review](PHASE9_3_REVIEW.md) for verification and mock-only limitations.
