@@ -32,7 +32,7 @@ def test_workflow_record_confirm_conflict_and_escalation(settings, headers):
         assert event({'kind': 'resume'}, 'resume', 'expert')['outcome'] == 'awaiting_evidence'
         event({'kind': 'resume'}, 'bad', 'other-worker', 404)
         event({'kind': 'escalate', 'expected_revision': 1, 'reason': 'outside_authority'}, 'bad-role', 'expert', 403)
-        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic measurements'})
+        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic measurements', 'field_keys': ['length']})
         context = {'asset_id': 'box', 'measurement_type': 'length', 'period': 'test'}
         def record(value, key):
             return event({'kind': 'record', 'observation': {'field_key': 'length', 'raw_value': value,
@@ -70,7 +70,7 @@ def test_workflow_provider_fallback_and_failure(settings, headers):
     router.registrations += (Registration(Scope('gemini', 'synthetic-model', 'text'), fallback, billing='free'),)
     with TestClient(app) as client:
         s, base = setup(client)
-        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic length is 1200 cm.'})
+        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic length is 1200 cm.', 'field_keys': ['length']})
         body = {'kind': 'text', 'options': {'evidence_id': text['id'], 'field_keys': ['length'], 'consent': True}}
         result = s.call('POST', base + '/workflow', key='extract', json=body)
         assert result['outcome'] == 'candidates' and groq.calls == fallback.calls == 1
@@ -87,7 +87,7 @@ def test_workflow_limits_and_concurrent_idempotency():
     app = fixture_app()
     with TestClient(app) as client:
         s, base = setup(client)
-        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic'})
+        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic', 'field_keys': ['length']})
         body = {'kind': 'record', 'observation': {'field_key': 'length', 'raw_value': 12, 'unit': 'm',
             'context': {'asset_id': 'box', 'measurement_type': 'length', 'period': 'test'},
             'sources': [{'evidence_id': text['id'], 'modality': 'text'}]}}
@@ -122,7 +122,7 @@ def test_deadline_preserves_committed_result_and_disables_tracing(monkeypatch):
     with TestClient(app) as client:
         s, base = setup(client)
         service.obs.sink = sink
-        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic'})
+        text = s.call('POST', base + '/text', key='text', expected=202, json={'text': 'Synthetic', 'field_keys': ['length']})
         body = {'kind': 'record', 'observation': {'field_key': 'length', 'raw_value': 12, 'unit': 'm',
             'context': {'asset_id': 'box', 'measurement_type': 'length', 'period': 'test'},
             'sources': [{'evidence_id': text['id'], 'modality': 'text'}]}}

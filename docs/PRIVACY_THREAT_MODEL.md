@@ -2,7 +2,7 @@
 
 | Threat | Existing or added mitigation | Residual risk |
 | --- | --- | --- |
-| Unnecessary collection | Registered task policies, field binding, issue-based planning | Legacy requests select all registered fields; novel duplicates require review |
+| Unnecessary collection | Registered task policies, field binding, issue-based planning and explicit correction purposes | Ambiguous legacy requests are rejected; novel duplicates require review |
 | Cross-assignment disclosure | Server-side role and assignment checks, private storage and audited reads | Privileged storage credentials and operator access require separate controls |
 | Personal identifiers in text | Pattern rejection and redaction, bounded labelled fragments | Names, addresses, other scripts and unusual formats may escape detection |
 | Image metadata or audio disclosure | Metadata-free external image copies, explicit consent and provider scope checks | Original private evidence retains metadata; pixels and audio can contain personal information |

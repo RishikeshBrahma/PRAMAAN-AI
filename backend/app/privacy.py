@@ -1,5 +1,6 @@
 """Deterministic, conservative privacy controls for registered synthetic task packs."""
 import re
+import unicodedata
 from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
@@ -12,7 +13,7 @@ from app.intelligence.schemas import Modality
 
 class TaskPolicy(BaseModel):
     model_config = ConfigDict(frozen=True)
-    version: str = 'synthetic-v1'
+    version: str = 'synthetic-v2'
     purpose: str = 'Collect source-linked task observations for human review.'
     required: tuple[str, ...]
     optional: tuple[str, ...] = ()
@@ -69,6 +70,25 @@ def session_policy(repository, session):
     return task_policy(template)
 
 
+def collection_fields(policy: TaskPolicy, selected: list[str] | None, modality: Modality,
+                      completed: set[str], recorded: set[str], purpose: str) -> list[str]:
+    if purpose not in {'task_evidence', 'human_correction'}:
+        raise AppError(422, 'privacy_policy', 'Collection purpose is not permitted.')
+    if selected is None:
+        # Legacy requests are safe only when there is exactly one possible field.
+        possible = policy.required + policy.optional + tuple(k for k, _ in policy.conditional)
+        if purpose != 'task_evidence' or len(possible) != 1:
+            raise AppError(422, 'field_selection_required', 'Select the task fields for this evidence.')
+        selected = list(possible)
+    policy.fields(selected, modality, completed)
+    if purpose == 'human_correction':
+        if not set(selected) <= recorded:
+            raise AppError(422, 'privacy_policy', 'Correction requires selected fields with prior observations.')
+    elif set(selected) & completed:
+        raise AppError(409, 'field_complete', 'Use a correction purpose to replace a completed field.')
+    return list(selected)
+
+
 def permitted_scopes(router, policy: TaskPolicy, capability: str, approved=None):
     """Intersect consent with the task policy before the router considers fallback."""
     if 'consented_external' not in policy.methods:
@@ -86,11 +106,13 @@ def source_fields(record, selected: list[str] | tuple[str, ...]) -> None:
         raise AppError(422, 'privacy_policy', 'Evidence was collected for different task fields.')
 
 
-def external_source(record) -> None:
+def external_source(record, policy: TaskPolicy, modality: Modality) -> None:
     if (record.quality or {}).get('duplicate_of'):
         raise AppError(409, 'duplicate_evidence', 'Use the original evidence reference.')
-    if not (record.quality or {}).get('policy_fields'):
+    bound = (record.quality or {}).get('policy_fields')
+    if not bound or (record.quality or {}).get('policy_version') != policy.version:
         raise AppError(403, 'privacy_policy', 'This source lacks a collection policy. Use manual entry.')
+    policy.fields(bound, modality)
 
 
 def sanitize_image(data: bytes) -> bytes:
@@ -109,16 +131,24 @@ def sanitize_image(data: bytes) -> bytes:
 _PATTERNS = (
     ('email', re.compile(r'(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?!\w)')),
     ('pan', re.compile(r'(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])', re.I)),
-    ('aadhaar', re.compile(r'(?<![\w.])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}(?![\w.])')),
-    ('phone', re.compile(r'(?<![\w.])(?:\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}(?![\w.])')),
+    ('aadhaar', re.compile(r'(?<![\w.])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}(?!\w|\.\d)')),
+    ('phone', re.compile(r'(?<![\w.])(?:\+91[ -]?)?[6-9][0-9]{4}[ -]?[0-9]{5}(?!\w|\.\d)')),
 )
 
 
 def redact(text: str) -> tuple[str, bool]:
     changed = False
     for category, pattern in _PATTERNS:
-        text, count = pattern.subn(f'[REDACTED:{category}]', text)
-        changed |= bool(count)
+        # Decimal digit normalization preserves character offsets for replacement.
+        view = ''.join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
+        matches = list(pattern.finditer(view))
+        if matches:
+            pieces, start = [], 0
+            for match in matches:
+                pieces.extend((text[start:match.start()], f'[REDACTED:{category}]'))
+                start = match.end()
+            text = ''.join(pieces) + text[start:]
+            changed = True
     return text, changed
 
 

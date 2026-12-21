@@ -71,7 +71,7 @@ def setup_session(client, headers):
 
 
 def upload(client, headers, path, key, data):
-    return client.post(path + '/evidence', headers=headers('worker', key), data={'modality': 'image'},
+    return client.post(path + '/evidence', headers=headers('worker', key), data={'modality': 'image', 'field_keys': 'length'},
                        files={'file': ('synthetic.png', data, 'image/png')})
 
 
@@ -87,7 +87,7 @@ def test_image_workflow_duplicate_conflict_and_security(settings, headers):
         assert quality['duplicate_of'] == image
         assert client.get(path + f'/images/{image}/quality', headers=headers('other-worker')).status_code == 404
         context = {'asset_id': 'box', 'measurement_type': 'length', 'period': 'test'}
-        audio = client.post(path + '/evidence', headers=headers('worker', 'audio'), data={'modality': 'audio'},
+        audio = client.post(path + '/evidence', headers=headers('worker', 'audio'), data={'modality': 'audio', 'field_keys': 'length'},
             files={'file': ('synthetic.wav', b'RIFF0000WAVEsynthetic', 'audio/wav')}).json()['id']
         obs = client.post(path + '/observations', headers=headers('worker', 'audio-obs'), json={
             'field_key': 'length', 'raw_value': 12, 'unit': 'm', 'context': context,

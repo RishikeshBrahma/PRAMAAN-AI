@@ -8,7 +8,7 @@ from app.ai.documents.pdf import inspect_pdf
 from app.core.errors import AppError
 from app.intelligence.quality import assess
 from app.intelligence.schemas import Modality
-from app.privacy import reject_sensitive, session_policy
+from app.privacy import collection_fields, reject_sensitive, session_policy
 from app.repositories.base import EvidenceRecord, TaskRepository
 from app.schemas.tasks import Evidence, Profile
 from app.services.tasks import TaskService
@@ -48,6 +48,8 @@ class EvidenceService:
                text: bool = False, declared_mime: str | None = None, field_keys: list[str] | None = None,
                purpose: Literal['task_evidence', 'human_correction'] = 'task_evidence') -> Evidence:
         self.tasks.require_worker_session(actor, session_id)
+        if text != (modality == 'text'):
+            raise AppError(422, 'privacy_policy', 'Evidence modality is invalid.')
         if not data or len(data) > self.max_bytes:
             raise AppError(413, 'invalid_size', 'Evidence is empty or exceeds the upload limit.')
         if text:
@@ -70,17 +72,8 @@ class EvidenceService:
             if snapshot is None:
                 raise AppError(409, 'snapshot_unavailable', 'The current intelligence snapshot is unavailable.')
             policy = session_policy(self.repository, session)
-            selected = field_keys if field_keys is not None else list(policy.required + policy.optional) + [
-                k for k, prerequisite in policy.conditional if prerequisite in snapshot.canonical]
-            policy.fields(selected, modality, set(snapshot.canonical))
-            if purpose not in {'task_evidence', 'human_correction'}:
-                raise AppError(422, 'privacy_policy', 'Collection purpose is not permitted.')
-            if purpose == 'human_correction':
-                recorded = {o.field_key for o in self.repository.observations(session_id)}
-                if field_keys is None or not set(selected) <= recorded:
-                    raise AppError(422, 'privacy_policy', 'Correction requires selected fields with prior observations.')
-            elif field_keys is not None and set(selected) & snapshot.canonical.keys():
-                raise AppError(409, 'field_complete', 'Use a correction purpose to replace a completed field.')
+            recorded = {o.field_key for o in self.repository.observations(session_id)}
+            selected = collection_fields(policy, field_keys, modality, set(snapshot.canonical), recorded, purpose)
             # Duplicate aliases share the original object and cannot be processed again.
             repeated = None
             if modality in {'text', 'audio'}:

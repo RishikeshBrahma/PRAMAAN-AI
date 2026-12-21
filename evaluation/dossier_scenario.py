@@ -19,7 +19,7 @@ def begin(client, settings, before_submit=None, exercise_race=False):
     session = s.call('POST', f'/work-orders/{oid}/start', key='d-start')
     base = '/sessions/' + session['id']
     evidence = s.call('POST', base + '/text', key='d-text', expected=202,
-                      json={'text': 'Synthetic measurement record. लंबाई 12 m. ଓଡ଼ିଆ ପରୀକ୍ଷା।'})
+                      json={'text': 'Synthetic measurement record. लंबाई 12 m. ଓଡ଼ିଆ ପରୀକ୍ଷା।', 'field_keys': ['length', 'width']})
     for field, value in [('length', 12), ('width', 5)]:
         obs = s.call('POST', base + '/observations', key='d-' + field, expected=201, json={
             'field_key': field, 'raw_value': value, 'unit': 'm',
@@ -39,7 +39,7 @@ def begin(client, settings, before_submit=None, exercise_race=False):
         def race(operation):
             barrier.wait(timeout=10)
             path = base + ('/submit' if operation == 'submit' else '/text')
-            payload = body if operation == 'submit' else {'text': 'Synthetic concurrent evidence'}
+            payload = body if operation == 'submit' else {'text': 'Synthetic concurrent evidence', 'field_keys': ['length'], 'purpose': 'human_correction'}
             return client.post('/api/v1' + path, json=payload, headers={
                 'Authorization': 'Bearer ' + token, 'Idempotency-Key': 'd-submit-1' if operation == 'submit' else 'd-race-text'})
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -61,7 +61,8 @@ def finish(client, settings, saved, pdf_path=None):
     original = s.call('GET', '/reports/' + rid, 'expert')
     assert original['version'] == 1 and original['review'] is None
     assert any(r['id'] == rid for r in s.call('GET', '/reviews/queue', 'expert'))
-    observation = next(o for o in original['observations'] if o['field_key'] == 'length' and o['status'] == 'confirmed')
+    observation = max((o for o in original['observations'] if o['field_key'] == 'length' and o['status'] == 'confirmed'),
+                      key=lambda o: o['revision'])
     remarks = [{'text': 'Please recheck लंबाई / ଦୟାକରି ଯାଞ୍ଚ କରନ୍ତୁ. <script>alert(1)</script>',
                 'observation_ids': [observation['id']], 'evidence_ids': [saved['evidence']]}]
     review = {'expected_revision': 1, 'expected_session_revision': s.call('GET', base)['revision'],

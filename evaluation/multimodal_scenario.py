@@ -131,7 +131,8 @@ class Scenario:
 
         def upload(kind, data, key, mime):
             return self.call('POST', base + '/evidence', key=key, expected=202,
-                data={'modality': kind}, files={'file': ('synthetic', data, mime)})['id']
+                data={'modality': kind, 'field_keys': 'width' if key == 'silent-audio' else 'length',
+                      'purpose': 'human_correction' if key in {'image', 'image-duplicate', 'unreadable', 'pdf'} else 'task_evidence'}, files={'file': ('synthetic', data, mime)})['id']
 
         def record(observation, key):
             return self.call('POST', base + '/observations', key=key, expected=201, json=observation)
@@ -212,14 +213,14 @@ class Scenario:
         self.call('POST', base + '/confirmations', key='confirm-document', json=payload)
         self.call('POST', base + '/confirmations', key='confirm-document', json=payload)
         self.validation(base, False, ['width'])
-        text = self.call('POST', base + '/text', key='typed', expected=202, json={'text': 'Synthetic width is 5 m.'})
+        text = self.call('POST', base + '/text', key='typed', expected=202, json={'text': 'Synthetic width is 5 m.', 'field_keys': ['width']})
         self.check(self.call('GET', base + '/next-action')['field_key'] == 'width', 'typed upload preserves next action')
         suggestion = self.call('POST', base + '/text/extract', json={
             'evidence_id': text['id'], 'field_keys': ['width'], 'consent': True})['suggestions'][0]
         self.extraction('typed', suggestion['observation']['raw_value'], 5)
         def upload(key):
             return self.call('POST', base + '/text', key=key, expected=202,
-                             json={'text': 'Synthetic concurrent evidence.'})['id']
+                             json={'text': 'Synthetic concurrent evidence.', 'field_keys': ['width']})['id']
         with ThreadPoolExecutor(max_workers=4) as pool:
             uploads = list(pool.map(upload, ['concurrent-a', 'concurrent-a', 'concurrent-b', 'concurrent-c']))
         self.check(len(set(uploads)) == 3 and uploads[0] == uploads[1], 'concurrent evidence idempotency')

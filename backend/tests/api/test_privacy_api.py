@@ -86,3 +86,61 @@ def test_completed_field_requires_explicit_correction(settings, headers):
             'text': 'Width: 5 m', 'field_keys': ['width'], 'purpose': 'human_correction'}).status_code == 422
         assert client.post(path + '/text', headers=headers('worker', 'correction'), json={
             'text': 'Length: 13 m', 'field_keys': ['length'], 'purpose': 'human_correction'}).status_code == 202
+
+
+def test_legacy_routes_require_unambiguous_selection(settings, headers):
+    with TestClient(create_app(settings)) as client:
+        path, _ = setup(client, headers)
+        assert client.post(path + '/text', headers=headers('worker', 'legacy'),
+                           json={'text': 'Length: 12 m'}).status_code == 422
+        assert client.post(path + '/evidence', headers=headers('worker', 'upload'),
+                           data={'modality': 'image'},
+                           files={'file': ('synthetic.png', b'\x89PNG\r\n\x1a\nsynthetic', 'image/png')}).status_code == 422
+
+
+def test_document_view_redacts_identifiers_without_changing_original(settings, headers, caplog):
+    import pymupdf
+
+    marker = 'synthetic@example.invalid'
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((40, 60), 'length: 12 m')
+        page.insert_text((40, 90), marker)
+        original = doc.tobytes()
+    with TestClient(create_app(settings)) as client:
+        path, _ = setup(client, headers)
+        response = client.post(path + '/evidence', headers=headers('worker', 'pdf'),
+            data={'modality': 'document', 'field_keys': 'length'},
+            files={'file': ('synthetic.pdf', original, 'application/pdf')})
+        assert response.status_code == 202
+        eid = response.json()['id']
+        analysis = client.post(path + '/documents/' + eid + '/analyze', headers=headers('worker'),
+                               json={'field_keys': ['length'], 'record_candidates': True})
+        assert analysis.status_code == 200
+        assert marker not in analysis.text and '[REDACTED:email]' in analysis.text
+        assert marker not in caplog.text
+        assert client.get(path + '/documents/' + eid + '/original',
+                          headers=headers('worker')).content == original
+
+
+def test_rejected_collection_never_writes_and_duplicates_reuse_storage(settings, headers):
+    from app.storage.private import MemoryEvidenceStorage
+
+    class CountingStorage(MemoryEvidenceStorage):
+        writes = 0
+
+        def put(self, key, data, mime):
+            self.writes += 1
+            super().put(key, data, mime)
+
+    storage = CountingStorage()
+    with TestClient(create_app(settings, storage=storage)) as client:
+        path, _ = setup(client, headers)
+        for key, body in [('invalid', {'text': 'synthetic@example.invalid', 'field_keys': ['length']}),
+                          ('unbound', {'text': 'Length: 12 m'})]:
+            assert client.post(path + '/text', headers=headers('worker', key), json=body).status_code == 422
+        assert storage.writes == 0
+        body = {'text': 'Length: 12 m', 'field_keys': ['length']}
+        for key in ('first', 'alias'):
+            assert client.post(path + '/text', headers=headers('worker', key), json=body).status_code == 202
+        assert storage.writes == 1

@@ -212,7 +212,7 @@ class DocumentService:
                 failed = False
                 incomplete = any(p.status in {'needs_ocr', 'ocr_unavailable', 'limited'} for p in pages)
                 if missing and options.allow_external and not incomplete:
-                    external_source(record)
+                    external_source(record, policy, 'document')
                     sources = tuple(TextSource(id=uuid5(record.evidence.id, f'page:{p.page_number}'),
                         text=scoped_text('\n'.join(s.text for s in p.spans), missing), locator=f'page:{p.page_number}')
                         for p in pages if scoped_text('\n'.join(s.text for s in p.spans), missing))

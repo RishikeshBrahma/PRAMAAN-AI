@@ -20,6 +20,7 @@ from app.task_packs.simulated.rectangle import rectangle
 
 @pytest.mark.parametrize('placeholder', [
     'synthetic@example.invalid', 'ABCDE1234F', '2345 6789 0123', '+91 90000 00000',
+    '९०००००००००', '୯୦୦୦୦୦୦୦୦୦', '२३४५ ६७८९ ०१२३', '୨୩୪୫ ୬୭୮୯ ୦୧୨୩',
 ])
 def test_redaction_and_rejection_do_not_echo(placeholder):
     clean, changed = redact('sample ' + placeholder)
@@ -37,6 +38,16 @@ def test_measurements_and_scoped_fragments():
     assert scoped_text('Length: 12 m unrelated private prose', ('length',)) == 'Length: 12 m'
     assert task_prompt('Confirm length', TaskPolicy(required=('length',)))
     assert not task_prompt('Confirm length and read the whole note', TaskPolicy(required=('length',)))
+
+
+def test_multilingual_measurements_and_identifiers():
+    for text in ('Length: 12.5 m', 'लंबाई: १२.५ m', 'ଲମ୍ବ: ୧୨.୫ m',
+                 'Task 00000000-0000-0000-0000-000000000101'):
+        assert not redact(text)[1]
+    assert redact('संपर्क ९०००००००००.')[0] == 'संपर्क [REDACTED:phone].'
+    assert redact('ଯୋଗାଯୋଗ synthetic@example.invalid')[1]
+    assert scoped_text('लंबाई: १२.५ m', ('length',)) == 'लंबाई: १२.५ m'
+    assert scoped_text('ଲମ୍ବ: ୧୨.୫ m', ('length',)) == 'ଲମ୍ବ: ୧୨.୫ m'
 
 
 def test_task_policy_required_optional_conditional_and_modality():
@@ -65,7 +76,13 @@ def test_provider_scope_intersection_and_legacy_source():
     assert permitted_scopes(router, policy, 'stt') == ()
     assert permitted_scopes(router, policy, 'text', ()) == ()
     with pytest.raises(AppError):
-        external_source(SimpleNamespace(quality={}))
+        external_source(SimpleNamespace(quality={}), policy, 'text')
+    with pytest.raises(AppError):
+        external_source(SimpleNamespace(quality={'policy_fields': ['length'], 'policy_version': 'synthetic-v1'}),
+                        policy, 'text')
+    with pytest.raises(AppError):
+        external_source(SimpleNamespace(quality={'policy_fields': ['other'], 'policy_version': policy.version}),
+                        policy, 'text')
 
 
 def test_image_metadata_removed_from_external_copy():

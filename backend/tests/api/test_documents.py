@@ -56,8 +56,8 @@ def session(client, headers):
     return f'/api/v1/sessions/{sid}', oid
 
 
-def upload(client, headers, base, data, key='pdf', mime='application/pdf'):
-    return client.post(base + '/evidence', headers=headers('worker', key), data={'modality': 'document'},
+def upload(client, headers, base, data, key='pdf', mime='application/pdf', purpose='task_evidence'):
+    return client.post(base + '/evidence', headers=headers('worker', key), data={'modality': 'document', 'field_keys': 'length', 'purpose': purpose},
                        files={'file': ('synthetic.pdf', data, mime)})
 
 
@@ -169,7 +169,7 @@ def test_provider_fallback_and_consent(settings, headers):
 def test_cross_modal_conflict_and_dependency_recalculation(client, headers):
     base, _ = session(client, headers)
     context = {'asset_id': 'synthetic-box', 'measurement_type': 'length', 'period': 'test'}
-    audio = client.post(base + '/evidence', headers=headers('worker', 'audio'), data={'modality': 'audio'},
+    audio = client.post(base + '/evidence', headers=headers('worker', 'audio'), data={'modality': 'audio', 'field_keys': ['length', 'width']},
         files={'file': ('synthetic.wav', b'RIFF0000WAVEsynthetic', 'audio/wav')}).json()['id']
     def record(field, value, source, modality, key, ctx=context):
         response = client.post(base + '/observations', headers=headers('worker', key), json={
@@ -189,10 +189,10 @@ def test_cross_modal_conflict_and_dependency_recalculation(client, headers):
     image = np.full((180, 600), 245, dtype=np.uint8)
     cv2.putText(image, 'length: 12 m', (20, 100), cv2.FONT_HERSHEY_SIMPLEX, 2, 10, 4)
     data = cv2.imencode('.png', image)[1].tobytes()
-    image_id = client.post(base + '/evidence', headers=headers('worker', 'image'), data={'modality': 'image'},
+    image_id = client.post(base + '/evidence', headers=headers('worker', 'image'), data={'modality': 'image', 'field_keys': 'length', 'purpose': 'human_correction'},
                            files={'file': ('synthetic.png', data, 'image/png')}).json()['id']
     record('length', 12, image_id, 'image', 'image-observation')
-    eid = upload(client, headers, base, pdf_bytes()).json()['id']
+    eid = upload(client, headers, base, pdf_bytes(), purpose='human_correction').json()['id']
     result = client.post(base + '/documents/' + eid + '/analyze', headers=headers('worker'),
         json={'field_keys': ['length'], 'context': context, 'record_candidates': True}).json()
     doc_obs = result['candidates'][0]['observation_id']
@@ -256,6 +256,26 @@ def test_document_values_must_be_grounded_in_source():
     assert not grounded_value(13, 'm', 'Synthetic length is 13 ft')
     assert not grounded_value(13, 'm', 'Synthetic length is 113 m')
     assert not grounded_value('invented', None, 'Synthetic length is 13 m')
+
+
+def test_external_document_payload_contains_only_selected_measurements(settings, headers, caplog):
+    class InspectText(FakeText):
+        async def execute(self, request, schema):
+            self.sent = tuple(source.text for source in request.content.sources)
+            return await super().execute(request, schema)
+
+    adapter = InspectText()
+    regs = (Registration(Scope('groq', 'synthetic', 'text'), adapter, billing='free'),)
+    with TestClient(create_app(settings, provider_registrations=regs)) as client:
+        base, _ = session(client, headers)
+        marker = 'synthetic@example.invalid'
+        eid = upload(client, headers, base, pdf_bytes(('Synthetic length is 13 meters', marker))).json()['id']
+        result = client.post(base + '/documents/' + eid + '/analyze', headers=headers('worker'), json={
+            'field_keys': ['length'], 'allow_external': True,
+            'approved_models': [{'provider': 'groq', 'model': 'synthetic'}]})
+        assert result.status_code == 200 and adapter.calls == 1
+        assert adapter.sent == ('length is 13 meters',)
+        assert marker not in result.text and marker not in caplog.text
 
 
 @pytest.mark.skipif(os.getenv('RUN_LOCAL_OCR_TESTS') != '1', reason='Requires local Tesseract opt-in')

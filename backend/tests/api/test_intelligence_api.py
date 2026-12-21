@@ -17,14 +17,15 @@ def test_synthetic_evaluation_correction_and_access(client, headers):
     initial = client.app.state.repository._snapshots[(UUID(session['id']), session['revision'])]
     assert initial.planning.selected_id == 'ask_length'
     assert client.get(path + '/observations', headers=headers('other-worker')).status_code == 404
-    early = client.post(path + '/text', headers=headers('worker', 'early'), json={'text': 'Synthetic width'})
+    early = client.post(path + '/text', headers=headers('worker', 'early'), json={'text': 'Synthetic width', 'field_keys': ['width']})
     assert client.post(path + '/observations', headers=headers('worker', 'early-observation'),
         json={'field_key': 'width', 'raw_value': 15, 'unit': 'm',
               'sources': [{'evidence_id': early.json()['id'], 'modality': 'text'}]}).status_code == 409
 
     def candidate(field, value, unit, key):
         e = client.post(path + '/text', headers=headers('worker', 'e-' + key),
-                        json={'text': f'Synthetic {field}: {value} {unit}'})
+                        json={'text': f'Synthetic {field}: {value} {unit}', 'field_keys': [field],
+                              'purpose': 'human_correction' if key == 'conflict' else 'task_evidence'})
         assert e.status_code == 202
         data = {'field_key': field, 'raw_value': value, 'unit': unit,
                 'context': {'asset_id': 'synthetic-box', 'measurement_type': field, 'period': 'test'},

@@ -104,8 +104,8 @@ class SpeechService:
         if not options.consent:
             raise AppError(403, 'consent_required', 'Explicit speech processing consent is required.')
         record = self._evidence(session_id, audio_id, 'audio')
-        external_source(record)
         policy = session_policy(self.repository, session)
+        external_source(record, policy, 'audio')
         data = self._read(record)
         validate_wav(data)
 
@@ -132,7 +132,8 @@ class SpeechService:
                 len(encoded), actor.id, hashlib.sha256(('speechTranscribe:' + key).encode()).hexdigest(),
                 {'status': 'unknown', 'signals': ['transcribed'], 'audio_evidence_id': str(audio_id),
                  'language_code': transcript.language_code,
-                 **({'policy_fields': record.quality['policy_fields']} if record.quality and 'policy_fields' in record.quality else {})}))
+                 'policy_fields': record.quality['policy_fields'],
+                 'policy_version': record.quality['policy_version'], 'collection_purpose': 'transcription'}))
             updated = session.model_copy(update={'revision': session.revision + 1})
             self.repository.save_session(updated)
             self.repository.save_snapshot(session_id, updated.revision, snapshot)
@@ -149,7 +150,7 @@ class SpeechService:
             raise AppError(403, 'consent_required', 'Explicit extraction consent is required.')
         transcript = self.transcript(actor, session_id, body.transcript_id)
         record = self._evidence(session_id, transcript.id, 'text')
-        external_source(record)
+        external_source(record, session_policy(self.repository, session), 'text')
         source_fields(record, body.field_keys)
         return self._extract(session, transcript.id, transcript.text, body.field_keys, transcript.audio_evidence_id)
 
@@ -158,7 +159,7 @@ class SpeechService:
         if not body.consent:
             raise AppError(403, 'consent_required', 'Explicit extraction consent is required.')
         record = self._evidence(session_id, body.evidence_id, 'text')
-        external_source(record)
+        external_source(record, session_policy(self.repository, session), 'text')
         source_fields(record, body.field_keys)
         audio_id = (record.quality or {}).get('audio_evidence_id')
         if audio_id:

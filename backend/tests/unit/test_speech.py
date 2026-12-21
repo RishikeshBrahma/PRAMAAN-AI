@@ -115,7 +115,7 @@ def test_speech_workflow_and_authorization(settings, headers):
         session = client.post(f"/api/v1/work-orders/{order['id']}/start", headers=headers('worker', 'start')).json()
         path = f"/api/v1/sessions/{session['id']}"
         audio = client.post(path + '/evidence', headers=headers('worker', 'upload'),
-            data={'modality': 'audio'}, files={'file': ('recording.wav', wav_bytes(), 'audio/wav')}).json()
+            data={'modality': 'audio', 'field_keys': 'length'}, files={'file': ('recording.wav', wav_bytes(), 'audio/wav')}).json()
         endpoint = path + '/speech/transcriptions/' + audio['id']
         assert client.post(endpoint, headers=headers('other-worker', 'x'), json={'consent': True}).status_code == 404
         assert client.post(endpoint, headers=headers('worker', 't'), json={}).status_code == 403
@@ -139,7 +139,7 @@ def test_speech_workflow_and_authorization(settings, headers):
         assert {s['evidence_id'] for s in observation['sources']} == {audio['id'], transcript['id']}
         recorded = client.post(path + '/observations', headers=headers('worker', 'candidate'), json=observation)
         assert recorded.status_code == 201 and recorded.json()['status'] == 'unconfirmed'
-        text = client.post(path + '/text', headers=headers('worker', 'typed'), json={'text': 'Synthetic length is 12 m.'}).json()
+        text = client.post(path + '/text', headers=headers('worker', 'typed'), json={'text': 'Synthetic length is 12 m.', 'field_keys': ['length']}).json()
         typed_request = {'evidence_id': text['id'], 'field_keys': ['length'], 'consent': True}
         assert client.post(path + '/text/extract', headers=headers('other-worker'), json=typed_request).status_code == 404
         assert client.post(path + '/text/extract', headers=headers('worker'), json={**typed_request, 'consent': False}).status_code == 403

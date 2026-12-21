@@ -85,7 +85,7 @@ def test_unresolved_requires_explicit_escalation():
 
 def test_evidence_upload_invalidates_preview():
     def upload_after_preview(s, base, preview):
-        s.call('POST', base + '/text', key='new-evidence', expected=202, json={'text': 'Synthetic additional evidence'})
+        s.call('POST', base + '/text', key='new-evidence', expected=202, json={'text': 'Synthetic additional evidence', 'field_keys': ['length'], 'purpose': 'human_correction'})
         s.call('POST', base + '/submit', key='stale-preview', expected=409, json={
             'expected_revision': preview['session']['revision'], 'allow_unresolved': False})
     with TestClient(fixture_app()) as client:

@@ -185,7 +185,7 @@ class ImageService:
                        ocr_confidence=s.confidence, recognized_text=redact(s.text)[0]), True) for f, v, u, s in found]
             missing = tuple(k for k in options.field_keys if k not in {f.key for f, *_ in values})
             if missing and options.allow_external:
-                external_source(record)
+                external_source(record, policy, 'image')
                 if len(data) > 10_000_000:
                     result.recommendations.append('Image exceeds the external vision size limit. Recapture or enter values manually.')
                 else:

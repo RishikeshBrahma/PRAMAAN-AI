@@ -39,7 +39,7 @@ def test_speech_failure_retains_evidence_and_allows_manual_work():
                json={'worker_id': str(MOCK_USERS['worker'])})
         sid = s.call('POST', f'/work-orders/{oid}/start', key='start')['id']
         base = '/sessions/' + sid
-        audio = s.call('POST', base + '/evidence', key='audio', expected=202, data={'modality': 'audio'},
+        audio = s.call('POST', base + '/evidence', key='audio', expected=202, data={'modality': 'audio', 'field_keys': 'length'},
                        files={'file': ('synthetic.wav', wav_fixture(), 'audio/wav')})['id']
         for key in ('first', 'second'):
             result = s.call('POST', base + '/speech/transcriptions/' + audio, key=key, expected=503,
