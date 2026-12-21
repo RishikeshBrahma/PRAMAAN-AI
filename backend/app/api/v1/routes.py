@@ -95,16 +95,19 @@ def workflow_event(session_id: UUID, body: WorkflowCommand, key: IdempotencyKey,
 @router.post('/sessions/{session_id}/evidence', response_model=Evidence, response_model_exclude_none=True,
              status_code=202, operation_id='uploadEvidence', tags=['evidence'])
 def upload_evidence(session_id: UUID, request: Request, actor: CurrentProfile, key: IdempotencyKey,
-                    file: Annotated[UploadFile, File()], modality: Annotated[Literal['audio', 'image', 'document'], Form()]) -> Evidence:
+                    file: Annotated[UploadFile, File()], modality: Annotated[Literal['audio', 'image', 'document'], Form()],
+                    field_keys: Annotated[list[str] | None, Form()] = None,
+                    purpose: Annotated[Literal['task_evidence', 'human_correction'], Form()] = 'task_evidence') -> Evidence:
     data = file.file.read(request.app.state.settings.max_upload_bytes + 1)
     return request.app.state.evidence_service.ingest(actor, session_id, key, modality, data,
-                                                      declared_mime=file.content_type)
+                                                      declared_mime=file.content_type, field_keys=field_keys, purpose=purpose)
 
 
 @router.post('/sessions/{session_id}/text', response_model=Evidence, response_model_exclude_none=True,
              status_code=202, operation_id='textEvidence', tags=['evidence'])
 def text_evidence(session_id: UUID, body: TextEvidence, request: Request, actor: CurrentProfile, key: IdempotencyKey) -> Evidence:
-    return request.app.state.evidence_service.ingest(actor, session_id, key, 'text', body.text.encode('utf-8'), text=True)
+    return request.app.state.evidence_service.ingest(actor, session_id, key, 'text', body.text.encode('utf-8'), text=True,
+                                                      field_keys=body.field_keys, purpose=body.purpose)
 
 
 @router.get('/sessions/{session_id}/evidence/{evidence_id}', response_model=Evidence, response_model_exclude_none=True,

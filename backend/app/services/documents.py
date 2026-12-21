@@ -20,11 +20,12 @@ from app.core.errors import AppError
 from app.intelligence.normalization import normalize
 from app.intelligence.schemas import Context, ExtractionProvenance, ObservationInput, Source
 from app.repositories.base import TaskRepository
+from app.privacy import external_source, permitted_scopes, redact, reject_sensitive, scoped_text, session_policy, source_fields
 from app.schemas.tasks import Profile
 from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
 from app.services.vision import local_candidates
-from app.storage.private import EvidenceStorage
+from app.storage.private import EvidenceStorage, evidence_object_key
 
 
 UNIT_WORDS = {
@@ -128,7 +129,7 @@ class DocumentService:
     def original(self, actor: Profile, session_id: UUID, document_id: UUID) -> bytes:
         self.tasks.get_session(actor, session_id)
         record = self._record(session_id, document_id)
-        data = self.storage.get(record.object_key)
+        data = self.storage.get(evidence_object_key(self.repository, record))
         if hashlib.sha256(data).hexdigest() != record.sha256:
             raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
         with self.repository.transaction():
@@ -139,6 +140,7 @@ class DocumentService:
     def analyze(self, actor: Profile, session_id: UUID, document_id: UUID,
                 options: DocumentOptions) -> DocumentAnalysis:
         session = self.tasks.require_worker_session(actor, session_id)
+        reject_sensitive(*options.context.model_dump().values())
         record = self._record(session_id, document_id)
         duplicate = (record.quality or {}).get('duplicate_of')
         if duplicate:
@@ -147,7 +149,11 @@ class DocumentService:
                 raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
             record = original
         _, fields, _ = self.intelligence._template(session)
-        specs = {f.key: f for f in fields if f.required}
+        specs = {f.key: f for f in fields}
+        policy = session_policy(self.repository, session)
+        policy.require_method('local')
+        policy.fields(options.field_keys, 'document')
+        source_fields(record, options.field_keys)
         if len(set(options.field_keys)) != len(options.field_keys) or not set(options.field_keys) <= specs.keys():
             raise AppError(422, 'unknown_field', 'Select unique required fields from the task template.')
         try:
@@ -156,7 +162,7 @@ class DocumentService:
             raise AppError(422, 'invalid_approval', 'Approved document models are invalid.') from None
         if options.allow_external and (not approved or len(set(approved)) != len(approved)):
             raise AppError(422, 'approval_required', 'Specify approved models and a request budget.')
-        data = self.storage.get(record.object_key)
+        data = self.storage.get(evidence_object_key(self.repository, record))
         if hashlib.sha256(data).hexdigest() != record.sha256:
             raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
         cache_payload = [str(session_id), str(record.evidence.id), record.sha256,
@@ -174,7 +180,8 @@ class DocumentService:
             started = time.monotonic()
             with self.obs.span('document.extract', {}) as annotate:
                 pages = extract_pages(data, self.settings, self.ocr)
-                result = DocumentAnalysis(id=record.evidence.id, pages=pages)
+                result = DocumentAnalysis(id=record.evidence.id, pages=[p.model_copy(update={
+                    'spans': [s.model_copy(update={'text': redact(s.text)[0]}) for s in p.spans]}) for p in pages])
                 values = {}
                 ambiguous = set()
                 for field_key in options.field_keys:
@@ -198,16 +205,17 @@ class DocumentService:
                     value, unit, _, page, span = matches[0]
                     provenance = ExtractionProvenance(evidence_id=record.evidence.id, method=span.method,
                         model=self.ocr.model if span.method == 'pdf_ocr' else 'pymupdf-' + pymupdf.VersionBind,
-                        prompt_version='labelled-fields-v1', recognized_text=span.text,
+                        prompt_version='labelled-fields-v1', recognized_text=redact(span.text)[0],
                         page_number=page.page_number, page_region=span.region, ocr_confidence=span.confidence)
                     values[field_key] = (value, unit, provenance, True)
                 missing = tuple(k for k in options.field_keys if k not in values and k not in ambiguous)
                 failed = False
                 incomplete = any(p.status in {'needs_ocr', 'ocr_unavailable', 'limited'} for p in pages)
                 if missing and options.allow_external and not incomplete:
+                    external_source(record)
                     sources = tuple(TextSource(id=uuid5(record.evidence.id, f'page:{p.page_number}'),
-                        text='\n'.join(s.text for s in p.spans)[:16000], locator=f'page:{p.page_number}')
-                        for p in pages if p.spans)
+                        text=scoped_text('\n'.join(s.text for s in p.spans), missing), locator=f'page:{p.page_number}')
+                        for p in pages if scoped_text('\n'.join(s.text for s in p.spans), missing))
                     if (not sources or len(sources) > 20 or sum(len(s.text) for s in sources) > 32000
                             or any(len('\n'.join(s.text for s in p.spans)) > 16000 for p in pages)):
                         result.recommendations.append('Document exceeds the external text budget or has no readable text.')
@@ -217,12 +225,14 @@ class DocumentService:
                             content = TextInput(sources=sources, field_keys=missing)
                             response = asyncio.run(self.router.route(RouteRequest(uuid4(), 'text',
                                 content, tuple(s.id for s in sources), consent=True,
-                                approved_scopes=approved, max_attempts=options.max_external_calls), TextExtraction))
+                                approved_scopes=permitted_scopes(self.router, policy, 'text', approved),
+                                max_attempts=options.max_external_calls), TextExtraction))
                             extracted = TextExtraction.model_validate(response.value.model_dump())
                             by_id = {str(s.id): s.locator for s in sources if s.locator is not None}
                             source_text = {str(s.id): s.text for s in sources}
                             seen = set()
                             for candidate in extracted.candidates:
+                                reject_sensitive(candidate.value, candidate.unit)
                                 if (candidate.field_key not in missing or candidate.source_id not in by_id
                                         or candidate.locator != by_id[candidate.source_id]
                                         or candidate.field_key in seen or not grounded_value(
@@ -243,6 +253,7 @@ class DocumentService:
                     if field_key not in values:
                         continue
                     value, unit, provenance, uncertain = values[field_key]
+                    reject_sensitive(value, unit)
                     normalized = normalize(value, unit, specs[field_key])
                     if normalized.error or not isinstance(normalized.value, (str, float, int)):
                         continue

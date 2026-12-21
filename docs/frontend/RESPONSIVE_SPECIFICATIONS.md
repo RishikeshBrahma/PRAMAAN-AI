@@ -38,3 +38,7 @@ The component sheet shows button hover, disabled and working examples. Full
 keyboard focus, validation, menu open, modal focus and touch behavior require
 interaction specifications or implementation testing. Preserve the visible
 layout while resolving these gaps with the design owner.
+
+## Phase 9.3 worker implementation
+
+Worker content scrolls between the header and action area. Mobile actions stack and use safe-area padding. Wider screens retain a centered reading column pending a dedicated desktop worker design. Browser checks cover 360, 390, 430, 768 and 1440 px, including enlarged text and a Hindi/Odia note. Device and assistive-technology verification remains open.

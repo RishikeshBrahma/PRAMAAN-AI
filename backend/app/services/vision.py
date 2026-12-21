@@ -18,10 +18,11 @@ from app.intelligence.quality import image_dimensions
 from app.intelligence.schemas import (Context, ExtractionProvenance, FieldSpec, ObservationInput,
                                       Source, SUPPORTED_UNITS)
 from app.repositories.base import EvidenceRecord, TaskRepository
+from app.privacy import external_source, permitted_scopes, redact, reject_sensitive, sanitize_image, session_policy, source_fields
 from app.schemas.tasks import Profile
 from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
-from app.storage.private import EvidenceStorage
+from app.storage.private import EvidenceStorage, evidence_object_key
 
 
 class ApprovedVisionModel(BaseModel):
@@ -119,6 +120,7 @@ class ImageService:
 
     def analyze(self, actor: Profile, session_id: UUID, image_id: UUID, options: ImageOptions) -> ImageAnalysis:
         session = self.tasks.require_worker_session(actor, session_id)
+        reject_sensitive(*options.context.model_dump().values())
         record = self._record(session_id, image_id)
         # Duplicate references are scoped to this session and checked again before reuse.
         duplicate = (record.quality or {}).get('duplicate_of')
@@ -129,6 +131,10 @@ class ImageService:
             record = original
         _, fields, _ = self.intelligence._template(session)
         specs = {f.key: f for f in fields}
+        policy = session_policy(self.repository, session)
+        policy.require_method('local')
+        policy.fields(options.field_keys, 'image')
+        source_fields(record, options.field_keys)
         if len(set(options.field_keys)) != len(options.field_keys) or not set(options.field_keys) <= specs.keys():
             raise AppError(422, 'unknown_field', 'Select unique fields from the task template.')
         try:
@@ -140,7 +146,7 @@ class ImageService:
         quality = record.quality or {'status': 'unknown'}
         if quality.get('status') != 'acceptable':
             raise AppError(422, 'poor_evidence', 'Image quality requires recapture. Inspect image quality for details.')
-        data = self.storage.get(record.object_key)
+        data = self.storage.get(evidence_object_key(self.repository, record))
         if hashlib.sha256(data).hexdigest() != record.sha256:
             raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
         dimensions = image_dimensions(data)
@@ -176,17 +182,21 @@ class ImageService:
             found = list(local_candidates(result.spans, [specs[k] for k in options.field_keys]))
             values = [(f, v, u, ExtractionProvenance(evidence_id=record.evidence.id, method='ocr',
                        model=self.ocr.model, prompt_version='labelled-fields-v1', region=s.region,
-                       ocr_confidence=s.confidence, recognized_text=s.text), True) for f, v, u, s in found]
+                       ocr_confidence=s.confidence, recognized_text=redact(s.text)[0]), True) for f, v, u, s in found]
             missing = tuple(k for k in options.field_keys if k not in {f.key for f, *_ in values})
             if missing and options.allow_external:
+                external_source(record)
                 if len(data) > 10_000_000:
                     result.recommendations.append('Image exceeds the external vision size limit. Recapture or enter values manually.')
                 else:
                     with self.obs.span('vision.extract', {}) as annotate:
                         try:
+                            clean = sanitize_image(data)
+                            if len(clean) > 10_000_000:
+                                raise AppError(422, 'privacy_policy', 'Prepared image exceeds the external limit. Use manual entry.')
                             route = RouteRequest(uuid4(), 'vision',
-                                VisionInput(record.evidence.id, data, record.mime, missing),
-                                (record.evidence.id,), consent=True, approved_scopes=approved,
+                                VisionInput(record.evidence.id, clean, 'image/png', missing),
+                                (record.evidence.id,), consent=True, approved_scopes=permitted_scopes(self.router, policy, 'vision', approved),
                                 max_attempts=options.max_external_calls)
                             response = asyncio.run(self.router.route(route, VisionExtraction))
                             extracted = VisionExtraction.model_validate(response.value.model_dump())
@@ -196,6 +206,7 @@ class ImageService:
                             if response.usage:
                                 result.usage = ImageUsage(**vars(response.usage))
                             for candidate in extracted.candidates:
+                                reject_sensitive(candidate.value, candidate.unit)
                                 if candidate.source_id != str(record.evidence.id) or candidate.field_key not in missing:
                                     raise AppError(503, 'invalid_output', 'Image source could not be verified.')
                                 values.append((specs[candidate.field_key], candidate.value, candidate.unit,
@@ -207,6 +218,7 @@ class ImageService:
                             result.recommendations.append('Vision providers are unavailable. Enter missing values manually.')
                             annotate({'outcome': 'unavailable'})
             for field, value, unit, provenance, uncertain in values:
+                reject_sensitive(value, unit)
                 normalized = normalize(value, unit, field)
                 if normalized.error or not isinstance(normalized.value, (str, float, int)):
                     continue
@@ -217,6 +229,7 @@ class ImageService:
                 result.candidates.append(candidate)
             if set(options.field_keys) - {c.observation.field_key for c in result.candidates}:
                 result.recommendations.append('Confirm missing or unclear values manually, or recapture the image.')
+            result.spans = [s.model_copy(update={'text': redact(s.text)[0]}) for s in result.spans]
             if not result.candidates:
                 raise _Uncached(result)
             return result

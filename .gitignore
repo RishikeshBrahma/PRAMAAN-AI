@@ -4,6 +4,7 @@
 !.env.example
 .streamlit/secrets.toml
 .venv/
+.venv-observability/
 venv/
 __pycache__/
 *.py[cod]

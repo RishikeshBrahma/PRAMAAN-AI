@@ -54,10 +54,16 @@ def decide(candidates: list[Candidate], completed: set[str], issues: list[Issue]
     entries = []
     permitted = []
     for candidate in candidates:
+        matching = [i for i in issues if i.field_key == candidate.action.field_key and
+                    (not candidate.issue_codes or i.code in candidate.issue_codes)]
         if candidate.role != role:
             reason = 'authority'
-        elif not any(i.field_key == candidate.action.field_key and
-                     (not candidate.issue_codes or i.code in candidate.issue_codes) for i in issues):
+        elif not matching:
+            reason = 'issue_not_applicable'
+        elif candidate.action.type in {'ask', 'recapture', 'request_document'} and (
+                candidate.action.field_key in completed or not any(i.code in {
+                    'missing', 'invalid', 'context_clarification', 'source_required', 'contradiction',
+                    'insufficient_quality'} for i in matching)):
             reason = 'issue_not_applicable'
         elif not set(candidate.prerequisites) <= completed:
             reason = 'prerequisite'
@@ -71,6 +77,11 @@ def decide(candidates: list[Candidate], completed: set[str], issues: list[Issue]
             impact=candidate.impact, cost=candidate.cost, eligible=reason == 'eligible', reason=reason, score=score))
     trace = PlanningTrace(entries=tuple(entries))
     if not permitted:
+        pending = next((i for i in issues if i.code == 'unconfirmed'), None)
+        if role == 'worker' and pending and any(c.role == role and c.action.field_key == pending.field_key
+                and set(c.prerequisites) <= completed for c in candidates):
+            return Action(type='confirm', field_key=pending.field_key, instruction='Review the recorded observation.',
+                          reason='Human confirmation is required.'), trace
         return Action(type='escalate', instruction='Request qualified review.', reason='No permitted collection action remains.'), trace
     winner = min(permitted, key=lambda c: (-(c.weight * c.urgency * c.impact / (c.cost + 0.01)), c.order, c.id))
     return winner.action, trace.model_copy(update={'selected_id': winner.id})

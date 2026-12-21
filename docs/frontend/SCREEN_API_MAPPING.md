@@ -61,3 +61,38 @@ routes inspected, so assignment pickers need an approved source of IDs.
 Do not invent endpoints for registration, account administration or autonomous
 approval. Supabase login configuration and any additional screen actions need
 separate verification against the deployed environment.
+
+## Phase 9.3 worker implementation
+
+The implemented screens use local synthetic responses. The endpoint mapping above describes the intended future integration and is not active in this phase. The current dossier preview is a view of the mock task state. A prior immutable dossier and authorized originals require the report and evidence endpoints. Review the [Phase 9.3 report](../PHASE9_3_REVIEW.md) before enabling live integration.
+
+Mock task revisions, synthetic notes, source labels and filenames are retained in tab-scoped session storage for reload recovery. Sign-out clears them. Binary files and credentials are never stored. The local sign-in marker provides no security and must be replaced by verified Supabase sessions for production. All API calls, authorization, source retrieval and server-owned revision checks remain pending integration.
+
+## Public routes
+
+| Route | Behavior |
+| --- | --- |
+| / | Public product overview and navigation |
+| /demo | Public synthetic worker task list |
+| /demo/tasks/:id/:view | Isolated, in-memory worker journey |
+| /login | Existing local sign-in preview |
+| /tasks and /tasks/:id/:view | Signed-in mock worker journey |
+
+The public demo never sets the sign-in marker or reads or writes the signed-in task store. Reset clears only public demo state. Production authentication and backend authorization remain future integration work.
+
+## Phase 9.4 management preview
+
+| Screen | Backend capability | Current behavior |
+| --- | --- | --- |
+| Supervisor overview and orders | GET /work-orders | Derived metrics, search and status filters on local records |
+| Create and assign | POST /work-orders, POST /work-orders/{order_id}/assign, POST /work-orders/{order_id}/reviewer | Local synthetic worker and independent expert; directory APIs are unavailable |
+| Order detail | GET /sessions/{session_id}, observations, next-action, report revisions | Shared local progress, blockers and version links |
+| Expert queue and dossiers | GET /reviews/queue, GET /reports/{report_id} | Assigned synthetic versions and source references |
+| Review and rework | POST /reports/{report_id}/review | Version-bound local decisions; no professional certification |
+| Report export | GET /reports/{report_id}/html and /pdf | Synthetic HTML download; PDF requires backend |
+| Templates | GET /templates | Read-only fields, required fields and rules |
+| Roles and users | GET /me for the current profile | Synthetic profiles only; directory and editing unavailable |
+| Provider health | GET /provider-diagnostics | Read-only mock policy; no live health requests |
+| Audit visibility | GET /reports/{report_id}/audit | Local review history only; system-wide listing unavailable |
+
+Routes under `/manage/supervisor`, `/manage/expert` and `/manage/admin` require the matching preview role. Live authorization remains the backend's responsibility. See the [Phase 9.4 review](../PHASE9_4_REVIEW.md).

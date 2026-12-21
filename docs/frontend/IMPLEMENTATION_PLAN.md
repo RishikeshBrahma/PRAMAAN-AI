@@ -115,3 +115,9 @@ field errors with labels. Use explicit text for status badges. Guard duplicate
 mutations while requests are pending and reuse idempotency keys for retries.
 Keep the previous valid view available during recoverable errors. Search and
 filter only the authorized records returned by the API.
+
+## Phase 9.3 worker preview
+
+The worker views use the existing contract types with an offline adapter. The list, task details, guided checklist, capture review, confirmation, conflict resolution, dossier preview, submission and rework screens share one in-memory workflow state. The preview conditions exercise recoverable states. The [Phase 9.3 review](../PHASE9_3_REVIEW.md) records verification and remaining integration work.
+
+Live API mapping remains as above. The mock adapter supplies synthetic recommendations and status changes. Local file selection, transcript editing, dialogs and navigation stay in the browser. Hardware capture, live extraction, original retrieval and durable sessions remain disconnected.

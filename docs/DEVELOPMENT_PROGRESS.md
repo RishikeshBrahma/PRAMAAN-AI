@@ -92,3 +92,29 @@ The sign-in and assigned-task screens use synthetic fixtures only. The typed
 API client and Supabase configuration are prepared for later integration.
 See the [Phase 9.2 review](PHASE9_2_REVIEW.md) for test results, screenshots,
 design assumptions and remaining integration work.
+
+## Phase 9.3
+
+Implemented the local React worker journey with typed synthetic workflow state, evidence review, confirmation, conflict resolution, dossier submission and rework. See the [Phase 9.3 review](PHASE9_3_REVIEW.md) for verification and mock-only limitations.
+
+Completed same-tab mock session recovery and expanded mobile captures and responsive checks to 430 px. The preview uses synthetic data in session storage and clears it on sign-out. Live authentication, evidence processing and API integration remain pending.
+
+## Phase 9.3.1
+
+Added a responsive public landing page and isolated, resettable synthetic worker demo. The existing sign-in preview is available at /login. See the [Phase 9.3.1 review](PHASE9_3_1_REVIEW.md) for verification and limitations.
+
+## Phase 9.4
+
+Added local supervisor, expert and administrator workspaces with shared role-aware navigation, assignment, version-bound review and rework. The public demo remains isolated. See the [capability analysis](PHASE9_4_GAP_ANALYSIS.md) and [Phase 9.4 review](PHASE9_4_REVIEW.md) for tests, screenshots and integration gaps.
+
+## Phase 6.8
+
+Extended optional Future AGI metadata tracing to workflow nodes and verified sanitization, fallback metadata and failure isolation locally. Hosted verification remains pending confirmation of workspace billing eligibility. Export remains disabled. See the [Phase 6.8 review](PHASE6_8_REVIEW.md).
+
+## Phase 6.8.1
+
+Verified one synthetic hosted workflow on the owner-confirmed Free workspace. The Observe API returned eight matching spans after a single export. The root configuration remains disabled. See the [review](PHASE6_8_REVIEW.md) for billing evidence, measurements and limitations.
+
+## Phase 8.2
+
+Added synthetic task collection policies, field-bound evidence, scoped external processing, text filtering and retention review thresholds. Private originals and immutable history remain intact. See the [Phase 8.2 review](PHASE8_2_REVIEW.md) for verification and remaining risks.

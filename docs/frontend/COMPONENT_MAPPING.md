@@ -34,3 +34,11 @@ Panels have restrained borders and rounded corners. Status notices use tinted
 backgrounds with explicit text labels.
 Use exported source assets when supplied. The asset directory has no actual
 visual assets yet. Request original logo/icon exports before final visual signoff.
+
+## Phase 9.4 implementation
+
+- `ManagementLayout` provides the responsive rail, navigation dialog, breadcrumbs and preview role selector.
+- `PagedTable`, `SearchFilters`, `TaskStatus`, `TaskProgress` and `TaskIssues` support order and review views.
+- `DossierDetail` and `ReviewForm` present version-bound evidence, source links, historical comparisons and decisions.
+- `TemplateDetail`, `RolesView`, `ProvidersView` and `AuditView` provide read-only administrative views.
+- `RoleSwitcher` changes the synthetic identity within the shared signed-in store. Public demo state remains separate.

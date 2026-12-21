@@ -1,7 +1,7 @@
 """One bounded, synchronous graph invocation per explicit user event."""
 import hashlib
 import time
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
@@ -25,11 +25,25 @@ class WorkflowService:
         self.obs, self.clock = observability, clock
         self.seconds, self.recursion_limit = seconds, recursion_limit
         graph = StateGraph(WorkflowState)
-        graph.add_node('load', self._load)
+        def add_node(name, function):
+            def traced(state):
+                started = time.monotonic()
+                with self.obs.span('workflow.node', {'node': name}) as annotate:
+                    try:
+                        result = function(state)
+                    except Exception:
+                        annotate({'outcome': 'unavailable', 'duration_ms': (time.monotonic() - started) * 1000})
+                        raise
+                    annotate({'outcome': 'unavailable' if result.get('error_code') else 'success',
+                              'duration_ms': (time.monotonic() - started) * 1000})
+                    return result
+            graph.add_node(name, traced)
+
+        add_node('load', self._load)
         for name in ('speech', 'image', 'document', 'typed', 'human', 'resume'):
-            graph.add_node(name, self._dispatch)
+            add_node(name, self._dispatch)
             graph.add_edge(name, 'refresh')
-        graph.add_node('refresh', self._refresh)
+        add_node('refresh', self._refresh)
         graph.add_edge(START, 'load')
         graph.add_conditional_edges('load', self._kind, {
             'speech': 'speech', 'image': 'image', 'document': 'document',
@@ -40,7 +54,7 @@ class WorkflowService:
                                     'submitted', 'reviewed', 'rework_requested')})
         for name in ('awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
                      'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested'):
-            graph.add_node(name, lambda state, outcome=name: {'outcome': outcome})
+            add_node(name, lambda state, outcome=name: {'outcome': outcome})
             graph.add_edge(name, END)
         self.graph = graph.compile()
 
@@ -138,12 +152,18 @@ class WorkflowService:
             try:
                 # LangSmith tracing can be enabled by environment variables.
                 # Explicitly disable it for this graph and all nested calls.
-                with tracing_context(enabled=False), self.obs.local_only(), self.obs.span('workflow.execute', {}, root=True) as annotate:
-                    state = self.graph.invoke({'actor': actor, 'session_id': session_id, 'command': command,
-                        'key': key, 'deadline': started + self.seconds},
-                        config={'recursion_limit': self.recursion_limit, 'callbacks': []})
-                    annotate({'outcome': 'unavailable' if state.get('error_code') else 'success',
-                              'duration_ms': (self.clock() - started) * 1000})
+                with tracing_context(enabled=False), self.obs.span('workflow.execute', {'trace_id': str(uuid4())}, root=True) as annotate:
+                    try:
+                        state = self.graph.invoke({'actor': actor, 'session_id': session_id, 'command': command,
+                            'key': key, 'deadline': started + self.seconds},
+                            config={'recursion_limit': self.recursion_limit, 'callbacks': []})
+                    except Exception:
+                        annotate({'outcome': 'unavailable'})
+                        raise
+                    else:
+                        annotate({'outcome': state['outcome']})
+                    finally:
+                        annotate({'duration_ms': (self.clock() - started) * 1000})
             except GraphRecursionError:
                 raise AppError(503, 'workflow_limit', 'Workflow execution limit exceeded.') from None
             return WorkflowResult(id=session_id, session=state['session'], outcome=state['outcome'],

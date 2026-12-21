@@ -81,3 +81,5 @@ class Evidence(BaseModel):
 
 class TextEvidence(BaseModel):
     text: str = Field(min_length=1, max_length=10000)
+    field_keys: list[str] | None = Field(default=None, min_length=1, max_length=100)
+    purpose: Literal['task_evidence', 'human_correction'] = 'task_evidence'

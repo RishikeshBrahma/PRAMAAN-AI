@@ -20,3 +20,14 @@ For manual design handoff use the local exports, token transcription,
 Treat printed specifications as explicit targets and estimated geometry as
 unverified. Keep composite screenshots out of application backgrounds. Use
 original approved assets when available and record their provenance.
+
+## Privacy and data minimization
+
+Use the registered task data policy before collecting or processing evidence.
+Bind evidence to the smallest relevant field set and preserve source references,
+immutable revisions and authorized access. Keep personal information out of
+logs and traces. Require explicit consent and policy-approved provider scopes
+for external processing. Offer manual entry when processing is prohibited.
+Treat redaction as incomplete and refer ambiguous cases for human review.
+Do not delete evidence or change retention without authorized review. Use
+synthetic fixtures and never enable live AI or hosted telemetry in tests.

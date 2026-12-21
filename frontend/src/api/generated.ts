@@ -1385,6 +1385,12 @@ export interface components {
         };
         TextEvidence: {
             text: string;
+            field_keys?: string[] | null;
+            /**
+             * @description Defaults to task_evidence.
+             * @enum {string}
+             */
+            purpose?: "task_evidence" | "human_correction";
         };
         /** ImageOptions */
         ImageOptions: {
@@ -3181,6 +3187,12 @@ export interface operations {
                     file: string;
                     /** @enum {string} */
                     modality: "audio" | "image" | "document";
+                    field_keys?: string[];
+                    /**
+                     * @description Defaults to task_evidence.
+                     * @enum {string}
+                     */
+                    purpose?: "task_evidence" | "human_correction";
                 };
             };
         };

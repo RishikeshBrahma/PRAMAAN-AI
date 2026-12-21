@@ -134,7 +134,7 @@ class ProviderRouter:
                   self.settings.voice_deadline_seconds)
         try:
             with self.observability.span('ai.extraction', {'trace_id': str(run.trace_id),
-                    'capability': request.capability}, root=True) as annotate:
+                    'capability': request.capability}) as annotate:
                 try:
                     async with asyncio.timeout(budget):
                         result = await self._route(request, schema, started, started + budget, run)
@@ -156,7 +156,11 @@ class ProviderRouter:
                         run.outcome = 'invalid_input'
                     raise
                 finally:
+                    fallback_reason = next((a.outcome for a in run.attempts if a.outcome != 'success'), None)
+                    if fallback_reason is None and run.skipped:
+                        fallback_reason = run.skipped[0].reason
                     annotate({'outcome': run.outcome, 'attempts': len(run.attempts),
+                              'reason': fallback_reason,
                               'duration_ms': (time.monotonic() - started) * 1000})
         except (TimeoutError, ProviderUnavailable):
             logger.info('request=%s outcome=unavailable latency_ms=%.1f', request.request_id, (time.monotonic() - started) * 1000)
@@ -257,10 +261,11 @@ class ProviderRouter:
                     except (AdapterFailure, TimeoutError) as exc:
                         failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                         category, _ = classify(provider, failure, self.registry.clock())
-                        annotate({'outcome': category, 'duration_ms': (time.monotonic() - attempt_started) * 1000})
+                        annotate({'outcome': category, 'validation': 'invalid' if category == 'invalid_output' else None,
+                                  'duration_ms': (time.monotonic() - attempt_started) * 1000})
                         raise
                     else:
-                        annotate({'outcome': 'success', 'duration_ms': (time.monotonic() - attempt_started) * 1000,
+                        annotate({'outcome': 'success', 'validation': 'valid', 'duration_ms': (time.monotonic() - attempt_started) * 1000,
                                   'input_tokens': result.usage.input_tokens if result.usage else None,
                                   'output_tokens': result.usage.output_tokens if result.usage else None,
                                   'cost_usd': result.usage.estimated_cost_usd if result.usage else None})

@@ -3,13 +3,13 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
 const widths = [360, 390, 768, 1024, 1440]
-const screenshots = path.resolve('../docs/frontend/phase9_2_screenshots')
+const screenshots = path.resolve('./test-results/foundation-screenshots')
 
 for (const width of widths) {
   test('mock screens at ' + width + 'px', async ({ page }) => {
     await mkdir(screenshots, { recursive: true })
     await page.setViewportSize({ width, height: width < 768 ? 844 : 960 })
-    await page.goto('/')
+    await page.goto('/login')
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await expect
@@ -58,7 +58,7 @@ test('showcase dialogs and operations navigation support keyboard', async ({ pag
 
 test('worker screen reflows with enlarged text', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 })
-  await page.goto('/')
+  await page.goto('/login')
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect
