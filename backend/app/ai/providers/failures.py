@@ -55,7 +55,8 @@ RATE_CODES = {'rate_limit_exceeded', 'rate_limit_error', 'too_many_requests', 'r
 INPUT_CODES = {'invalid_request_error', 'invalid_argument', 'invalid_input', 'context_length_exceeded',
                'unprocessable_entity', 'unsupported_parameter'}
 UNSUPPORTED_CODES = {'model_not_found', 'unsupported_model', 'model_not_supported', 'unsupported_capability'}
-REFUSAL_CODES = {'content_policy_violation', 'safety', 'refusal', 'blocked'}
+REFUSAL_CODES = {'content_policy_violation', 'safety', 'refusal', 'blocked', 'content_filter',
+                 'moderation_blocked', 'safety_violation', 'policy_violation'}
 
 
 def classify(provider: Provider, error: AdapterFailure, now: datetime) -> tuple[str, Impact | None]:
@@ -64,6 +65,23 @@ def classify(provider: Provider, error: AdapterFailure, now: datetime) -> tuple[
         return 'refusal', None
     if error.kind in {'invalid_input', 'invalid_output'}:
         return error.kind, None
+    if provider == 'freemodel':
+        if code in {'upgrade_required', 'paid_plan_required', 'free_plan_restricted', 'plan_tokens_used'}:
+            return 'paid_restricted', Impact(Status.DISABLED, 'billing_restricted')
+        if error.status == 402:
+            return 'quota_exhausted', Impact(Status.QUOTA_EXHAUSTED, 'quota_exhausted',
+                                             quota_reset_at=error.quota_reset_at)
+        if code in {'model_not_available', 'model_not_found', 'unsupported_model'}:
+            return 'unsupported', Impact(Status.DISABLED, 'unsupported_model')
+        if error.status in {401, 403} or code in {'telegram_verification_required', 'insufficient_scope'}:
+            return 'auth_failed', Impact(Status.AUTH_FAILED, 'auth_failed')
+        if error.status == 429 or code in {'account_rate_limit_exceeded', 'too_many_concurrent',
+                                          'free_tpm_limit', 'rate_limit_exceeded'}:
+            retry = retry_time(error.retry_after, now)
+            # A very long server delay requires an operator reset instead of an early retry.
+            if retry is not None and (retry - now).total_seconds() > 86400:
+                return 'rate_limited', Impact(Status.DISABLED, 'rate_limited')
+            return 'rate_limited', Impact(Status.RATE_LIMITED, 'rate_limited', retry)
     if code in UNSUPPORTED_CODES:
         return 'unsupported', Impact(Status.DISABLED, 'unsupported_model')
     if code in INPUT_CODES:

@@ -83,3 +83,12 @@ references, HTML and PDF exports, and the HTTP-only review console. Added the
 additive `0006_reports` migration and explicit submission and rework transitions.
 See the [gap analysis](PHASE8_GAP_ANALYSIS.md) and
 [Phase 8 review](PHASE8_REVIEW.md) for verification and remaining risks.
+
+## Phase 9.2
+
+Added the React and TypeScript frontend foundation, local design tokens,
+responsive layouts, accessible shared controls and a development showcase.
+The sign-in and assigned-task screens use synthetic fixtures only. The typed
+API client and Supabase configuration are prepared for later integration.
+See the [Phase 9.2 review](PHASE9_2_REVIEW.md) for test results, screenshots,
+design assumptions and remaining integration work.

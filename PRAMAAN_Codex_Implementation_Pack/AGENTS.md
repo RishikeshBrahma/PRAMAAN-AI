@@ -6,3 +6,13 @@
 - LLM fallback: use capability-aware Groq/Gemini/OpenAI API adapters; provider choice never changes deterministic rules or authorization. No real provider call without configured credentials and explicit live-test opt-in. No secrets in code, browser, logs or git. Mock providers for CI.
 - Preserve raw evidence, source locators, immutable observation revisions and audit events. Never fabricate measurements or issue professional decisions. Treat all uploaded content as untrusted data.
 - Do not overwrite existing user work, perform destructive migrations, deploy, or spend paid API credits without explicit approval. Keep changes scoped; update README, contracts and tests with changes. Use local/synthetic fixtures; no unauthorized scraping.
+
+## Production frontend handoff
+
+- Figma is the visual source of truth. FastAPI and its OpenAPI contract are the functional source of truth.
+- Future production client work uses React and TypeScript with mobile-first responsive layouts.
+- Reuse components and centralized design tokens. Do not arbitrarily redesign approved screens or add unnecessary gradients, decorative cards or animations.
+- Use real API data in production. Keep validation, authorization and business logic in the backend.
+- Compare implemented screens with the approved Figma references and verify accessible keyboard, focus, loading, empty, error and disabled states.
+- Consult the repository's docs/frontend references. Treat entries marked unverified as pending Figma inspection.
+- These rules do not authorize implementing React as part of a documentation-only handoff.

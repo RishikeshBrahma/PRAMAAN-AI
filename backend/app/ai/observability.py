@@ -23,14 +23,14 @@ SAFE_ATTRIBUTES = frozenset({'trace_id', 'provider', 'model_fingerprint', 'capab
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
                             'cost_usd', 'attempts', 'pages', 'ocr_pages'})
 SAFE_ENUMS = {
-    'provider': {'groq', 'gemini', 'openai', 'sarvam'},
+    'provider': {'groq', 'gemini', 'openai', 'sarvam', 'freemodel'},
     'capability': {'text', 'vision', 'stt', 'tts'},
     'outcome': {'success', 'unavailable', 'cancelled', 'invalid_output', 'invalid_input', 'refusal',
                 'unsupported', 'auth_failed', 'rate_limited', 'quota_exhausted', 'degraded', 'provider_error',
-                'adapter_error'},
+                'adapter_error', 'paid_restricted'},
     'reason': {'not_registered', 'capability', 'consent', 'mock_mode', 'billing_policy', 'free_tier_not_authorized',
                'deadline', 'disabled', 'auth_failed', 'quota_reset_unknown', 'cooldown', 'recovery_in_progress',
-               'available', 'recovery'},
+               'available', 'recovery', 'synthetic_only'},
 }
 
 

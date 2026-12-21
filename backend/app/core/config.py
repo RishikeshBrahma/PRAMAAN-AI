@@ -1,4 +1,5 @@
 from functools import lru_cache
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -42,6 +43,13 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = Field(default=None, exclude=True, repr=False)
     sarvam_api_key: SecretStr | None = None
+    enable_freemodel: bool = False
+    freemodel_api_key: SecretStr | None = None
+    freemodel_base_url: str = 'https://freemodel.in/v1'
+    freemodel_model: str = 'deepseek-v4.1-flash-1017'
+    freemodel_account_confirmed_free: bool = False
+    freemodel_cycle_anchor: datetime | None = None
+    freemodel_initial_used_tokens: int | None = Field(default=None, ge=0, le=1_000_000)
     sarvam_speech_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
     groq_text_model: str = ''
     gemini_text_model: str = ''
@@ -76,6 +84,11 @@ class Settings(BaseSettings):
     log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR'] = 'INFO'
     max_upload_bytes: int = Field(default=26_214_400, gt=0)
 
+    @field_validator('freemodel_cycle_anchor', 'freemodel_initial_used_tokens', mode='before')
+    @classmethod
+    def empty_freemodel_account_fields(cls, value: object) -> object:
+        return None if value == '' else value
+
     @field_validator('cors_allowed_origins', mode='before')
     @classmethod
     def parse_origins(cls, value: object) -> object:
@@ -92,6 +105,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode='after')
     def validate_local_mode(self) -> 'Settings':
+        if self.freemodel_base_url.rstrip('/') != 'https://freemodel.in/v1':
+            raise ValueError('FreeModel endpoint must be the official HTTPS endpoint')
+        if self.freemodel_cycle_anchor is not None and self.freemodel_cycle_anchor.tzinfo is None:
+            raise ValueError('FreeModel cycle anchor must include a timezone')
         if not self.gemini_api_key or not self.gemini_api_key.get_secret_value():
             self.gemini_api_key = self.google_api_key
         if self.ai_mode == 'live' and not (self.enable_live_llm or self.enable_live_speech or self.enable_live_vision):

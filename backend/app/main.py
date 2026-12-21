@@ -17,6 +17,8 @@ from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
 from app.ai.providers.router import ProviderRouter, Registration
 from app.ai.providers.text import text_registrations
+from app.ai.providers.freemodel import freemodel_registrations
+from app.ai.providers.freemodel_budget import PostgresBudget
 from app.ai.speech.sarvam import speech_registrations
 from app.ai.vision.ocr import TesseractOCR
 from app.ai.vision.providers import vision_registrations
@@ -67,11 +69,17 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
     app.state.observability = Observability.from_settings(settings)
     app.state.repository = repository
     health_store = PostgresHealthStore(repository.factory) if isinstance(repository, PostgresTaskRepository) else MemoryHealthStore()
+    freemodel_budget = None
+    if (isinstance(repository, PostgresTaskRepository) and settings.freemodel_cycle_anchor is not None
+            and settings.freemodel_initial_used_tokens is not None):
+        freemodel_budget = PostgresBudget(repository.factory, settings.freemodel_cycle_anchor,
+                                          settings.freemodel_initial_used_tokens)
     app.state.provider_router = ProviderRouter(settings, HealthRegistry(health_store,
         rate_seconds=settings.provider_rate_cooldown_seconds,
         degraded_seconds=settings.provider_degraded_cooldown_seconds,
         grace_seconds=settings.provider_probe_grace_seconds), provider_registrations or
-        (text_registrations(settings) + speech_registrations(settings) + vision_registrations(settings)),
+        (text_registrations(settings) + speech_registrations(settings) + vision_registrations(settings)
+         + freemodel_registrations(settings, freemodel_budget)),
         app.state.observability)
     app.state.task_service = TaskService(repository)
     app.state.intelligence_service = IntelligenceService(repository, app.state.task_service, app.state.observability)

@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+:root {
+  --ink: #14283e;
+  --primary: #087e8b;
+  --hover: #086570;
+  --canvas: #f3f6f8;
+  --surface: #ffffff;
+  --muted: #526579;
+  --border: #dce4ea;
+  --confirmed: #166534;
+  --attention: #92400e;
+  --invalid: #b91c1c;
+  --processing: #1d4ed8;
+  --teal-tint: #eaf5f5;
+  --green-tint: #e8f3eb;
+  --amber-tint: #fff3df;
+  --red-tint: #fceaea;
+  --blue-tint: #e8efff;
+  --corner-sm: 8px;
+  --corner-md: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --target: 44px;
+  --font-ui: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Oriya', sans-serif;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-primary: var(--primary);
+  --color-hover: var(--hover);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-confirmed: var(--confirmed);
+  --color-attention: var(--attention);
+  --color-invalid: var(--invalid);
+  --color-processing: var(--processing);
+  --color-teal-tint: var(--teal-tint);
+  --color-green-tint: var(--green-tint);
+  --color-amber-tint: var(--amber-tint);
+  --color-red-tint: var(--red-tint);
+  --color-blue-tint: var(--blue-tint);
+  --font-sans: var(--font-ui);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+}
+
+:root {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--canvas);
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--processing);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 650;
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 650;
+}
+h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+a {
+  color: var(--hover);
+}
+@media (min-width: 1024px) {
+  h1 {
+    font-size: 1.75rem;
+  }
+}
