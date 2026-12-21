@@ -15,10 +15,11 @@ from app.core.errors import AppError
 from app.intelligence.normalization import normalize
 from app.intelligence.schemas import FieldSpec, ObservationInput, Source
 from app.repositories.base import EvidenceRecord, TaskRepository
+from app.privacy import external_source, permitted_scopes, reject_sensitive, scoped_text, session_policy, source_fields, task_prompt
 from app.schemas.tasks import Evidence, Profile, Session
 from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
-from app.storage.private import EvidenceStorage
+from app.storage.private import EvidenceStorage, evidence_object_key
 
 
 class SpeechOptions(BaseModel):
@@ -81,7 +82,7 @@ class SpeechService:
         return record
 
     def _read(self, record: EvidenceRecord) -> bytes:
-        data = self.storage.get(record.object_key)
+        data = self.storage.get(evidence_object_key(self.repository, record))
         if hashlib.sha256(data).hexdigest() != record.sha256:
             raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
         return data
@@ -99,10 +100,12 @@ class SpeechService:
                           language_code=metadata.get('language_code'), text=self._read(record).decode('utf-8'))
 
     def transcribe(self, actor: Profile, session_id: UUID, audio_id: UUID, options: SpeechOptions, key: str) -> Transcript:
-        self.tasks.require_worker_session(actor, session_id)
+        session = self.tasks.require_worker_session(actor, session_id)
         if not options.consent:
             raise AppError(403, 'consent_required', 'Explicit speech processing consent is required.')
         record = self._evidence(session_id, audio_id, 'audio')
+        external_source(record)
+        policy = session_policy(self.repository, session)
         data = self._read(record)
         validate_wav(data)
 
@@ -115,9 +118,10 @@ class SpeechService:
             if snapshot is None:
                 raise AppError(409, 'snapshot_unavailable', 'The current intelligence snapshot is unavailable.')
             request = RouteRequest(uuid4(), 'stt', SpeechInput(data, options.language, options.codemix),
-                                   consent=True)
+                                   consent=True, approved_scopes=permitted_scopes(self.router, policy, 'stt'))
             result = asyncio.run(self.router.route(request, TranscriptResult))
             transcript = TranscriptResult.model_validate(result.value.model_dump())
+            reject_sensitive(transcript.transcript)
             encoded = transcript.transcript.encode('utf-8')
             digest = hashlib.sha256(encoded).hexdigest()
             evidence_id = uuid5(session_id, f'speechTranscribe:{actor.id}:{key}')
@@ -127,7 +131,8 @@ class SpeechService:
             self.repository.save_evidence(EvidenceRecord(evidence, object_key, digest, 'text/plain; charset=utf-8',
                 len(encoded), actor.id, hashlib.sha256(('speechTranscribe:' + key).encode()).hexdigest(),
                 {'status': 'unknown', 'signals': ['transcribed'], 'audio_evidence_id': str(audio_id),
-                 'language_code': transcript.language_code}))
+                 'language_code': transcript.language_code,
+                 **({'policy_fields': record.quality['policy_fields']} if record.quality and 'policy_fields' in record.quality else {})}))
             updated = session.model_copy(update={'revision': session.revision + 1})
             self.repository.save_session(updated)
             self.repository.save_snapshot(session_id, updated.revision, snapshot)
@@ -143,6 +148,9 @@ class SpeechService:
         if not body.consent:
             raise AppError(403, 'consent_required', 'Explicit extraction consent is required.')
         transcript = self.transcript(actor, session_id, body.transcript_id)
+        record = self._evidence(session_id, transcript.id, 'text')
+        external_source(record)
+        source_fields(record, body.field_keys)
         return self._extract(session, transcript.id, transcript.text, body.field_keys, transcript.audio_evidence_id)
 
     def extract_text(self, actor: Profile, session_id: UUID, body: ExtractText) -> SpeechSuggestions:
@@ -150,6 +158,8 @@ class SpeechService:
         if not body.consent:
             raise AppError(403, 'consent_required', 'Explicit extraction consent is required.')
         record = self._evidence(session_id, body.evidence_id, 'text')
+        external_source(record)
+        source_fields(record, body.field_keys)
         audio_id = (record.quality or {}).get('audio_evidence_id')
         if audio_id:
             return self.extract(actor, session_id, ExtractSpeech(transcript_id=body.evidence_id,
@@ -162,20 +172,31 @@ class SpeechService:
 
     def _extract(self, session: Session, text_id: UUID, text: str, field_keys: list[str],
                  audio_id: UUID | None = None) -> SpeechSuggestions:
+        from app.services.documents import grounded_value
+
         _, fields, _ = self.intelligence._template(session)
         specs = {field.key: field for field in fields}
+        policy = session_policy(self.repository, session)
+        policy.fields(field_keys)
         if len(set(field_keys)) != len(field_keys) or not set(field_keys) <= specs.keys():
             raise AppError(422, 'unknown_field', 'Select unique fields from the task template.')
         if not 0 < len(text) <= 16000:
             raise AppError(422, 'invalid_text', 'Text exceeds the extraction limit.')
+        text = scoped_text(text, tuple(field_keys))
+        if not text:
+            raise AppError(422, 'manual_review', 'No labelled task fields were found. Enter values manually.')
         content = TextInput(sources=(TextSource(id=text_id, text=text),), field_keys=tuple(field_keys))
-        request = RouteRequest(uuid4(), 'text', content, (text_id,), consent=True)
+        request = RouteRequest(uuid4(), 'text', content, (text_id,), consent=True,
+                               approved_scopes=permitted_scopes(self.router, policy, 'text'))
         result = asyncio.run(self.router.route(request, TextExtraction))
         extracted = TextExtraction.model_validate(result.value.model_dump())
         suggestions = []
         clarifications = []
         for candidate in extracted.candidates:
-            if candidate.field_key not in field_keys or candidate.source_id != str(text_id):
+            reject_sensitive(candidate.value, candidate.unit)
+            if (candidate.field_key not in field_keys or candidate.source_id != str(text_id)
+                    or candidate.locator is not None or not grounded_value(candidate.value, candidate.unit,
+                        scoped_text(text, (candidate.field_key,)))):
                 raise AppError(503, 'invalid_output', 'Extraction source could not be verified.')
             field: FieldSpec = specs[candidate.field_key]
             if normalize(candidate.value, candidate.unit, field).error:
@@ -195,8 +216,12 @@ class SpeechService:
         self.tasks.require_worker_session(actor, session_id)
         if not body.consent:
             raise AppError(403, 'consent_required', 'Explicit speech processing consent is required.')
+        reject_sensitive(body.text)
+        policy = session_policy(self.repository, self.tasks.get_session(actor, session_id))
+        if not task_prompt(body.text, policy):
+            raise AppError(422, 'privacy_policy', 'Use a short task field prompt or display text instead.')
         request = RouteRequest(uuid4(), 'tts', SynthesisInput(text=body.text, language_code=body.language_code),
-                               consent=True)
+                               consent=True, approved_scopes=permitted_scopes(self.router, policy, 'tts'))
         result = asyncio.run(self.router.route(request, SpeechAudio))
         try:
             return base64.b64decode(SpeechAudio.model_validate(result.value.model_dump()).audio_b64, validate=True)

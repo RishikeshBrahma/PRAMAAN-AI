@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from app.privacy import RetentionPolicy
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -83,6 +84,7 @@ class Settings(BaseSettings):
     mock_jwt_audience: str = 'pramaan-api'
     log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR'] = 'INFO'
     max_upload_bytes: int = Field(default=26_214_400, gt=0)
+    privacy_retention_policy: RetentionPolicy = Field(default_factory=RetentionPolicy)
 
     @field_validator('freemodel_cycle_anchor', 'freemodel_initial_used_tokens', mode='before')
     @classmethod

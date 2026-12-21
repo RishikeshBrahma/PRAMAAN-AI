@@ -7,6 +7,7 @@ from app.intelligence.normalization import normalize
 from app.intelligence.schemas import Confirmation, ExtractionProvenance, FieldSpec, Graph, Issue, Observation, ObservationInput, Snapshot
 from app.intelligence.validation import RuleSpec
 from app.repositories.base import TaskRepository
+from app.privacy import reject_sensitive, source_fields, task_policy
 from app.schemas.tasks import Action, Profile, Session
 from app.services.tasks import TaskService
 
@@ -81,7 +82,12 @@ class IntelligenceService:
             session = self.repository.lock_session(session_id)
             if not session or session.status in {'escalated', 'submitted', 'reviewed'}:
                 raise AppError(409, 'invalid_state', 'Session cannot accept observations.')
-            _, fields, _ = self._template(session)
+            template, fields, _ = self._template(session)
+            policy = task_policy(template)
+            policy.fields([body.field_key])
+            if provenance is None:
+                policy.require_method('manual')
+            reject_sensitive(body.raw_value, body.unit, *body.context.model_dump().values())
             field = next((f for f in fields if f.key == body.field_key), None)
             if field is None:
                 raise AppError(422, 'unknown_field', 'Field is not in the task template.')
@@ -98,6 +104,8 @@ class IntelligenceService:
                 if (not evidence or evidence.evidence.session_id != session_id or
                     evidence.evidence.modality != source.modality or source.evidence_id in seen):
                     raise AppError(422, 'invalid_source', 'Evidence source is unavailable or mismatched.')
+                source_fields(evidence, [body.field_key])
+                policy.fields([body.field_key], source.modality)
                 if source.modality == 'document' and source.locator is not None:
                     count = (evidence.quality or {}).get('page_count')
                     if (not source.locator.startswith('page:') or not source.locator[5:].isdigit()
@@ -145,6 +153,7 @@ class IntelligenceService:
             _, fields, _ = self._template(session)
             field = next(f for f in fields if f.key == obs.field_key)
             raw = body.corrected_value if body.decision == 'correct' else obs.raw_value
+            reject_sensitive(raw, body.reason)
             if body.decision == 'correct' and not body.reason:
                 raise AppError(422, 'reason_required', 'A correction reason is required.')
             normalized = normalize(raw, obs.raw_unit, field)

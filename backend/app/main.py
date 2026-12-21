@@ -32,6 +32,7 @@ from app.repositories.mock import InMemoryTaskRepository
 from app.repositories.postgres import PostgresTaskRepository
 from app.orchestration.graph import WorkflowService
 from app.services.evidence import EvidenceService
+from app.privacy import redact
 from app.services.documents import DocumentService
 from app.services.intelligence import IntelligenceService
 from app.services.reports import ReportService
@@ -147,6 +148,7 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
             location = list(error['loc'])
             if error['type'] == 'extra_forbidden' and location:
                 location[-1] = 'unknown_field'
+            location = [redact(part)[0] if isinstance(part, str) else part for part in location]
             errors.append({'location': location, 'type': error['type']})
         return error_response(request, 422, 'validation_error', 'Request validation failed.', {'errors': errors})
 

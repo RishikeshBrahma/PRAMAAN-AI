@@ -114,3 +114,7 @@ Extended optional Future AGI metadata tracing to workflow nodes and verified san
 ## Phase 6.8.1
 
 Verified one synthetic hosted workflow on the owner-confirmed Free workspace. The Observe API returned eight matching spans after a single export. The root configuration remains disabled. See the [review](PHASE6_8_REVIEW.md) for billing evidence, measurements and limitations.
+
+## Phase 8.2
+
+Added synthetic task collection policies, field-bound evidence, scoped external processing, text filtering and retention review thresholds. Private originals and immutable history remain intact. See the [Phase 8.2 review](PHASE8_2_REVIEW.md) for verification and remaining risks.

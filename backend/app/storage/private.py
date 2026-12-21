@@ -2,11 +2,34 @@ import hashlib
 from threading import Lock
 from typing import Protocol
 from urllib.parse import quote
+from uuid import UUID
 
 import httpx
 
 from app.core.config import Settings
 from app.core.errors import AppError
+
+
+def evidence_object_key(repository, record) -> str:
+    """Resolve a duplicate alias without violating the unique storage-key constraint."""
+    current = record
+    seen = set()
+    for _ in range(4):
+        if current.evidence.id in seen:
+            break
+        seen.add(current.evidence.id)
+        duplicate = (current.quality or {}).get('duplicate_of')
+        if not duplicate:
+            return current.object_key
+        try:
+            original = repository.evidence(UUID(duplicate))
+        except (ValueError, TypeError):
+            break
+        if (not original or original.evidence.session_id != record.evidence.session_id
+                or original.sha256 != record.sha256 or original.evidence.modality != record.evidence.modality):
+            break
+        current = original
+    raise AppError(503, 'evidence_integrity', 'Evidence integrity could not be verified.')
 
 
 class EvidenceStorage(Protocol):

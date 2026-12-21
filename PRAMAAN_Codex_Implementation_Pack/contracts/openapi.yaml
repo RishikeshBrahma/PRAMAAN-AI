@@ -1246,6 +1246,13 @@ paths:
                   - audio
                   - image
                   - document
+                field_keys:
+                  type: array
+                  items: {type: string}
+                purpose:
+                  type: string
+                  enum: [task_evidence, human_correction]
+                  description: Defaults to task_evidence.
               required:
               - file
               - modality
@@ -3134,6 +3141,17 @@ components:
       type: object
       properties:
         text: *id001
+        field_keys:
+          anyOf:
+          - type: array
+            items: {type: string}
+            minItems: 1
+            maxItems: 100
+          - type: 'null'
+        purpose:
+          type: string
+          enum: [task_evidence, human_correction]
+          description: Defaults to task_evidence.
       required:
       - text
 

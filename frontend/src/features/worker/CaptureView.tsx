@@ -103,6 +103,7 @@ export function CaptureView({ task, kind, initialField }: { task: WorkerTask; ki
       description="Review the source and enter the value you observed." />
     <WorkerError />
     <form id="worker-capture" className="stack" onSubmit={(e) => void save(e)} noValidate>
+      <Guidance title="Evidence privacy" tone="info">Collect only the selected checklist item so its value can be reviewed. Exclude faces, contact details and government identifiers. Use a typed note if the source contains unrelated information.</Guidance>
       {kind === 'audio' && <>
         <Guidance title="Microphone capture unavailable" tone="warning">Hardware recording is not connected. Use a clearly labeled sample transcript or type a note.</Guidance>
         <Button variant="secondary" onClick={() => {
