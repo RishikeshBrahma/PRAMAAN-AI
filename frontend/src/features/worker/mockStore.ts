@@ -1,5 +1,6 @@
 import { initialTasks, fieldLabels, MockFailure, type Command, type FieldKey, type FieldRow,
   type Observation, type Scenario, type Session, type WorkerTask } from './fixtures'
+import { readDemoTasks, saveDemoTasks } from './demoStorage'
 
 const uuid = () => crypto.randomUUID()
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -32,13 +33,14 @@ function assess(task: WorkerTask): WorkerTask {
 }
 
 export class MockWorkerStore {
-  private tasks = initialTasks()
+  private tasks = readDemoTasks() ?? initialTasks()
   private listeners = new Set<() => void>()
   private staleOnce = false
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
   snapshot = () => this.tasks
   private save(task: WorkerTask) {
     this.tasks = this.tasks.map((t) => t.order.id === task.order.id ? task : t)
+    saveDemoTasks(this.tasks)
     this.listeners.forEach((fn) => fn())
   }
   setScenario(scenario: Scenario) { this.staleOnce = scenario === 'stale' }

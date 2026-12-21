@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use any valid synthetic email and a password of at least eight characters. Credentials are neither sent nor saved. Reloading resets the mock session.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use any valid synthetic email and a password of at least eight characters. Credentials are neither sent nor saved. Mock progress survives a reload in the same tab using session storage. Sign-out clears it. Use synthetic data only, since notes and filenames are stored locally. If storage is unavailable, progress remains in memory until reload.
 
 Start with WO-1042 to resolve a synthetic width conflict, add a document, confirm the finding and submit a dossier. The Submitted tab includes WO-1044 with sample expert rework feedback. WO-1046 can be started from its task details. Expand Preview conditions on the task list to exercise loading, empty, denied, offline and stale-revision states.
 

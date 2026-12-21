@@ -17,6 +17,11 @@ async function guided(page: Page) {
 }
 async function screenshot(page: Page, name: string) {
   await mkdir(screenshots, { recursive: true })
+  if (name === '09-photo-recapture-390') {
+    await page.getByText('Recapture required').scrollIntoViewIfNeeded()
+  } else {
+    await page.locator('main').evaluate((el) => { el.scrollTop = 0 })
+  }
   await page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true })
 }
 async function resolveWidth(page: Page) {
@@ -97,6 +102,7 @@ test('blocked review, conflict resolution and confirmed synthetic submission', a
   await expect(page.getByText('Submitted for review', { exact: true })).toBeVisible()
 })
 test('rework feedback and recovery conditions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
   await page.getByRole('tab', { name: 'Submitted' }).click()
   await page.getByRole('button', { name: 'View submission' }).click()
@@ -178,7 +184,108 @@ test('photo review and multilingual notes reflow at enlarged text', async ({ pag
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
   await expect.poll(() => page.locator('.worker-content').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
 })
-for (const width of [360, 390, 768, 1440]) {
+test('reload restores progress and sign out removes the local preview', async ({ page }) => {
+  await guided(page)
+  await resolveWidth(page)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Guided task' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Provide the document reference.' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to tasks' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+})
+
+test('capture the major worker screens at mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await screenshot(page, '01-sign-in-390')
+  await signIn(page)
+  await screenshot(page, '02-assigned-tasks-390')
+  await page.getByRole('link', { name: 'Task details' }).click()
+  await expect(page.getByRole('heading', { name: 'Task details' })).toBeVisible()
+  await screenshot(page, '03-task-details-390')
+  await page.getByRole('button', { name: 'Resume task' }).click()
+  await expect(page.getByRole('heading', { name: 'Guided task' })).toBeVisible()
+  await screenshot(page, '04-guided-task-390')
+  await page.getByRole('link', { name: /EV-004/ }).click()
+  await expect(page.getByRole('heading', { name: 'Original source' })).toBeVisible()
+  await screenshot(page, '19-source-reference-390')
+  await page.getByRole('link', { name: 'Back to task' }).click()
+  await expect(page.getByRole('heading', { name: 'Guided task' })).toBeVisible()
+  await page.getByRole('link', { name: 'Review checklist' }).click()
+  await expect(page.getByRole('heading', { name: 'Task checklist', level: 1 })).toBeVisible()
+  await screenshot(page, '05-checklist-390')
+  await page.getByRole('link', { name: 'Resume task' }).click()
+  await page.getByRole('link', { name: 'Push to talk' }).click()
+  await expect(page.getByRole('heading', { name: 'Voice transcript' })).toBeVisible()
+  await screenshot(page, '06-voice-unavailable-390')
+  await page.getByRole('button', { name: 'Load synthetic transcript' }).click()
+  await expect(page.getByLabel('Synthetic transcript')).toBeVisible()
+  await screenshot(page, '07-synthetic-transcript-390')
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Photo', exact: true }).click()
+  const syntheticImage = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 640; canvas.height = 320
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 640, 320)
+    ctx.fillStyle = '#14283e'; ctx.font = 'bold 26px sans-serif'
+    ctx.fillText('Synthetic measurement record', 32, 52)
+    ctx.strokeStyle = '#087e8b'; ctx.lineWidth = 4
+    ctx.strokeRect(64, 104, 512, 100)
+    ctx.font = '22px sans-serif'; ctx.fillText('Width: 2.80 m', 220, 164)
+    ctx.font = '18px sans-serif'; ctx.fillText('Local test fixture', 32, 282)
+    return canvas.toDataURL('image/png').split(',')[1]!
+  })
+  await page.getByLabel('Choose photo file').setInputFiles({ name: 'synthetic.png', mimeType: 'image/png',
+    buffer: Buffer.from(syntheticImage, 'base64') })
+  await expect(page.getByRole('img', { name: 'Selected photo preview' })).toBeVisible()
+  await screenshot(page, '08-photo-review-390')
+  await page.getByRole('button', { name: 'Mark unreadable' }).click()
+  await screenshot(page, '09-photo-recapture-390')
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Type a note' }).click()
+  await expect(page.getByRole('heading', { name: 'Type a note' })).toBeVisible()
+  await screenshot(page, '10-typed-note-390')
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Preview dossier' }).click()
+  await expect(page.getByRole('heading', { name: 'Review dossier' })).toBeVisible()
+  await screenshot(page, '11-submission-blocked-390')
+  await page.getByRole('link', { name: 'Back to task' }).click()
+  await page.getByRole('link', { name: 'Open recommended action' }).click()
+  await expect(page.getByRole('heading', { name: 'Resolve conflict' })).toBeVisible()
+  await screenshot(page, '12-conflict-390')
+  await page.getByRole('link', { name: 'Review 2.8 m' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirm observation' })).toBeVisible()
+  await screenshot(page, '13-confirm-observation-390')
+  await page.getByRole('button', { name: 'Correct value' }).click()
+  await expect(page.getByRole('heading', { name: 'Correct observation' })).toBeVisible()
+  await screenshot(page, '14-correct-observation-390')
+  await page.getByRole('button', { name: 'Cancel correction' }).click()
+  await page.getByRole('button', { name: 'Confirm value' }).click()
+  await page.getByRole('link', { name: 'Open recommended action' }).click()
+  await page.getByLabel('Choose PDF file').setInputFiles({ name: 'synthetic-survey.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\nSynthetic fixture only') })
+  await expect(page.getByRole('heading', { name: 'Local preview' })).toBeVisible()
+  await screenshot(page, '15-document-review-390')
+  await page.getByLabel('I checked that the source is readable').check()
+  await page.getByLabel('Observed value').fill('Synthetic survey record')
+  await page.getByRole('button', { name: 'Save for confirmation' }).click()
+  await page.getByRole('button', { name: 'Confirm value' }).click()
+  await page.getByRole('link', { name: 'Open recommended action' }).click()
+  await expect(page.getByRole('heading', { name: 'Review dossier' })).toBeVisible()
+  await screenshot(page, '16-dossier-ready-390')
+  await page.getByRole('button', { name: 'Submit for review' }).click()
+  await expect(page.getByRole('dialog', { name: 'Confirm submission' })).toBeVisible()
+  await screenshot(page, '17-confirm-submission-390')
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+  await expect(page.getByRole('heading', { name: 'Submission result' })).toBeVisible()
+  await screenshot(page, '18-submission-result-390')
+})
+
+for (const width of [360, 390, 430, 768, 1440]) {
   test('worker layout and screenshot at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 960 })
     await guided(page)

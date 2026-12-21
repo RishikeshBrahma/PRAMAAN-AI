@@ -82,7 +82,7 @@ export function CaptureView({ task, kind, initialField }: { task: WorkerTask; ki
         {kind === 'image' && <Guidance title="Camera capture unavailable" tone="warning">Choose an existing photo. Camera hardware is not connected.</Guidance>}
         <label className="field"><span>{kind === 'image' ? 'Choose photo file' : 'Choose PDF file'}</span>
           <input className="control file-control" type="file" accept={kind === 'image' ? 'image/jpeg,image/png' : 'application/pdf'}
-            onChange={(e) => { chooseFile(e.target.files?.[0] ?? null); e.target.value = '' }} />
+            onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} />
         </label>
         {file && <section className="panel stack-sm">
           <h2>Local preview</h2><p className="source-text">{file.name}</p>
@@ -100,7 +100,7 @@ export function CaptureView({ task, kind, initialField }: { task: WorkerTask; ki
       <TextInput label={field === 'length' || field === 'width' ? 'Observed value (m)' : 'Observed value'}
         value={value} onChange={(e) => setValue(e.target.value)} />
       {error && <Notice error>{error}</Notice>}
-      <p className="muted">Local mock only. No transcription, extraction or upload service is connected.</p>
+      <p className="muted">Local mock only. Use synthetic data. Notes and filenames may remain in this tab until sign-out. No transcription, extraction or upload service is connected.</p>
     </form>
   </WorkerShell>
 }

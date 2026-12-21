@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { demoProfile } from '../tasks/fixtures'
 import type { Profile } from '../../api/types'
+import { clearDemoSession, demoSignedIn, markDemoSignedIn } from '../worker/demoStorage'
 
 const Context = createContext<{
   profile: Profile | null
@@ -8,10 +9,11 @@ const Context = createContext<{
   signOut: () => void
 } | null>(null)
 export function DemoAuthProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(() => demoSignedIn() ? demoProfile : null)
   return (
     <Context.Provider
-      value={{ profile, signIn: () => setProfile(demoProfile), signOut: () => setProfile(null) }}
+      value={{ profile, signIn: () => { markDemoSignedIn(); setProfile(demoProfile) },
+        signOut: () => { clearDemoSession(); setProfile(null) } }}
     >
       {children}
     </Context.Provider>

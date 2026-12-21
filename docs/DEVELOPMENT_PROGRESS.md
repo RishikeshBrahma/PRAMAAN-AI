@@ -97,6 +97,8 @@ design assumptions and remaining integration work.
 
 Implemented the local React worker journey with typed synthetic workflow state, evidence review, confirmation, conflict resolution, dossier submission and rework. See the [Phase 9.3 review](PHASE9_3_REVIEW.md) for verification and mock-only limitations.
 
+Completed same-tab mock session recovery and expanded mobile captures and responsive checks to 430 px. The preview uses synthetic data in session storage and clears it on sign-out. Live authentication, evidence processing and API integration remain pending.
+
 ## Phase 6.8
 
 Extended optional Future AGI metadata tracing to workflow nodes and verified sanitization, fallback metadata and failure isolation locally. Hosted verification remains pending confirmation of workspace billing eligibility. Export remains disabled. See the [Phase 6.8 review](PHASE6_8_REVIEW.md).

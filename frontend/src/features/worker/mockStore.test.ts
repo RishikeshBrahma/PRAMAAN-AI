@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { MockWorkerStore } from './mockStore'
 import { MockFailure } from './fixtures'
+import { clearDemoSession, markDemoSignedIn } from './demoStorage'
 
 describe('offline worker adapter', () => {
+  it('restores the synthetic session after reload and clears it on sign out', async () => {
+    markDemoSignedIn()
+    const store = new MockWorkerStore()
+    const task = store.snapshot()[0]!
+    await store.execute(task.order.id, { type: 'confirm', expected: task.session!.revision,
+      observationId: task.checklist[3]!.observationIds[1]!, observationRevision: 2 }, 'normal')
+    const restored = new MockWorkerStore().snapshot()[0]!
+    expect(restored).toEqual(store.snapshot()[0])
+    clearDemoSession()
+    expect(new MockWorkerStore().snapshot()[0]).toEqual(task)
+  })
+  it('ignores malformed stored data', () => {
+    markDemoSignedIn()
+    sessionStorage.setItem('pramaan-demo-tasks-v1', '{"invalid":true}')
+    expect(new MockWorkerStore().snapshot()[0]!.checklist[3]!.state).toBe('conflicting')
+  })
   it('starts an assignment and rejects stale and blocked submissions', async () => {
     const store = new MockWorkerStore()
     const task = store.snapshot()[2]!

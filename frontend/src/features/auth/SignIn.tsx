@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { AuthLayout, PageHeading } from '../../layouts/Layouts'
 import { Button, TextInput } from '../../components/controls'
 import { Notice } from '../../components/feedback'
@@ -19,8 +19,9 @@ export function SignIn() {
     handleSubmit,
     formState: { errors },
   } = useForm<Fields>({ resolver: zodResolver(schema) })
-  const { signIn } = useDemoAuth()
+  const { profile, signIn } = useDemoAuth()
   const navigate = useNavigate()
+  if (profile) return <Navigate to="/tasks" replace />
   return (
     <form
       className="auth-form"
