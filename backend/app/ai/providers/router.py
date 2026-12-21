@@ -26,6 +26,7 @@ class RouteRequest:
     consent: bool = False
     approved_scopes: tuple[Scope, ...] | None = None
     max_attempts: int | None = None
+    synthetic: bool = False
 
     def __post_init__(self):
         if not isinstance(self.request_id, UUID) or self.capability not in {'text', 'vision', 'stt', 'tts'}:
@@ -90,12 +91,12 @@ class ProviderRouter:
         if len(set(identities)) != len(identities):
             raise ValueError('Register one model per provider and capability')
         self.orders = {
-            'text': self._order(settings.llm_text_order, {'groq', 'gemini', 'openai'}),
-            'vision': self._order(settings.llm_vision_order, {'groq', 'gemini', 'openai'}),
+            'text': self._order(settings.llm_text_order, {'groq', 'gemini', 'openai', 'freemodel'}),
+            'vision': self._order(settings.llm_vision_order, {'groq', 'gemini', 'openai', 'freemodel'}),
             'stt': self._order(settings.voice_provider_order, {'sarvam'}),
             'tts': self._order(settings.voice_provider_order, {'sarvam'}),
         }
-        self.free = set(self._order(settings.provider_free_tier_allowlist, {'groq', 'gemini', 'openai', 'sarvam'}))
+        self.free = set(self._order(settings.provider_free_tier_allowlist, {'groq', 'gemini', 'openai', 'sarvam', 'freemodel'}))
 
     @staticmethod
     def _order(value: str, allowed: set[str]) -> tuple[str, ...]:
@@ -109,6 +110,8 @@ class ProviderRouter:
             return 'capability'
         if not request.consent:
             return 'consent'
+        if registration.scope.provider == 'freemodel' and (not self.settings.enable_freemodel or not request.synthetic):
+            return 'synthetic_only'
         if self.settings.ai_mode == 'mock' and not registration.adapter.is_mock:
             return 'mock_mode'
         if not registration.adapter.is_mock:
@@ -276,7 +279,8 @@ class ProviderRouter:
                 category, impact = classify(provider, failure, self.registry.clock())
                 run.attempt(registration.scope, category, (time.monotonic() - attempt_started) * 1000)
                 if impact:
-                    if impact.status in {Status.AUTH_FAILED, Status.QUOTA_EXHAUSTED}:
+                    if impact.status in {Status.AUTH_FAILED, Status.QUOTA_EXHAUSTED} or (
+                            provider == 'freemodel' and impact.status == Status.RATE_LIMITED):
                         await self._update(self.registry.failure, global_lease, impact)
                     else:
                         await self._update(self.registry.failure, lease, impact)
@@ -285,7 +289,10 @@ class ProviderRouter:
                 logger.info('request=%s scope=%s outcome=%s attempts=%d latency_ms=%.1f',
                             request.request_id, registration.scope.log_id(), category, attempts,
                             (time.monotonic() - attempt_started) * 1000)
-                if category in {'invalid_input', 'refusal', 'provider_error'}:
+                # A malformed FreeModel response may be an unstructured safety refusal.
+                # Do not send it to another provider for a second attempt.
+                if category in {'invalid_input', 'refusal', 'provider_error'} or (
+                        provider == 'freemodel' and category == 'invalid_output'):
                     if category == 'invalid_input':
                         raise AppError(422, 'invalid_ai_request', 'The AI request is invalid.') from None
                     if category == 'refusal':

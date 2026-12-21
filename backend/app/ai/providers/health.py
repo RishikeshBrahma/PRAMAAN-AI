@@ -10,7 +10,7 @@ from typing import Callable, Generator, Literal, Protocol
 from uuid import UUID, uuid4
 
 logger = logging.getLogger('pramaan.provider_health')
-Provider = Literal['groq', 'gemini', 'openai', 'sarvam']
+Provider = Literal['groq', 'gemini', 'openai', 'sarvam', 'freemodel']
 Capability = Literal['text', 'vision', 'stt', 'tts']
 
 
@@ -30,7 +30,7 @@ class Scope:
     capability: Capability | Literal['all']
 
     def __post_init__(self):
-        if self.provider not in {'groq', 'gemini', 'openai', 'sarvam'} or self.capability not in {'text', 'vision', 'stt', 'tts', 'all'}:
+        if self.provider not in {'groq', 'gemini', 'openai', 'sarvam', 'freemodel'} or self.capability not in {'text', 'vision', 'stt', 'tts', 'all'}:
             raise ValueError('Invalid provider scope')
         if (self.capability == 'all') != (self.model == 'all-models'):
             raise ValueError('Invalid provider-wide scope')
@@ -90,7 +90,7 @@ class Impact:
     quota_reset_at: datetime | None = None
 
     def __post_init__(self):
-        if self.reason not in {'rate_limited', 'quota_exhausted', 'auth_failed', 'timeout', 'connection', 'server_error', 'unsupported_model'}:
+        if self.reason not in {'rate_limited', 'quota_exhausted', 'auth_failed', 'timeout', 'connection', 'server_error', 'unsupported_model', 'billing_restricted'}:
             raise ValueError('Invalid health reason')
         if any(value is not None and value.tzinfo is None for value in (self.retry_at, self.quota_reset_at)):
             raise ValueError('Health timestamps must be timezone-aware')

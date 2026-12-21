@@ -13,7 +13,7 @@ from app.database.engine import make_engine, make_session_factory
 def main() -> int:
     parser = argparse.ArgumentParser(description='Inspect or change provider health using the configured database role.')
     parser.add_argument('command', choices=['status', 'reset', 'disable'])
-    parser.add_argument('--provider', required=True, choices=['groq', 'gemini', 'openai', 'sarvam'])
+    parser.add_argument('--provider', required=True, choices=['groq', 'gemini', 'openai', 'sarvam', 'freemodel'])
     parser.add_argument('--model', required=True, help='Model identifier only')
     parser.add_argument('--capability', required=True, choices=['text', 'vision', 'stt', 'tts', 'all'])
     args = parser.parse_args()

@@ -1,0 +1,63 @@
+# Screen to API mapping
+
+## Backend capability inventory
+
+The manual exports identify visible actions. The table inventories implemented
+routes. Screen-specific mappings and local-only interactions are listed in
+[the implementation plan](IMPLEMENTATION_PLAN.md).
+
+All paths are relative to `/api/v1`. Use
+[OpenAPI](../../PRAMAAN_Codex_Implementation_Pack/contracts/openapi.yaml)
+for payloads and response schemas. The backend enforces roles and assignments.
+
+| UI action | Implemented endpoint |
+| --- | --- |
+| Service status | GET /health, GET /ready (implemented, absent from checked-in OpenAPI) |
+| Resolve signed-in profile | GET /me |
+| Browse task templates | GET /templates |
+| Supervisor list or create work | GET /work-orders, POST /work-orders |
+| Assign worker or expert | POST /work-orders/{order_id}/assign, POST /work-orders/{order_id}/reviewer |
+| Worker or expert assigned work | GET /work-orders/my |
+| Start or resume session | POST /work-orders/{order_id}/start, GET /sessions/{session_id} |
+| Upload audio, image or PDF | POST /sessions/{session_id}/evidence (multipart) |
+| Enter text evidence | POST /sessions/{session_id}/text |
+| Inspect evidence metadata | GET /sessions/{session_id}/evidence/{evidence_id} |
+| Inspect authorized original | GET /sessions/{session_id}/evidence/{evidence_id}/original |
+| Inspect image quality or analyze | GET /sessions/{session_id}/images/{image_id}/quality, POST /sessions/{session_id}/images/{image_id}/analyze |
+| Inspect PDF status or original | GET /sessions/{session_id}/documents/{document_id}/status, GET /sessions/{session_id}/documents/{document_id}/original |
+| Analyze PDF | POST /sessions/{session_id}/documents/{document_id}/analyze |
+| Transcribe or retrieve transcript | POST /sessions/{session_id}/speech/transcriptions/{audio_id}, GET /sessions/{session_id}/speech/transcripts/{transcript_id} |
+| Extract speech or text suggestions | POST /sessions/{session_id}/speech/extract, POST /sessions/{session_id}/text/extract |
+| Request speech synthesis | POST /sessions/{session_id}/speech/synthesize |
+| Inspect observations and graph | GET /sessions/{session_id}/observations, GET /sessions/{session_id}/evidence-graph |
+| Record or confirm a finding | POST /sessions/{session_id}/observations, POST /sessions/{session_id}/confirmations |
+| Inspect recommended action | GET /sessions/{session_id}/next-action |
+| Run bounded workflow event | POST /sessions/{session_id}/workflow |
+| Preview and submit dossier | GET /sessions/{session_id}/reports/preview, POST /sessions/{session_id}/submit |
+| List dossier revisions | GET /sessions/{session_id}/reports |
+| Expert queue and review | GET /reviews/queue, POST /reports/{report_id}/review |
+| View dossier and audit | GET /reports/{report_id}, GET /reports/{report_id}/audit |
+| Export dossier | GET /reports/{report_id}/html, GET /reports/{report_id}/pdf |
+| Admin diagnostics | GET /provider-diagnostics |
+
+Supabase Auth handles sign-in and token refresh outside the FastAPI API.
+Send the user access token as a Bearer token. Application roles come from
+server-side profiles. Do not put service keys in the browser.
+
+Use Idempotency-Key on operations that require it and retain the same key
+for retries of the same payload. Review and submission require revision checks.
+Show conflicts and refresh state on 409. Display provider failure and consent
+states without inventing results. Workflow commands use the existing discriminated
+request schema. The backend owns validation and recommendations.
+
+## Coverage and gaps
+
+The manual exports lack node IDs and interactive prototype data. Screen mappings
+are based on visible labels and require validation against actual payloads.
+The implemented readiness route is absent from the checked-in contract.
+Confirm the contract with the backend owner before relying on it in the client.
+No dedicated worker directory or expert directory listing is exposed in the
+routes inspected, so assignment pickers need an approved source of IDs.
+Do not invent endpoints for registration, account administration or autonomous
+approval. Supabase login configuration and any additional screen actions need
+separate verification against the deployed environment.

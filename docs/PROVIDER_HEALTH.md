@@ -19,6 +19,10 @@ Health is keyed by provider, model and capability. A reserved provider-wide scop
 
 PostgreSQL row locks serialize probe acquisition. A generation and probe token fence stale results. A crashed probe expires after its lease and grace period. Normal successful calls update the last-success timestamp. Transition events are append-only. Logs record scope fingerprints, decisions, attempt counts and latency without payloads, keys or raw provider errors.
 
+FreeModel rate limits also apply to the provider-wide scope because its limits
+are shared across models. See [FreeModel integration](FREEMODEL_INTEGRATION.md)
+for its separate allowance events and configuration.
+
 The router accepts structured error metadata from adapters. Provider adapters must map actual SDK errors to AdapterFailure and supply a quota reset only when its meaning is known. HTTP 429 and generic RESOURCE_EXHAUSTED are treated as temporary rate limits unless an explicit quota code identifies exhaustion. Provider-specific codes are conservative and require verification when live adapters are added.
 
 ## Configuration

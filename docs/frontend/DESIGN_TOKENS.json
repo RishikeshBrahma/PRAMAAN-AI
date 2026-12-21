@@ -1,0 +1,46 @@
+{
+  "status": "manual_export_transcription",
+  "source": "design_reference/foundations-components.png",
+  "verification": {
+    "explicit": "Values printed in the Foundations export",
+    "estimated": "Component measurements below are visual estimates, not Figma inspector values",
+    "figma_variables": "Underlying variable IDs and modes were not retrieved"
+  },
+  "variables": {
+    "ink": "#14283E",
+    "primary": "#087E8B",
+    "hover": "#086570",
+    "canvas": "#F3F6F8",
+    "surface": "#FFFFFF",
+    "muted": "#526579",
+    "border": "#DCE4EA",
+    "confirmed": "#166534",
+    "attention": "#92400E",
+    "invalid": "#B91C1C",
+    "processing": "#1D4ED8",
+    "tealTint": "#EAF5F5",
+    "greenTint": "#E8F3EB",
+    "amberTint": "#FFF3DF",
+    "redTint": "#FCEAEA",
+    "blueTint": "#E8EFFF"
+  },
+  "typography": {
+    "family": "Inter",
+    "languageFallbacks": ["Noto Sans Devanagari", "Noto Sans Oriya"],
+    "sizesPx": {"desktopHeading": 28, "mobileHeading": 24, "sectionHeading": 20, "body": 16, "desktopBody": 14},
+    "weightsAndLineHeights": null
+  },
+  "spacing": {"scalePx": [4, 8, 12, 16, 24, 32], "radiiPx": [8, 10], "minimumTargetPx": 44},
+  "visualEstimates": {
+    "panelPaddingPxRange": [12, 16],
+    "stackGapPxRange": [8, 16],
+    "borderWidthPx": 1,
+    "note": "Approximate from composite screen proportions. Validate against source frames before treating as fixed tokens."
+  },
+  "breakpoints": {
+    "mobile": {"studyWidthPx": 390, "studyHeightPx": 844, "marginPx": 16, "columns": 4, "gutterPx": 12, "additionalStudyWidthsPx": [360, 430]},
+    "tablet": {"studyWidthPx": 768, "navigation": "collapsible", "contentPaddingPx": [16, 24]},
+    "desktop": {"studyWidthPx": 1440, "studyHeightPx": 960, "navigationWidthPx": 232, "columns": 12, "gutterPx": 24}
+  },
+  "accessibility": {"focusOutlineWidthPx": 2, "focusColor": "blue", "statusUsesTextAndColor": true, "target": "WCAG 2.2 AA"}
+}
