@@ -15,6 +15,14 @@ export type Scenario = 'normal' | 'empty' | 'denied' | 'unavailable' | 'stale' |
 export type CaptureKind = 'text' | 'audio' | 'image' | 'document'
 export type FieldRow = { key: FieldKey; label: string; state: FieldState; observationIds: string[] }
 export type LocalEvidence = { dto: Evidence; label: string; fingerprint: string; quality: 'unchecked' | 'unreadable'; transcript?: string }
+export type DossierSnapshot = {
+  report: NonNullable<WorkerTask['report']>
+  sessionRevision: number
+  checklist: FieldRow[]
+  observations: Observation[]
+  evidence: LocalEvidence[]
+  intelligence?: Schema['Snapshot']
+}
 export type WorkerTask = {
   order: Order
   template: Template
@@ -25,6 +33,10 @@ export type WorkerTask = {
   evidence: LocalEvidence[]
   report?: Pick<Report, 'id' | 'version' | 'status' | 'complete' | 'unresolved'>
   review?: ReviewResult
+  dossiers?: DossierSnapshot[]
+  reviewHistory?: ReviewResult[]
+  intelligence?: Schema['Snapshot']
+  priority?: Schema['CreateOrder']['priority']
 }
 export type Command =
   | { type: 'start'; expected: number }
@@ -106,18 +118,18 @@ export function initialTasks(): WorkerTask[] {
     observation(414, 'document_reference', 'Survey record', oldSources[4]!, 'confirmed'),
   ]
   return [
-    { ...first, template, session: { ...session(first.order.id, id(201), 'collecting', 3, askWidth),
+    { ...first, order: { ...first.order, reviewer_id: id(13) }, template, session: { ...session(first.order.id, id(201), 'collecting', 3, askWidth),
       issues: [{ code: 'contradiction', field_key: 'width' }, { code: 'missing', field_key: 'document_reference' }] },
       checklist, observations, evidence: sources },
-    { order: submitted.order, template, label: submitted.label, session: reworkSession,
+    { order: { ...submitted.order, reviewer_id: id(13) }, template, label: submitted.label, session: reworkSession,
       checklist: checklist.map((r) => ({ ...r, state: r.key === 'document_reference' ? 'missing' as const : 'confirmed' as const,
         observationIds: r.key === 'document_reference' ? [] : [oldObservations.find((o) => o.field_key === r.key)!.id] })),
       observations: oldObservations, evidence: oldSources,
       report: { id: id(501), version: 1, status: 'submitted', complete: true, unresolved: [] },
-      review: { id: id(601), report_id: id(501), session_id: id(202), reviewer_id: id(701),
+      review: { id: id(601), report_id: id(501), session_id: id(202), reviewer_id: id(13),
         outcome: 'rework_requested', remarks: [{ text: 'Please verify the document reference.',
           observation_ids: [], evidence_ids: [] }], created_at: '2026-01-12T10:00:00Z', session_revision: 7 } },
-    { order: { ...first.order, id: id(103), site: 'Site B', status: 'assigned', revision: 1 },
+    { order: { ...first.order, id: id(103), site: 'Site B', status: 'assigned', revision: 1, reviewer_id: id(13) },
       template, label: 'WO-1046', session: null, checklist: keys.map((key) => ({
         key, label: fieldLabels[key], state: 'missing', observationIds: [],
       })), observations: [], evidence: [] },

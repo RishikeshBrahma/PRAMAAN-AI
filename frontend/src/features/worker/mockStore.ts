@@ -1,6 +1,8 @@
 import { initialTasks, fieldLabels, MockFailure, type Command, type FieldKey, type FieldRow,
   type Observation, type Scenario, type Session, type WorkerTask } from './fixtures'
 import { readDemoTasks, saveDemoTasks } from './demoStorage'
+import { applyReview, dossiersFor, profiles, requireRole, snapshotDossier, type ReviewCommand, type Role } from '../management/domain'
+import { demoProfile } from '../tasks/fixtures'
 
 const uuid = () => crypto.randomUUID()
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -35,7 +37,15 @@ function assess(task: WorkerTask): WorkerTask {
 export class MockWorkerStore {
   private tasks: WorkerTask[]
   constructor(private persistent = true) {
-    this.tasks = (persistent ? readDemoTasks() : undefined) ?? initialTasks()
+    this.tasks = ((persistent ? readDemoTasks() : undefined) ?? initialTasks()).map((task) => {
+      const seeded = ['00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102',
+        '00000000-0000-4000-8000-000000000103'].includes(task.order.id)
+      const migrated = seeded && task.order.reviewer_id === undefined
+        ? { ...task, order: { ...task.order, reviewer_id: profiles.expert.id } } : task
+      const withDossiers = migrated.report && !migrated.dossiers ? { ...migrated, dossiers: dossiersFor(migrated) } : migrated
+      return withDossiers.review && !withDossiers.reviewHistory
+        ? { ...withDossiers, reviewHistory: [withDossiers.review] } : withDossiers
+    })
   }
   private listeners = new Set<() => void>()
   private staleOnce = false
@@ -43,6 +53,46 @@ export class MockWorkerStore {
   snapshot = () => this.tasks
   private save(task: WorkerTask) {
     this.tasks = this.tasks.map((t) => t.order.id === task.order.id ? task : t)
+    this.publish()
+  }
+  createOrder(site: string, role: Role, priority: NonNullable<WorkerTask['priority']> = 'medium') {
+    requireRole(role, 'supervisor')
+    if (!site.trim() || site.length > 100) throw new MockFailure('invalid', 'Enter a site of up to 100 characters.')
+    if (this.tasks.length >= 100) throw new MockFailure('blocked', 'The local preview has reached its order limit.')
+    const base = this.tasks[2]!
+    const task: WorkerTask = { order: { id: uuid(), template_id: base.template.id, site: site.trim(),
+      status: 'created', worker_id: null, revision: 1 }, template: base.template,
+      label: 'WO-' + (1047 + this.tasks.length - 3), priority, session: null,
+      checklist: base.checklist.map((r) => ({ ...r, state: 'missing', observationIds: [] })), observations: [], evidence: [] }
+    this.tasks = [...this.tasks, task]
+    this.publish()
+    return task.order.id
+  }
+  assignWorker(orderId: string, workerId: string, expected: number, role: Role) {
+    requireRole(role, 'supervisor')
+    const task = this.tasks.find((t) => t.order.id === orderId)
+    if (!task || task.order.revision !== expected) throw new MockFailure('revision_conflict', 'The order changed. Refresh and try again.')
+    if (workerId !== demoProfile.id) throw new MockFailure('invalid', 'Select an available synthetic worker.')
+    if (task.session || task.order.status !== 'created' && task.order.status !== 'assigned')
+      throw new MockFailure('blocked', 'Assignment changes are available before work starts.')
+    this.save({ ...task, order: { ...task.order, worker_id: workerId, status: 'assigned', revision: expected + 1 } })
+  }
+  assignReviewer(orderId: string, reviewerId: string, expected: number, role: Role) {
+    requireRole(role, 'supervisor')
+    const task = this.tasks.find((t) => t.order.id === orderId)
+    if (!task || task.order.revision !== expected) throw new MockFailure('revision_conflict', 'The order changed. Refresh and try again.')
+    if (reviewerId !== profiles.expert.id || reviewerId === task.order.worker_id)
+      throw new MockFailure('invalid', 'Select an independent synthetic expert.')
+    if (task.report || ['submitted', 'reviewed', 'escalated'].includes(task.session?.status ?? ''))
+      throw new MockFailure('blocked', 'A submitted review cannot be reassigned.')
+    this.save({ ...task, order: { ...task.order, reviewer_id: reviewerId, revision: expected + 1 } })
+  }
+  reviewDossier(orderId: string, role: Role, command: ReviewCommand) {
+    const task = this.tasks.find((t) => t.order.id === orderId)
+    if (!task) throw new MockFailure('denied', 'Dossier unavailable.')
+    this.save(applyReview(task, role, command))
+  }
+  private publish() {
     if (this.persistent) saveDemoTasks(this.tasks)
     this.listeners.forEach((fn) => fn())
   }
@@ -58,7 +108,7 @@ export class MockWorkerStore {
     if (scenario === 'denied') throw new MockFailure('denied', 'Access to this task was denied.')
     if (scenario === 'unavailable') throw new MockFailure('unavailable', 'Connection unavailable. Try again.')
     const task = this.tasks.find((t) => t.order.id === orderId)
-    if (!task) throw new MockFailure('denied', 'Task unavailable.')
+    if (!task || task.order.worker_id !== demoProfile.id) throw new MockFailure('denied', 'Task unavailable.')
     const revision = task.session?.revision ?? task.order.revision
     if (this.staleOnce) {
       this.staleOnce = false
@@ -122,10 +172,12 @@ export class MockWorkerStore {
       return
     }
     if (session.status !== 'ready_for_review') throw new MockFailure('blocked', 'Resolve the outstanding items before submitting.')
-    this.save({ ...task, order: { ...task.order, status: 'submitted', revision: task.order.revision + 1 },
+    if (!task.order.reviewer_id) throw new MockFailure('blocked', 'An independent expert must be assigned before submission.')
+    const submitted: WorkerTask = { ...task, order: { ...task.order, status: 'submitted', revision: task.order.revision + 1 },
       session: { ...session, status: 'submitted', revision: session.revision + 1, next_action: null },
       report: { id: uuid(), version: (task.report?.version ?? 0) + 1, status: 'submitted', complete: true, unresolved: [] },
-      review: undefined })
+      review: undefined, reviewHistory: task.reviewHistory ?? (task.review ? [task.review] : []) }
+    this.save({ ...submitted, dossiers: [...dossiersFor(task), snapshotDossier(submitted)] })
   }
 }
 export function currentObservation(task: WorkerTask, field: FieldKey) {

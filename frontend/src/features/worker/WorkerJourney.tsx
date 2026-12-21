@@ -7,6 +7,7 @@ import { CaptureView } from './CaptureView'
 import { useWorker } from './WorkerProvider'
 import { fieldLabels, syntheticValues, type CaptureKind, type FieldKey, type WorkerTask } from './fixtures'
 import { currentObservation } from './mockStore'
+import { demoProfile } from '../tasks/fixtures'
 import { ActionLink, Checklist, displayValue, Guidance, ObservationHistory, SourcePanel, WorkerError } from './WorkerComponents'
 
 function fieldFrom(value: string | null): FieldKey {
@@ -22,8 +23,8 @@ function Details({ task }: { task: WorkerTask }) {
   }
   return <WorkerShell actions={<>
     <ActionLink secondary to={taskRoot}>Back to tasks</ActionLink>
-    {task.order.status === 'submitted' && task.review && <ActionLink secondary to={path(task.order.id, 'review')}>Preview dossier</ActionLink>}
-    {task.order.status === 'submitted'
+    {['submitted', 'reviewed', 'escalated'].includes(task.order.status) && task.review && <ActionLink secondary to={path(task.order.id, 'review')}>Preview dossier</ActionLink>}
+    {['submitted', 'reviewed', 'escalated'].includes(task.order.status)
       ? <ActionLink to={path(task.order.id, task.review ? 'feedback' : 'review')}>{task.review ? 'View feedback' : 'View submission'}</ActionLink>
       : <Button disabled={busy} onClick={() => void start()}>{task.session ? 'Resume task' : 'Start task'}</Button>}
   </>}>
@@ -171,13 +172,14 @@ function Review({ task }: { task: WorkerTask }) {
   const navigate = useNavigate()
   const session = task.session
   const ready = session?.status === 'ready_for_review'
+  const reviewerAssigned = !!task.order.reviewer_id
   async function submit() {
     if (session && await execute(task.order.id, { type: 'submit', expected: session.revision }))
       navigate(path(task.order.id, 'result'))
   }
   return <WorkerShell actions={<>
     <ActionLink secondary to={session?.status === 'submitted' ? taskRoot : path(task.order.id, 'work')}>Back to task</ActionLink>
-    {ready ? <ConfirmDialog trigger={<Button disabled={busy}>Submit for review</Button>}
+    {ready && reviewerAssigned ? <ConfirmDialog trigger={<Button disabled={busy}>Submit for review</Button>}
       title="Confirm submission" description="Submit this synthetic dossier for independent expert review?"
       onConfirm={() => void submit()} /> : session?.status !== 'submitted' &&
       <Button disabled>Submission blocked</Button>}
@@ -197,7 +199,8 @@ function Review({ task }: { task: WorkerTask }) {
       </section>] : []
     })}
     <ObservationHistory task={task} />
-    {ready ? <Guidance title="Ready for review" tone="success">The mock session reports no unresolved items. Expert review is still required.</Guidance>
+    {ready && !reviewerAssigned ? <Guidance title="Reviewer required" tone="warning">Ask a supervisor to assign an independent expert before submitting.</Guidance>
+      : ready ? <Guidance title="Ready for review" tone="success">The mock session reports no unresolved items. Expert review is still required.</Guidance>
       : session?.status !== 'submitted' && <Guidance title="Submission blocked" tone="warning">
         Required information or conflicts remain. Return to the checklist to resolve them.</Guidance>}
   </WorkerShell>
@@ -240,7 +243,7 @@ export function WorkerJourney() {
     description="Your saved local task remains available when the connection recovers." />
     <Button onClick={() => setScenario('normal')}>Retry connection</Button>
     <ActionLink secondary to={taskRoot}>Back to tasks</ActionLink></WorkerShell>
-  if (!task || scenario === 'empty') return <WorkerShell><EmptyState title="Task unavailable">This task is not available in the local preview.</EmptyState>
+  if (!task || task.order.worker_id !== demoProfile.id || scenario === 'empty') return <WorkerShell><EmptyState title="Task unavailable">This task is not available in the local preview.</EmptyState>
     <ActionLink to={taskRoot}>Back to tasks</ActionLink></WorkerShell>
   const field = fieldFrom(params.get('field'))
   const kind = params.get('kind')

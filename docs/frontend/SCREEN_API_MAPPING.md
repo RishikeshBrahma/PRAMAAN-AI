@@ -79,3 +79,20 @@ Mock task revisions, synthetic notes, source labels and filenames are retained i
 | /tasks and /tasks/:id/:view | Signed-in mock worker journey |
 
 The public demo never sets the sign-in marker or reads or writes the signed-in task store. Reset clears only public demo state. Production authentication and backend authorization remain future integration work.
+
+## Phase 9.4 management preview
+
+| Screen | Backend capability | Current behavior |
+| --- | --- | --- |
+| Supervisor overview and orders | GET /work-orders | Derived metrics, search and status filters on local records |
+| Create and assign | POST /work-orders, POST /work-orders/{order_id}/assign, POST /work-orders/{order_id}/reviewer | Local synthetic worker and independent expert; directory APIs are unavailable |
+| Order detail | GET /sessions/{session_id}, observations, next-action, report revisions | Shared local progress, blockers and version links |
+| Expert queue and dossiers | GET /reviews/queue, GET /reports/{report_id} | Assigned synthetic versions and source references |
+| Review and rework | POST /reports/{report_id}/review | Version-bound local decisions; no professional certification |
+| Report export | GET /reports/{report_id}/html and /pdf | Synthetic HTML download; PDF requires backend |
+| Templates | GET /templates | Read-only fields, required fields and rules |
+| Roles and users | GET /me for the current profile | Synthetic profiles only; directory and editing unavailable |
+| Provider health | GET /provider-diagnostics | Read-only mock policy; no live health requests |
+| Audit visibility | GET /reports/{report_id}/audit | Local review history only; system-wide listing unavailable |
+
+Routes under `/manage/supervisor`, `/manage/expert` and `/manage/admin` require the matching preview role. Live authorization remains the backend's responsibility. See the [Phase 9.4 review](../PHASE9_4_REVIEW.md).

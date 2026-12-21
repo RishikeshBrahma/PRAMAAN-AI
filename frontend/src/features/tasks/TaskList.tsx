@@ -9,9 +9,11 @@ import { useDemoAuth } from '../auth/DemoAuth'
 import { useWorker } from '../worker/WorkerProvider'
 import { MockFailure, type Scenario, type WorkerTask } from '../worker/fixtures'
 import { WorkerError } from '../worker/WorkerComponents'
+import { RoleSwitcher } from '../auth/RoleSwitcher'
+import { demoProfile } from './fixtures'
 
 function TaskCard({ task, selected, onSelect }: { task: WorkerTask; selected: boolean; onSelect: () => void }) {
-  const submitted = task.order.status === 'submitted'
+  const submitted = ['submitted', 'reviewed', 'escalated'].includes(task.order.status)
   return <button type="button" className="panel task-card stack" aria-pressed={selected} onClick={onSelect}>
     <span className="eyebrow">{task.label} · {task.order.site}</span>
     <strong className="text-xl">{task.template.name}</strong>
@@ -29,8 +31,9 @@ export function TaskList() {
   const [selected, setSelected] = useState(tasks[0]?.order.id)
   const [tab, setTab] = useState('active')
   const query = useQuery({ queryKey: ['worker-tasks', scope, scenario], queryFn: () => store.list(scenario) })
-  const rows = tasks.filter((t) => query.data?.includes(t.order.id))
-  const filtered = rows.filter((t) => (t.order.status === 'submitted') === (tab === 'submitted'))
+  const rows = tasks.filter((t) => t.order.worker_id === demoProfile.id && query.data?.includes(t.order.id))
+  const isSubmitted = (t: WorkerTask) => ['submitted', 'reviewed', 'escalated'].includes(t.order.status)
+  const filtered = rows.filter((t) => isSubmitted(t) === (tab === 'submitted'))
   const current = filtered.find((t) => t.order.id === selected) ?? filtered[0]
   async function openTask() {
     if (!current) return
@@ -42,7 +45,7 @@ export function TaskList() {
     if (query.isPending) return <Skeleton label="Loading assignments" />
     if (query.isError) return <ErrorState message={query.error instanceof MockFailure ? query.error.message : 'Tasks could not be loaded.'}
       onRetry={() => { setScenario('normal'); void query.refetch() }} />
-    const list = rows.filter((t) => (t.order.status === 'submitted') === submitted)
+    const list = rows.filter((t) => isSubmitted(t) === submitted)
     if (!list.length) return <EmptyState title="No tasks">New assignments will appear here.</EmptyState>
     return <div className="stack">{list.map((task) => <TaskCard key={task.order.id} task={task}
       selected={current?.order.id === task.order.id} onSelect={() => setSelected(task.order.id)} />)}</div>
@@ -61,6 +64,7 @@ export function TaskList() {
       { value: 'submitted', label: 'Submitted', content: render(true) },
     ]} />
     <p className="eyebrow">Synthetic example · Local preview</p>
+    {scope === 'app' && <RoleSwitcher />}
     {scope === 'app' && <details className="preview-conditions">
       <summary>Preview conditions</summary>
       <Select label="Mock response" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
