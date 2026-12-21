@@ -96,3 +96,11 @@ design assumptions and remaining integration work.
 ## Phase 9.3
 
 Implemented the local React worker journey with typed synthetic workflow state, evidence review, confirmation, conflict resolution, dossier submission and rework. See the [Phase 9.3 review](PHASE9_3_REVIEW.md) for verification and mock-only limitations.
+
+## Phase 6.8
+
+Extended optional Future AGI metadata tracing to workflow nodes and verified sanitization, fallback metadata and failure isolation locally. Hosted verification remains pending confirmation of workspace billing eligibility. Export remains disabled. See the [Phase 6.8 review](PHASE6_8_REVIEW.md).
+
+## Phase 6.8.1
+
+Verified one synthetic hosted workflow on the owner-confirmed Free workspace. The Observe API returned eight matching spans after a single export. The root configuration remains disabled. See the [review](PHASE6_8_REVIEW.md) for billing evidence, measurements and limitations.

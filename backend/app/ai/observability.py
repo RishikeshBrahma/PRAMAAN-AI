@@ -18,19 +18,26 @@ from app.core.config import Settings
 
 logger = logging.getLogger('pramaan.observability')
 _local_only: ContextVar[bool] = ContextVar('pramaan_local_observability', default=False)
-SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute']
+SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node']
 SAFE_ATTRIBUTES = frozenset({'trace_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
-                            'cost_usd', 'attempts', 'pages', 'ocr_pages'})
+                            'cost_usd', 'attempts', 'pages', 'ocr_pages', 'node', 'validation'})
 SAFE_ENUMS = {
     'provider': {'groq', 'gemini', 'openai', 'sarvam', 'freemodel'},
     'capability': {'text', 'vision', 'stt', 'tts'},
+    'node': {'load', 'speech', 'image', 'document', 'typed', 'human', 'resume', 'refresh',
+             'awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
+             'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested'},
+    'validation': {'valid', 'invalid'},
     'outcome': {'success', 'unavailable', 'cancelled', 'invalid_output', 'invalid_input', 'refusal',
                 'unsupported', 'auth_failed', 'rate_limited', 'quota_exhausted', 'degraded', 'provider_error',
+                'awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
+                'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested',
                 'adapter_error', 'paid_restricted'},
     'reason': {'not_registered', 'capability', 'consent', 'mock_mode', 'billing_policy', 'free_tier_not_authorized',
                'deadline', 'disabled', 'auth_failed', 'quota_reset_unknown', 'cooldown', 'recovery_in_progress',
-               'available', 'recovery', 'synthetic_only'},
+               'available', 'recovery', 'synthetic_only', 'rate_limited', 'quota_exhausted',
+               'degraded', 'unsupported', 'invalid_output', 'adapter_error', 'provider_error'},
 }
 
 
@@ -129,6 +136,8 @@ class FutureAgiSink:
         if any(os.getenv(name, 'https://api.futureagi.com').rstrip('/') != 'https://api.futureagi.com'
                for name in ('FI_BASE_URL', 'FI_TRACES_URL')):
             raise ValueError('Unapproved trace destination')
+        if os.getenv('FI_PROJECT_VERSION_NAME', 'DEFAULT_PROJECT_VERSION_NAME') != 'DEFAULT_PROJECT_VERSION_NAME':
+            raise ValueError('Unapproved trace resource metadata')
         from fi_instrumentation import register
         from fi_instrumentation.fi_types import ProjectType
         provider = register(project_name='pramaan-ai', project_type=ProjectType.OBSERVE, batch=True,
@@ -178,7 +187,7 @@ class Observability:
         safe = safe_attributes(attributes)
         manager = None
         span = None
-        if self.sink and not _local_only.get() and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute'}:
+        if self.status == 'configured' and self.sink and not _local_only.get() and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node'}:
             try:
                 manager = self.sink.span(name, safe, root)
                 span = manager.__enter__()
