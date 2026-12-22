@@ -1,0 +1,72 @@
+{
+  "provenance": "user-executed manual results",
+  "records": [
+    {
+      "receipt": {
+        "case_id": "observation_extraction-02",
+        "dataset_version": "1.0.0",
+        "execution_mode": "real_inference",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "status": "pass",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        },
+        "attempt_count": 1,
+        "latency_ms": 1234.0,
+        "failure_detail": null,
+        "http_status": null,
+        "outcome": "success"
+      },
+      "sha256": "8b4083c92cf342b944cde3e8fba70279aa667d9d12e9453f76b37c551001261d",
+      "file": "observation_extraction-02.result.json"
+    },
+    {
+      "receipt": {
+        "case_id": "observation_extraction-03",
+        "dataset_version": "1.0.0",
+        "execution_mode": "real_inference",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "status": "pass",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        },
+        "attempt_count": 1,
+        "latency_ms": 1672.0,
+        "failure_detail": null,
+        "http_status": null,
+        "outcome": "success"
+      },
+      "sha256": "291d912d3dfb5081e0951097e5a52e6308966112a90781a3f16b108778e6d531",
+      "file": "observation_extraction-03.result.json"
+    },
+    {
+      "receipt": {
+        "case_id": "observation_extraction-04",
+        "dataset_version": "1.0.0",
+        "execution_mode": "real_inference",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "status": "pass",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        },
+        "attempt_count": 1,
+        "latency_ms": 906.0,
+        "failure_detail": null,
+        "http_status": null,
+        "outcome": "success"
+      },
+      "sha256": "b48a9a54e21b8516c3e12dfe83013813dcd787e02b4b3fbf27da37ba78c632cb",
+      "file": "observation_extraction-04.result.json"
+    }
+  ],
+  "limitations": "No raw output retained; semantic correctness cannot be independently re-evaluated."
+}

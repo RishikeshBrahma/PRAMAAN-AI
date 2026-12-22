@@ -1,0 +1,86 @@
+{
+  "dataset_version": "1.0.0",
+  "instructions": "Record locally with consent. Read scripts except ambiguous cases 09 and 10, which require reviewed ambiguous or inaudible signals. No personal information.",
+  "cases": [
+    {
+      "case_id": "multilingual_speech-01",
+      "language": "en",
+      "script": "Synthetic length is twelve metres.",
+      "condition": "clean",
+      "filename": "multilingual_speech-01.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-02",
+      "language": "hi",
+      "script": "इस कृत्रिम उदाहरण में लंबाई बारह मीटर है।",
+      "condition": "clean",
+      "filename": "multilingual_speech-02.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-03",
+      "language": "or",
+      "script": "ଏହି କୃତ୍ରିମ ଉଦାହରଣରେ ଲମ୍ବ ବାର ମିଟର।",
+      "condition": "clean",
+      "filename": "multilingual_speech-03.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-04",
+      "language": "hi-en",
+      "script": "Synthetic length बारह metre है।",
+      "condition": "noise",
+      "filename": "multilingual_speech-04.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-05",
+      "language": "or-en",
+      "script": "Synthetic ଲମ୍ବ twelve metre।",
+      "condition": "clean",
+      "filename": "multilingual_speech-05.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-06",
+      "language": "en",
+      "script": "Synthetic length is one point five metres.",
+      "condition": "clean",
+      "filename": "multilingual_speech-06.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-07",
+      "language": "hi",
+      "script": "कृत्रिम लंबाई एक दशमलव पाँच मीटर है।",
+      "condition": "clean",
+      "filename": "multilingual_speech-07.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-08",
+      "language": "or",
+      "script": "କୃତ୍ରିମ ଲମ୍ବ ଏକ ଦଶମିକ ପାଞ୍ଚ ମିଟର।",
+      "condition": "noise",
+      "filename": "multilingual_speech-08.wav",
+      "ambiguous": false
+    },
+    {
+      "case_id": "multilingual_speech-09",
+      "language": "hi-en",
+      "script": "Length बारह या तेरह metre, confirm करना है।",
+      "condition": "clean",
+      "filename": "multilingual_speech-09.wav",
+      "ambiguous": true
+    },
+    {
+      "case_id": "multilingual_speech-10",
+      "language": "en",
+      "script": "The synthetic length number was inaudible.",
+      "condition": "clean",
+      "filename": "multilingual_speech-10.wav",
+      "ambiguous": true
+    }
+  ]
+}

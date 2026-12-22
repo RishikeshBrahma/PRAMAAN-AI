@@ -94,6 +94,20 @@ class TextAdapter:
     def _request(self, content: TextInput, schema: type[BaseModel]) -> tuple[str, dict, dict]:
         payload = json.dumps(content.model_dump(mode='json'), ensure_ascii=False)
         schema_json = schema.model_json_schema()
+        if self.provider == 'groq':
+            # Keep the wire schema within the documented structured-output subset.
+            # JSON Schema number already includes integers. Local validation is unchanged.
+            def normalize(node):
+                if isinstance(node, dict):
+                    node.pop('title', None)
+                    if node.get('anyOf') == [{'type': 'string'}, {'type': 'number'}, {'type': 'integer'}, {'type': 'null'}]:
+                        node['anyOf'].pop(2)
+                    for value in node.values():
+                        normalize(value)
+                elif isinstance(node, list):
+                    for value in node:
+                        normalize(value)
+            normalize(schema_json)
         if self.provider == 'gemini':
             return (f'https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent',
                     {'x-goog-api-key': self._key.get_secret_value()},
@@ -178,6 +192,8 @@ class TextAdapter:
                 failure.detail = 'quota'
             elif response.status_code == 429:
                 failure.detail = 'rate_limit'
+            elif self.provider == 'groq' and response.status_code == 400 and normalized in {'invalid_json_schema', 'json_validate_failed'}:
+                failure.detail = 'invalid_schema'
             elif response.status_code in (400, 404, 422):
                 failure.detail = 'invalid_request'
             raise failure

@@ -25,3 +25,6 @@ htmlcov/
 /reports/
 .DS_Store
 Thumbs.db
+/recordings/
+/speech-assets/
+/speech-results/

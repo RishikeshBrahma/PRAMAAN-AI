@@ -1,0 +1,115 @@
+{
+  "mode": "offline_audio_preflight",
+  "cases": [
+    {
+      "case_id": "multilingual_speech-01",
+      "sha256": "b4fb974298bdec18200a98d72831344e5b196cde5450811e3e83b6144482933f",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 3.72,
+      "rms": 0.2021,
+      "clipping_fraction": 0.00084,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-02",
+      "sha256": "31d232fbb9e0574096eabcb886fa5c916b5df003bf2a759298c031e661b7ab6f",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 6.78,
+      "rms": 0.0816,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-03",
+      "sha256": "264aecee03eeadd48a171f0a2e6ea94ac21446bef55d1122de122f6219451c62",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 7.74,
+      "rms": 0.1192,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-04",
+      "sha256": "cace5814d0b2e00873b5e42c8405d2aef69e6781743ea8c60390688e8c3e238b",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 3.36,
+      "rms": 0.135,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-05",
+      "sha256": "e045b413a3d9ef219293476ccf44a30e6f63bf4086af78a12795079113afd55e",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 3.96,
+      "rms": 0.1017,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-06",
+      "sha256": "3586036deb957199fb9eb1c61927a1807558b6b2ba674cf9c9fb3ebb8a01e287",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 5.64,
+      "rms": 0.072,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-07",
+      "sha256": "f10212d53455b5399afdb583e3385c82db35223bfb28fc69f6b77389e3e43d93",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 3.84,
+      "rms": 0.1231,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-08",
+      "sha256": "ca32f85982a09cb618f4b7deba9351f33558a43a682f26b12e967b81780748b9",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 7.32,
+      "rms": 0.1098,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-09",
+      "sha256": "dc387b7e3a4f679f36e05b66c2586ac16bb68b2b8db17681f3a31cbd08762637",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 4.8,
+      "rms": 0.0905,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    },
+    {
+      "case_id": "multilingual_speech-10",
+      "sha256": "402eef54a6d65c6275667815213fe7c4409ef72f6799e038b49b53ad777f8c01",
+      "channels": 1,
+      "bits": 16,
+      "rate": 16000,
+      "duration_seconds": 5.34,
+      "rms": 0.1079,
+      "clipping_fraction": 0.0,
+      "status": "format_pass"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "case_id": "observation_extraction-04",
+  "dataset_version": "1.0.0",
+  "execution_mode": "real_inference",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "status": "pass",
+  "criteria": {
+    "field_correctness": true,
+    "source_attribution": true,
+    "schema_compliance": true
+  },
+  "attempt_count": 1,
+  "latency_ms": 906.0,
+  "failure_detail": null,
+  "http_status": null,
+  "outcome": "success"
+}

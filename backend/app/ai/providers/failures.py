@@ -13,7 +13,7 @@ class AdapterFailure(Exception):
         super().__init__('Provider request failed')
         self.detail = detail if detail in {'dns_failure', 'connectivity', 'timeout', 'authentication', 'invalid_model',
             'rate_limit', 'quota', 'invalid_request', 'response_parse', 'structured_validation', 'refusal',
-            'service_unavailable'} else None
+            'service_unavailable', 'invalid_schema', 'invalid_request'} else None
         self.kind = kind
         self.status = status
         self.code = code

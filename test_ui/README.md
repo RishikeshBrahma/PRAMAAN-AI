@@ -1,5 +1,27 @@
 # Temporary Streamlit testing console
 
+## Local Speech Recording Console
+
+From the repository root, using the existing test UI Python 3.11 environment
+
+```powershell
+test_ui/.venv/Scripts/python.exe -m streamlit run test_ui/speech_console.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+```
+
+This standalone page reads the UTF-8 speech guide locally and does not call
+the API or providers. Obtain consent, record and play back each take, then
+save. Retake resets the microphone widget. Existing files require explicit
+overwrite confirmation. Files are converted to mono 16-bit PCM WAV at
+16000 Hz, limited to 30 seconds, and stored in the Git-ignored `recordings/`
+directory. Saving never marks a recording reviewed. Cases 09 and 10 require
+ambiguous or inaudible signals as described in the guide.
+
+Run offline tests with
+
+```powershell
+test_ui/.venv/Scripts/python.exe -m unittest discover -s test_ui/tests -p test_speech_recording.py -v
+```
+
 This local developer console calls the versioned FastAPI API over HTTP. It has no database access and is outside the production React frontend. Use synthetic or authorized test data only.
 
 ## Run

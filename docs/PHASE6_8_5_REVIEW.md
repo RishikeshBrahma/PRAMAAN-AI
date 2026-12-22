@@ -111,3 +111,71 @@ Groq and Gemini responses, HTTP 503 classification, cooldown and recovery,
 and configuration rejection. These are local contract tests. No live
 inference or hosted writes were performed, and alternative model accuracy
 remains unverified. Phase 9.6 remains unstarted.
+
+## Groq request compatibility correction
+
+The user reported HTTP 400 / invalid_request for the GPT-OSS 120B smoke
+(516 ms). The receipt does not establish the upstream cause. No raw error
+body was retained. The request used Groq's OpenAI-compatible chat endpoint,
+system and user messages, max_completion_tokens=2048 and strict json_schema.
+No temperature or reasoning parameters were sent.
+
+Groq documents strict schema support for this model, required properties and
+closed objects. Its reasoning guide excludes reasoning_format for GPT-OSS.
+See the [schema guide](https://console.groq.com/docs/structured-outputs),
+[API reference](https://console.groq.com/docs/api-reference) and
+[reasoning guide](https://console.groq.com/docs/reasoning).
+
+The Groq wire schema now omits descriptive titles and a redundant integer
+branch covered by JSON Schema number. This is a compatibility simplification,
+whose effect on the original 400 remains unverified. Local strict validation
+and attribution checks remain unchanged. Recognized schema error codes receive
+a fixed sanitized classification. Other providers retain their wire schemas.
+
+The original Groq receipt and marker remain untouched. After independently
+confirming the current account/model free allowance and hard stop, explicitly
+authorize one new attempt from the project root.
+
+```powershell
+$env:PYTHONPATH = 'backend;.'
+.\.venv-observability\Scripts\python.exe -m evaluation.future_agi.phase685_groq_v2_smoke --execute --confirm-current-free-tier
+```
+
+The new exclusive marker is tmp/phase685-groq-v2-smoke.json. Review usage
+and the receipt if interrupted or blocked. Do not repeat the request.
+Hosted writes and live inference were not performed during this correction.
+
+## Groq V2 extraction reconciliation
+
+The user-executed V2 receipt reports observation_extraction-01 passed on
+openai/gpt-oss-120b with one attempt, 1234.0 ms and no failure detail.
+The local receipt structure and reported values were checked. Its SHA-256
+and provenance are recorded in
+evaluation/future_agi/results/phase685-groq-v2-reconciliation.json.
+The receipt does not retain raw output, so semantic correctness cannot be
+independently re-evaluated. Historical FreeModel and Groq V1 receipts remain intact.
+
+The remaining real extraction fixtures are 02 Hindi, 03 Odia and 04 Hindi-English
+code-mixed. All request length 150 cm with source attribution and schema
+compliance. Their original expectations remain unchanged.
+
+The manual runner uses the Groq V2 adapter, one request per case and independent
+exclusive started markers. Existing markers or results prevent repeat attempts.
+An interrupted started marker requires manual usage review. Do not remove it to
+retry. Results are written under
+evaluation/future_agi/results/phase685-groq-v2/.
+The successful case 01 is excluded. The runner does not independently establish
+free-tier eligibility.
+
+After independently confirming the current Groq account and model free allowance
+and hard stop, authorize the three remaining requests from the project root.
+
+```powershell
+$env:PYTHONPATH = 'backend;.'
+.\.venv-observability\Scripts\python.exe -m evaluation.future_agi.phase685_extraction --execute --confirm-current-free-tier
+```
+
+Offline verification passed 27 tests with one warning, including mocked
+single-attempt execution and marker interruption handling. No live requests
+or hosted writes were made during preparation. Cases 02–04 remain pending.
+Phase 9.6 remains unstarted.

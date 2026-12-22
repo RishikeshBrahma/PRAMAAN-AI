@@ -1,0 +1,22 @@
+{
+  "dataset_version": "1.0.0",
+  "application_version": "phase6.8.5",
+  "model": "openai/gpt-oss-120b",
+  "provenance": "user-executed manual smoke",
+  "receipt_sha256": "6887c27bba93e5ece5788bec1d7df4db9806c8b72e36d9429175cb07678fcdf6",
+  "receipt": {
+    "case_id": "observation_extraction-01",
+    "status": "pass",
+    "attempts": [
+      {
+        "provider": "groq",
+        "outcome": "success",
+        "failure_detail": null,
+        "http_status": null,
+        "latency_ms": 1234.0
+      }
+    ]
+  },
+  "integrity": "Local receipt structure and reported values verified",
+  "limitations": "No raw output retained for independent semantic reevaluation."
+}
