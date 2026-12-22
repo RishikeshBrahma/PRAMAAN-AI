@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 from alembic import command
 from alembic.config import Config
@@ -211,11 +212,18 @@ def run_cluster(bin_dir, regression=False, workflow=False, dossiers=False):
                            AI_MODE='mock', ENABLE_PAID_LLM='false', ENABLE_LIVE_LLM='false',
                            ENABLE_LIVE_SPEECH='false', ENABLE_LIVE_VISION='false', ENABLE_FUTURE_AGI='false',
                            RUN_POSTGRES_TESTS='1', RUN_SUPABASE_STORAGE_TESTS='0', MOCK_JWT_SECRET=SECRET)
-                completed = subprocess.run([sys.executable, '-m', 'pytest', 'backend/tests', '-q'],
+                report = root / 'regression.xml'
+                completed = subprocess.run([sys.executable, '-m', 'pytest', 'backend/tests', '-q',
+                                            '--junitxml=' + str(report)],
                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
                 if completed.returncode:
                     raise RuntimeError('Isolated regression failed:\n' + completed.stdout[-6000:])
                 results['regression'] = completed.stdout.strip().splitlines()[-1]
+                results['skipped_tests'] = [
+                    {'test': case.get('classname', '') + '.' + case.get('name', ''),
+                     'reason': case.find('skipped').get('message', '')}
+                    for case in ET.parse(report).iter('testcase') if case.find('skipped') is not None
+                ]
             return results
         finally:
             run([control, '-D', str(data), '-m', 'fast', '-w', 'stop'])

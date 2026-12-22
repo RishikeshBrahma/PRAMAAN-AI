@@ -17,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--postgres-bin', required=True)
     parser.add_argument('--production', action='store_true')
+    parser.add_argument('--no-screenshots', action='store_true', help='Do not overwrite reference screenshots')
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     # Override the root development settings before importing the application.
@@ -133,7 +134,8 @@ def main():
                 'token': issue_mock_token(uid, secret, settings.mock_jwt_issuer, settings.mock_jwt_audience)}
                 for name, uid in MOCK_USERS.items()}
             payload = {'fixture': True, 'frontend': frontend, 'api': api, 'supabase': 'https://fixture.supabase.co',
-                'site': 'Synthetic verification', 'template': template.name, 'screenshots': str(shots), 'users': users}
+                'site': 'Synthetic verification', 'template': template.name,
+                'screenshots': None if args.no_screenshots else str(shots), 'users': users}
             import pymupdf
             with pymupdf.open() as pdf:
                 pdf.new_page().insert_text((72, 72), 'Synthetic evidence document')

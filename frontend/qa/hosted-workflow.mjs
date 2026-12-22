@@ -82,7 +82,7 @@ try {
   await order.getByRole('button', { name: 'Assign reviewer' }).click()
   await order.getByText('Reviewer · ' + config.users.expert.id).waitFor()
   await supervisor.evaluate(() => window.scrollTo(0, 0))
-  await supervisor.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'supervisor-1440.png',
+  if (config.screenshots) await supervisor.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'supervisor-1440.png',
     mask: config.fixture ? [] : [supervisor.locator('article p'), supervisor.getByLabel('Authorized worker UUID'), supervisor.getByLabel('Authorized expert UUID')] })
   console.log(stage + ' PASS')
 
@@ -134,7 +134,7 @@ try {
   }
   await worker.setViewportSize({ width: 390, height: 844 })
   await worker.locator('.worker-content').evaluate(el => { el.scrollTop = 0 })
-  await worker.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'worker-390.png' })
+  if (config.screenshots) await worker.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'worker-390.png' })
   await worker.reload()
   await worker.getByRole('button', { name: 'Submit for expert review' }).waitFor()
   console.log(stage + ' PASS')
@@ -148,7 +148,7 @@ try {
   await expert.getByRole('link', { name: 'Review dossier' }).first().click()
   await expert.getByLabel('Outcome').selectOption('rework_requested')
   await expert.getByLabel('Review remarks').fill('Synthetic rework request')
-  await expert.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'expert-768.png' })
+  if (config.screenshots) await expert.screenshot({ path: config.screenshots + '/' + (config.fixture ? 'local-' : '') + 'expert-768.png' })
   await expert.getByRole('button', { name: 'Save review' }).click()
   await expert.getByText(/Review recorded\.|Review outcome · rework_requested/).first().waitFor()
   console.log(stage + ' PASS')

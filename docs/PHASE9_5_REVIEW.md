@@ -1,66 +1,76 @@
-# Phase 9.5 review
+# Phase 9.5 final migration and hosted verification
 
-## Status
+## Outcome
 
-The live frontend integration is implemented and verified against a disposable local PostgreSQL database. Hosted authentication and private evidence checks passed. Hosted end-to-end completion is **blocked** because the development project is at `0005_reviewer` and lacks the `reports` and `expert_reviews` tables required by `0006_reports`. No hosted migration was approved or applied.
+The authorized existing migration ran successfully on the confirmed development project on 22 December 2026. Revision changed from `0005_reviewer` to `0006_reports`. Hosted authentication, privacy and cross-role dossier workflow checks passed. Phase 9.6 has not started.
 
-## Owner-confirmed billing evidence
+## Billing evidence
 
-The owner confirmed Hacktivators / PRAMAAN-AI, project `rzzsmrstfoeeygolwnvy`, eu-west-1, Free Plan, billing cycle 22 November–22 December 2026. The organization-wide All projects dashboard showed no exceeded quota and no current overage billing. The separate invoice/current-charges page was not verified.
+The project owner identified Hacktivators / PRAMAAN-AI, reference `rzzsmrstfoeeygolwnvy`, eu-west-1. The correct organization dashboard was checked again for the 22 December 2026–22 January 2027 cycle. It showed Free Plan, no exceeded quota, no overage billing and spend cap enabled. The All projects usage display showed database 0.028/0.5 GB, egress 0/5 GB, cached egress 0/5 GB, storage 0/1 GB, MAU 0/50,000, log ingestion 0/1 GB, edge invocations 0/500,000 and realtime messages 0/2,000,000. Displayed zeros may be rounded. The separate invoice page and exact post-test charges were not independently verified. No paid service was invoked and no billing settings were changed.
 
-| Resource | Used | Allowance | Remaining |
-| --- | ---: | ---: | ---: |
-| Database | 0.028 GB | 0.5 GB | 0.472 GB |
-| Egress | 0.002 GB | 5 GB | 4.998 GB |
-| Cached egress | 0 GB | 5 GB | 5 GB |
-| Storage | 0 GB | 1 GB | 1 GB |
-| Monthly active users | 7 | 50,000 | 49,993 |
-| Log ingestion | 0.001 GB | 1 GB | 0.999 GB |
-| Edge Function invocations | 0 | 500,000 | 500,000 |
-| Realtime messages | 0 | 2,000,000 | 2,000,000 |
+## Migration safety
 
-These are owner-provided dashboard snapshots, not independently measured usage or a guarantee of future billing. Reconfirm allowance and billing restrictions for the next cycle before hosted tests. The hosted verification utilities stop at 00:00 UTC on 22 December until reconfirmed. The unrelated connected MCP account was not used as authority.
+- Confirmed local project URL, JWT issuer, JWKS and database target match, with TLS required. Hosted PostgreSQL 17.12 returned SELECT 1.
+- Compared the hosted private schema with the isolated revision 0005 baseline, including tables, columns, constraints, indexes, triggers and functions. No unexpected structural drift was found.
+- Inspected the existing migration and [generated SQL](phase9_5/0006_reports.sql). It adds reports and expert reviews, foreign keys, uniqueness and version checks, immutable row and truncate triggers, RLS and privilege revocation. It requires no extension, table removal or data rewrite.
+- Rehearsed 0005 → 0006 in isolated PostgreSQL 17 with synthetic existing records. Verified preservation, references, constraints, RLS and immutability. Only the existing 0006 revision was applied on the hosted database, using Alembic with bounded lock and statement timeouts.
+- Post-check confirmed the revision, both new tables, enabled RLS and four enabled immutable triggers. Neither anon nor authenticated has table privileges on the new tables. Six profiles remained; sessions, evidence, observations, reports and reviews returned to zero after rollback-only tests. Backend readiness and SELECT 1 passed.
+- A local encrypted Windows DPAPI backup of the pre-migration private schema/data and version table was verified and restored into an isolated cluster. The rehearsal removed only unsupported Supabase pg_attver column options from the in-memory restore SQL and used no-owner/no-ACL restore. Recovery requires the original Windows user and separate review/restoration of grants. Keep the ignored backup secure. Use an isolated restore and a reviewed forward repair if needed. The migration does not support automatic downgrade.
 
-## Checkpoints
+## Hosted verification
 
-| Checkpoint | Result |
-| --- | --- |
-| A | Local URL, issuer, JWKS and PostgreSQL pooler references matched the confirmed project. TLS required. Hosted read-only SELECT 1 passed. Six existing development identities signed in and passed JWT and /me role checks. Anonymous/invalid tokens returned 401, worker admin access returned 403, local sign-outs returned 204. An isolated real token refresh and /me check passed. Hosted readiness and private bucket checks passed before the readiness fix described below. |
-| B | Worker UI connects to authorized task, session, evidence, observation, confirmation and dossier endpoints. Hosted task start passed inside a rolled-back transaction. Hosted preview failed because the dossier tables are missing. Local production-browser workflow passed including synthetic PDF rejection/upload, confirmation and session reload. |
-| C | Supervisor creation and worker/reviewer assignment passed in the hosted rollback transaction. Full supervisor inspection, expert review/rework and administrator read-only views passed against local PostgreSQL. Hosted review remains blocked by the missing migration. |
-| D | Hosted private text object upload and authorized retrieval passed. Cross-worker and other-supervisor access returned 404, anonymous access 401, supervisor writes 403, assigned expert read succeeded. Public and direct cross-user storage access were denied. Sensitive text and unknown fields returned 422. Replay returned the same evidence ID. Private schema had no anon/authenticated table grants. The test transaction rolled back and its exact temporary object was deleted. Signed URLs are not issued by this application. This privacy check preceded the connected browser test and was not repeated after the migration blocker. |
-| E | The production-built local UI passed cross-role assignment, submission, expert rework, worker correction and second submission, expert review, supervisor session inspection, admin diagnostics/audit and worker route denial. Hosted cross-role completion remains blocked. |
+Existing development identities authenticated with real Supabase Auth, JWT verification and backend-authoritative /me. Refresh, sign-out, unauthenticated rejection and role restrictions passed. The hosted browser flow created and assigned a synthetic order, started the worker session, recorded and confirmed evidence, submitted a dossier, requested expert rework, corrected evidence, submitted a second version and recorded expert review. The supervisor inspected final status. Admin reads and worker denial were checked.
 
-Hosted workflow attempts used synthetic records inside an outer transaction and rolled back. No database migration, destructive hosted operation, new account, live inference or hosted telemetry was performed. Hosted browser sign-in exposed a future issued-at timestamp; the verifier now permits up to 30 seconds of issued-at skew while preserving strict expiry, not-before, signature, issuer, audience and role checks.
+The hosted dossier check additionally exercised conflicting and missing evidence, blocked submission, confirmation, duplicate submission, unauthorized dossier and original access, stale review and concurrent requests. The test harness serialized requests on one rollback-only database connection. It verified application behavior but does not prove independent hosted transaction races. A fresh app instance read the persisted state on that connection. A full process restart and independent concurrency were verified against isolated local PostgreSQL. Committing immutable hosted test records to verify a separate process would leave permanent records, so that was not done.
 
-## Implementation
+Private storage upload and authorized retrieval passed. Cross-assignment access returned 404, anonymous access 401, unauthorized writes 403, sensitive input and unknown fields 422. Direct public and cross-user object access were denied. Test-created storage objects were removed and database test transactions rolled back. The application serves originals through authorized routes and does not issue signed URLs, so signed-URL expiry was inapplicable.
 
-Live mode uses Supabase sessions and backend-authoritative /me profiles. User-scoped query caches are cleared on sign-out and account changes. Authenticated routes never fall back to fixtures. Worker and management views use existing endpoints, bounded requests, explicit retries and idempotency keys. Superseded observations are labeled historical and cannot be edited from the current finding controls. Expert review binds the dossier and session revisions and can reference evidence or observations.
+The database advisor showed zero errors and five existing warnings. These concern mutable search paths on the two private rejection functions, public and signed-in execution of the SECURITY DEFINER rls_auto_enable function, and disabled leaked-password protection. The new tables produced informational RLS-without-policy notices. They are private and client table privileges are revoked. These existing advisor warnings require separate review; no unrelated security configuration was changed.
 
-Only public Supabase configuration is stored in the ignored `frontend/.env.local`. Its default mode remains mock. Vite exposes an allowlist and removes live configuration from mock builds. No service-role or database credentials are included in the frontend.
-
-Readiness now checks that required ORM tables exist, so the missing hosted report tables will cause readiness to fail on the next check. Existing PostgreSQL test fixtures were updated to use registered synthetic task policies. These changes do not alter authoritative privacy rules.
-
-The backend lacks a user directory, order activity feed and order-to-session lookup. Authorized UUIDs can be entered for assignments and session inspection. System-wide audit browsing and administrative writes remain unavailable. Physical capture and live AI processing remain disabled.
-
-## Verification
+## Regression
 
 | Check | Result |
 | --- | --- |
-| Backend regression with isolated PostgreSQL | 212 passed, 15 skipped, one LangGraph deprecation warning |
-| Local PostgreSQL dossier/restart verification | Passed across two processes, two versions, reviewed PDF generated |
-| Frontend typecheck, ESLint, production build | Passed |
-| Vitest | 38 passed across 10 files |
-| Playwright | 38 mock journey tests passed in Chromium; 54 responsive tests passed across Chromium, Firefox and WebKit |
-| Local production UI + PostgreSQL | Passed with fake Supabase Auth and real FastAPI/PostgreSQL; tested PDF upload, cross-role review/rework, session restoration, admin reads and role denial |
-| Responsive local UI | Worker checked at 320–1920 px across 13 widths, including inner scroll container overflow |
-| Hosted privacy | Passed as described above |
-| Hosted full workflow | Blocked by missing `0006_reports` |
+| Backend regression in isolated PostgreSQL | 212 passed, 15 skipped, one LangGraph deprecation warning |
+| Explicit local PostgreSQL integration run | 8 passed, one warning |
+| Hosted privacy and dossier verification | Passed |
+| Hosted cross-role browser workflow | Passed |
+| TypeScript, ESLint, production build | Passed; existing Zod pure-annotation build warnings |
+| Vitest | 38 passed |
+| Playwright mock journeys | 38 passed |
+| Production responsive browser checks | 57 passed across Chromium, Firefox and WebKit |
+| Local production live UI with isolated PostgreSQL | Passed, including PDF upload, cross-role rework and review |
 
-The local screenshots in [phase9_5_screenshots](frontend/phase9_5_screenshots/) use synthetic identities and a disposable database. They do not establish hosted completion. Browser emulation does not establish physical-device accessibility.
+Hosted browser requests were serialized by the rollback harness and sometimes took 7–18 seconds. These timings are not production latency measurements. Production responsive checks use the local mock build. Hosted browser flow used the live integration. No hosted screenshots containing identity information were retained.
 
-The synthetic live production build transferred 91,903 gzip bytes for initial JavaScript. Three Chromium lab runs had median local load 34.9 ms and LCP 88 ms. Under 4× CPU throttling and 150 ms latency / 200 Kbit/s download, median load was 4,393 ms and LCP 4,664 ms. These landing-page lab measurements exclude hosted API latency. Hosted verification requests in the rollback harness sometimes took 5–15 seconds, including serialization and queueing, so they are not representative production latency measurements. Upstream Zod build annotation and LangGraph deprecation warnings remain.
+The production mock layout matrix covers 320–1920 px at 13 widths. The hosted worker flow also checked layout at those widths. A fresh local Chromium preview measurement found 91,784 gzip bytes of initial JavaScript. Three-run landing medians were 34 ms load and 88 ms LCP locally, and 4,405 ms load and 4,748 ms LCP under 4× CPU throttling and 150 ms / 200 Kbit/s network emulation. These lab results exclude hosted API latency. Role modules remain deferred. No production frontend code changed during final verification.
 
-## Remaining approval and verification
+Expired-session and backend-unavailable behavior was covered by local automated tests; no hosted token was deliberately held until expiry. Public demo isolation and sign-out cleanup were covered by the frontend regression suite. The frontend test harness allows a longer asynchronous wait for deferred imports on slower test machines.
 
-Review and explicitly approve applying the existing `0006_reports` migration to the confirmed development project. It creates immutable dossier/review tables, enables RLS and revokes client grants. No hosted migration was applied here. After approval and renewed billing confirmation, verify the schema, repeat hosted privacy and complete the hosted cross-role workflow. Confirm dashboard billing status if the cycle changes or restrictions appear. Phase 9.6 has not started.
+### Individually accounted skips
+
+The full regression deliberately disables optional hosted access and optional local integrations. The separate PostgreSQL run covered the five database tests below.
+
+| Test | Reason and follow-up |
+| --- | --- |
+| `test_documents.test_real_local_pdf_ocr` | Local Tesseract opt-in; not run |
+| `test_vision.test_local_tesseract_synthetic_photo` | Local Tesseract opt-in; not run |
+| `test_freemodel_postgres.test_accounting_is_atomic_and_survives_new_connections` | Explicit PostgreSQL binary required; passed separately |
+| `test_multimodal_readiness.test_multimodal_actual_application_restart` | Explicit PostgreSQL binary required; passed separately |
+| `test_privacy_postgres.test_privacy_persistence_across_process_restart` | Explicit PostgreSQL binary required; passed separately |
+| `test_reports_postgres.test_dossier_restart_rework_and_review` | Explicit PostgreSQL binary required; passed separately |
+| `test_supabase_storage.test_private_storage_synthetic_probe` | Hosted opt-in; separate bounded hosted privacy verification passed |
+| `test_workflow_scenario.test_workflow_restart_on_disposable_postgres` | Explicit PostgreSQL binary required; passed separately |
+| `test_phase62.test_optional_future_agi_sdk_with_local_exporter` | Optional fi_instrumentation SDK unavailable |
+| `test_phase68.test_local_sdk_workflow_and_freemodel_fallback` | Optional fi_instrumentation SDK unavailable |
+| `test_phase68.test_local_workflow_latency_measurement` | Optional OpenTelemetry SDK unavailable |
+| `test_phase68.test_batch_export_failure_is_non_blocking[invalid_credentials]` | Optional OpenTelemetry SDK unavailable |
+| `test_phase68.test_batch_export_failure_is_non_blocking[rate_limit]` | Optional OpenTelemetry SDK unavailable |
+| `test_phase68.test_batch_export_failure_is_non_blocking[timeout]` | Optional OpenTelemetry SDK unavailable |
+| `test_phase68.test_batch_export_failure_is_non_blocking[unavailable]` | Optional OpenTelemetry SDK unavailable |
+
+No live AI or hosted telemetry was used. Physical-device testing, optional OCR and telemetry SDK checks, independent hosted concurrency and invoice verification remain outside the verified coverage. See the [integration guide](frontend/LIVE_API_INTEGRATION.md) for operational limits.
+
+## References
+
+[Supabase cost control](https://supabase.com/docs/guides/platform/cost-control), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [backups](https://supabase.com/docs/guides/platform/backups), [advisors](https://supabase.com/docs/guides/observability/advisors).

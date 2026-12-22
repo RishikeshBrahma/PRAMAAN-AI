@@ -56,7 +56,7 @@ def main():
     parser.add_argument('--confirm-free-allowance', action='store_true', required=True)
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
-    if datetime.now(timezone.utc) >= datetime(2026, 12, 22, tzinfo=timezone.utc):
+    if not datetime(2026, 12, 22, tzinfo=timezone.utc) <= datetime.now(timezone.utc) < datetime(2027, 1, 22, tzinfo=timezone.utc):
         raise SystemExit('Reconfirm the current billing cycle before running.')
     s = get_settings()
     require_development(s)

@@ -133,4 +133,4 @@ remaining device verification.
 
 ## Phase 9.5
 
-Implemented live authentication, worker and management API integration with backend-authoritative roles, scoped cache cleanup and explicit failure states. Local production UI and PostgreSQL verified the cross-role workflow. Hosted authentication and private evidence checks passed. Hosted dossier completion remains blocked by the missing `0006_reports` migration, which was not approved or applied. The owner confirmed organization-wide Free allowances for the current cycle. See the [review](PHASE9_5_REVIEW.md) and [capability inventory](PHASE9_5_GAP_ANALYSIS.md). Phase 9.6 has not started.
+Completed live frontend integration and hosted development verification. The authorized 0006_reports migration passed isolated rehearsal and was applied to the confirmed project. Hosted privacy, cross-role dossier and rework checks passed with synthetic data and rollback-only database writes. See the [final review](PHASE9_5_REVIEW.md) and [capability inventory](PHASE9_5_GAP_ANALYSIS.md) for billing evidence, security advisories, test coverage and limitations. Phase 9.6 has not started.

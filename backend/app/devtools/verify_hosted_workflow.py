@@ -55,7 +55,7 @@ def main():
     parser.add_argument('--confirm-free-allowance', action='store_true', required=True)
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
-    if datetime.now(timezone.utc) >= datetime(2026, 12, 22, tzinfo=timezone.utc):
+    if not datetime(2026, 12, 22, tzinfo=timezone.utc) <= datetime.now(timezone.utc) < datetime(2027, 1, 22, tzinfo=timezone.utc):
         raise SystemExit('Reconfirm the current billing cycle before running.')
     s = get_settings()
     require_development(s)
@@ -154,8 +154,9 @@ def main():
                 shots = ROOT / 'docs' / 'frontend' / 'phase9_5_screenshots'
                 shots.mkdir(parents=True, exist_ok=True)
                 payload = {'frontend': frontend_url, 'api': api_url, 'supabase': s.supabase_url.rstrip('/'),
-                           'site': site, 'template': templates[0].name, 'screenshots': str(shots),
-                           'users': {role: vault['users'][role] for role in ('supervisor', 'worker', 'expert', 'admin')}}
+                           'site': site, 'template': templates[0].name, 'screenshots': None,
+                           'users': {role: vault['users']['administrator' if role == 'admin' else role]
+                                     for role in ('supervisor', 'worker', 'expert', 'admin')}}
                 result = subprocess.run([node, 'qa/hosted-workflow.mjs'], cwd=ROOT / 'frontend',
                     input=json.dumps(payload), text=True, capture_output=True, timeout=900, creationflags=flags)
                 # The browser script emits stage labels only.
