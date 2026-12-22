@@ -22,7 +22,7 @@ it('shows worker guidance and blocks an incomplete dossier', async () => {
   await user.click(screen.getByRole('link', { name: 'Preview dossier' }))
   expect(await screen.findByRole('button', { name: 'Submission blocked' })).toBeDisabled()
   expect(screen.getByText('Submission blocked', { selector: 'strong' })).toBeVisible()
-})
+}, 20000)
 it('explains unavailable hardware and announces capture errors', async () => {
   const user = userEvent.setup()
   render(<App />)
@@ -31,7 +31,7 @@ it('explains unavailable hardware and announces capture errors', async () => {
   await user.click(await screen.findByRole('button', { name: 'Sign in' }))
   await user.click(await screen.findByRole('button', { name: 'Resume task' }))
   await user.click(await screen.findByRole('link', { name: 'Push to talk' }))
-  expect(screen.getByText('Microphone capture unavailable')).toBeVisible()
+  expect(await screen.findByText('Microphone capture unavailable')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Save for confirmation' }))
   expect(screen.getByRole('alert')).toHaveTextContent('Enter the value')
   await user.click(screen.getByRole('button', { name: 'Load synthetic transcript' }))

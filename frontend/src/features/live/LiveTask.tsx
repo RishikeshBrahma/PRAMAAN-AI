@@ -8,6 +8,9 @@ import { ErrorState, Notice, Progress, Skeleton } from '../../components/feedbac
 import { PageHeading } from '../../layouts/Layouts'
 import { describeError, useLiveCommand, useLiveContext } from './liveHooks'
 import { downloadFile } from './liveFiles'
+import { MobileCapture } from './MobileCapture'
+import { SpeechReview } from './SpeechReview'
+import { MediaReview } from './MediaReview'
 
 type Schema = components['schemas']
 function valueText(value: unknown) {
@@ -51,6 +54,7 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
   const [field, setField] = useState('')
   const [note, setNote] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [captureVersion, setCaptureVersion] = useState(0)
   const [modality, setModality] = useState<'image' | 'document' | 'audio'>('document')
   const [source, setSource] = useState('')
   const [value, setValue] = useState('')
@@ -95,7 +99,7 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
     body.append('file', file); body.append('modality', modality); body.append('field_keys', selectedField)
     body.append('purpose', correction ? 'human_correction' : 'task_evidence')
     if (await command.run(uploadIdentity, id => apiUpload('/sessions/{session_id}/evidence', body,
-      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) setFile(null)
+      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) { setFile(null); setCaptureVersion(v => v + 1) }
   }
   async function record(e: FormEvent) {
     e.preventDefault()
@@ -164,21 +168,20 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
         <Button type="submit" disabled={command.busy}>Save note</Button>
       </form>
       <form className="stack-sm" onSubmit={e => void upload(e)}>
-        <Select label="File type" value={modality} onChange={e => setModality(e.target.value as typeof modality)}>
-          <option value="document">PDF document</option><option value="image">Image</option><option value="audio">Audio file</option>
-        </Select>
-        <label className="field">Evidence file<input className="file-control" type="file" accept={modality === 'document' ? 'application/pdf'
-          : modality === 'image' ? 'image/png,image/jpeg,image/webp' : 'audio/*'}
-          onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+        <MobileCapture key={captureVersion} busy={command.busy} onFile={(next, kind) => { setFile(next); setModality(kind) }} />
         <Button type="submit" disabled={command.busy || !file}>Upload file</Button>
       </form>
-      <p className="muted">Physical capture and live AI processing are disabled. Review sources manually.</p>
+      <p className="muted">Capture stays on this device until upload. Review privacy before uploading.</p>
     </section>}
     <section className="panel stack-sm"><h2>Evidence sources</h2>
       {!evidence.length && <p>No evidence recorded.</p>}
       {evidence.map(e => <div key={e.id}><span>{e.modality} · {e.id}</span>
         <p className="muted">Quality · {e.quality_status ?? 'Not assessed'}{e.quality_signals?.length ? ' · ' + e.quality_signals.join(', ') : ''}</p>
-        <Button variant="secondary" onClick={() => void original(e.id)}>Download original</Button></div>)}
+        <Button variant="secondary" onClick={() => void original(e.id)}>Download original</Button>
+        {e.modality === 'audio' && <SpeechReview sessionId={sessionId} audioId={e.id} field={selectedField} editable={editable} />}
+        {editable && (e.modality === 'image' || e.modality === 'document') &&
+          <MediaReview sessionId={sessionId} id={e.id} kind={e.modality} field={selectedField} />}
+      </div>)}
     </section>
     {editable && evidence.length > 0 && <form className="panel stack" onSubmit={e => void record(e)}>
       <h2>Record a source-linked observation</h2>

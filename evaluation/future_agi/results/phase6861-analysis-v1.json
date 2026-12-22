@@ -1,0 +1,231 @@
+{
+  "mode": "offline",
+  "aggregate": {
+    "original": {
+      "cases": 10,
+      "errors": 34,
+      "reference_words": 62,
+      "wer": 0.5483870967741935
+    },
+    "normalized": {
+      "cases": 0,
+      "errors": 0,
+      "reference_words": 0,
+      "wer": null
+    }
+  },
+  "per_language": {
+    "en": {
+      "original": {
+        "cases": 3,
+        "errors": 6,
+        "reference_words": 18,
+        "wer": 0.3333333333333333
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "hi": {
+      "original": {
+        "cases": 2,
+        "errors": 7,
+        "reference_words": 15,
+        "wer": 0.4666666666666667
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "or": {
+      "original": {
+        "cases": 2,
+        "errors": 11,
+        "reference_words": 12,
+        "wer": 0.9166666666666666
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "hi-en": {
+      "original": {
+        "cases": 2,
+        "errors": 7,
+        "reference_words": 13,
+        "wer": 0.5384615384615384
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "or-en": {
+      "original": {
+        "cases": 1,
+        "errors": 3,
+        "reference_words": 4,
+        "wer": 0.75
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    }
+  },
+  "per_condition": {
+    "clean": {
+      "original": {
+        "cases": 8,
+        "errors": 24,
+        "reference_words": 51,
+        "wer": 0.47058823529411764
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "noise": {
+      "original": {
+        "cases": 2,
+        "errors": 10,
+        "reference_words": 11,
+        "wer": 0.9090909090909091
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "multilingual_speech-01",
+      "language": "en",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 1,
+      "original_words": 5,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-02",
+      "language": "hi",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 3,
+      "original_words": 8,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-03",
+      "language": "or",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 5,
+      "original_words": 6,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-04",
+      "language": "hi-en",
+      "status": "scored",
+      "condition": "noise",
+      "original_errors": 4,
+      "original_words": 5,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-05",
+      "language": "or-en",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 3,
+      "original_words": 4,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-06",
+      "language": "en",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 4,
+      "original_words": 7,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-07",
+      "language": "hi",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 4,
+      "original_words": 7,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-08",
+      "language": "or",
+      "status": "scored",
+      "condition": "noise",
+      "original_errors": 6,
+      "original_words": 6,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-09",
+      "language": "hi-en",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 3,
+      "original_words": 8,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    },
+    {
+      "case_id": "multilingual_speech-10",
+      "language": "en",
+      "status": "scored",
+      "condition": "clean",
+      "original_errors": 1,
+      "original_words": 6,
+      "normalized_errors": null,
+      "normalized_words": null,
+      "critical_match": null
+    }
+  ]
+}
