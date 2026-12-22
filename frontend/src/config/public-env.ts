@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const publicEnvSchema = z.object({
-  VITE_DATA_MODE: z.literal('mock').default('mock'),
+  VITE_DATA_MODE: z.enum(['mock', 'live']).default('mock'),
   VITE_API_BASE_URL: z.string().url().optional(),
   VITE_SUPABASE_URL: z.string().url().optional(),
   VITE_SUPABASE_ANON_KEY: z.string().min(1).optional(),
@@ -32,6 +32,10 @@ export function parsePublicEnv(input: Record<string, unknown>) {
   if (Boolean(env.VITE_SUPABASE_URL) !== Boolean(env.VITE_SUPABASE_ANON_KEY)) {
     throw new Error('Configure both public Supabase values or neither')
   }
+  if (env.VITE_DATA_MODE === 'live' &&
+      (!env.VITE_API_BASE_URL || !env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY)) {
+    throw new Error('Live mode requires public API and Supabase configuration')
+  }
   for (const url of [env.VITE_API_BASE_URL, env.VITE_SUPABASE_URL]) {
     if (!url) continue
     const parsed = new URL(url)
@@ -46,3 +50,4 @@ export function parsePublicEnv(input: Record<string, unknown>) {
   }
   return env
 }
+export type PublicEnv = ReturnType<typeof parsePublicEnv>

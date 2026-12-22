@@ -130,3 +130,7 @@ safe-area handling, and added production layout and loading checks. Initial
 JavaScript fell to 91,693 gzip bytes. See the [Phase 9.4.1 review](PHASE9_4_1_REVIEW.md)
 and [performance baseline](frontend/PERFORMANCE_BASELINE.md) for results and
 remaining device verification.
+
+## Phase 9.5
+
+Implemented live authentication, worker and management API integration with backend-authoritative roles, scoped cache cleanup and explicit failure states. Local production UI and PostgreSQL verified the cross-role workflow. Hosted authentication and private evidence checks passed. Hosted dossier completion remains blocked by the missing `0006_reports` migration, which was not approved or applied. The owner confirmed organization-wide Free allowances for the current cycle. See the [review](PHASE9_5_REVIEW.md) and [capability inventory](PHASE9_5_GAP_ANALYSIS.md). Phase 9.6 has not started.

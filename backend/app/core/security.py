@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from math import isfinite
 from typing import Annotated
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from app.core.errors import AppError
 from app.schemas.tasks import Profile
 
 bearer = HTTPBearer(auto_error=False, scheme_name='bearerAuth', bearerFormat='JWT')
+MAX_ISSUED_AT_CLOCK_SKEW_SECONDS = 30
 
 
 class SupabaseVerifier:
@@ -35,7 +37,12 @@ class SupabaseVerifier:
             if key.algorithm_name != algorithm:
                 raise jwt.InvalidTokenError('Signing algorithm mismatch')
             claims = jwt.decode(token, key.key, algorithms=[algorithm], issuer=self.issuer, audience=self.audience,
-                                options={'require': ['sub', 'iss', 'aud', 'iat', 'exp', 'role']})
+                                options={'require': ['sub', 'iss', 'aud', 'iat', 'exp', 'role'], 'verify_iat': False})
+            # Permit bounded issuer clock skew without extending token expiry or not-before.
+            issued_at = claims['iat']
+            if (isinstance(issued_at, bool) or not isinstance(issued_at, (int, float)) or not isfinite(issued_at)
+                    or issued_at > datetime.now(timezone.utc).timestamp() + MAX_ISSUED_AT_CLOCK_SKEW_SECONDS):
+                raise jwt.InvalidIssuedAtError('Invalid issued-at time')
             if claims['role'] != 'authenticated':
                 raise jwt.InvalidTokenError('Not a user access token')
             return UUID(claims['sub'])

@@ -594,6 +594,9 @@ td {
   min-width: 0;
   max-width: 100%;
 }
+.file-control {
+  width: 100%;
+}
 .button, .icon-button, .text-button, .management-nav a, .menu-links a,
 .rail a, .landing-footer nav a, .preview-action {
   min-height: 44px;

@@ -21,6 +21,7 @@ from app.services.vision import ImageOptions, ImageService
 from app.schemas.tasks import Assign, CreateOrder
 from app.storage.private import MemoryEvidenceStorage
 from app.task_packs.simulated.rectangle import rectangle
+from tests.synthetic_templates import ensure_template
 
 pytestmark = pytest.mark.skipif(os.getenv('RUN_POSTGRES_TESTS') != '1', reason='Requires explicit PostgreSQL test opt-in')
 
@@ -41,12 +42,11 @@ def test_image_analysis_persists_and_replays_rollback():
         with engine.connect() as connection:
             outer = connection.begin()
             try:
-                supervisor_id, worker_id, template_id = uuid4(), uuid4(), uuid4()
+                supervisor_id, worker_id = uuid4(), uuid4()
                 connection.execute(insert(ProfileRow), [{'id': supervisor_id, 'role': 'supervisor'},
                                                         {'id': worker_id, 'role': 'worker'}])
                 fixture = rectangle()
-                connection.execute(insert(TemplateRow).values(id=template_id, version=1, name=fixture.name,
-                    simulated=True, approved=False, fields=fixture.fields, rules=fixture.rules, actions=fixture.actions))
+                template_id = ensure_template(connection, fixture)
                 factory = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode='create_savepoint')
                 repo = PostgresTaskRepository(factory, allow_simulated=True)
                 tasks = TaskService(repo)
@@ -58,7 +58,7 @@ def test_image_analysis_persists_and_replays_rollback():
                 image = np.full((100, 400), 245, dtype=np.uint8)
                 cv2.putText(image, 'length: 13 m', (10, 65), cv2.FONT_HERSHEY_SIMPLEX, 1.5, 10, 3)
                 data = cv2.imencode('.png', image)[1].tobytes()
-                evidence = EvidenceService(repo, tasks, storage, 100000).ingest(worker, session.id, 'image', 'image', data)
+                evidence = EvidenceService(repo, tasks, storage, 100000).ingest(worker, session.id, 'image', 'image', data, field_keys=['length'])
                 ocr = SyntheticOCR()
                 def service(repository):
                     task_service = TaskService(repository)

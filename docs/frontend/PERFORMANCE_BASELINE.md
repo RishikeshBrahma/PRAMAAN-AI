@@ -106,3 +106,7 @@ navigation is slower because its workspace code now arrives on demand. On a
 can reuse loaded modules. The local landing sample transferred 73,372 bytes of
 fonts and 7,990 bytes of CSS in the optimized build. Slow-profile font transfers
 had not completed at the sampling point.
+
+## Phase 9.5 live integration
+
+The synthetic live production build transferred 91,903 gzip bytes of initial JavaScript. Three local Chromium landing-page runs had median load 34.9 ms and LCP 88 ms. Under 4× CPU throttling and 150 ms latency / 200 Kbit/s download, median load was 4,393 ms and LCP 4,664 ms. These lab results exclude hosted API latency and physical-device measurements. See the [Phase 9.5 review](../PHASE9_5_REVIEW.md).

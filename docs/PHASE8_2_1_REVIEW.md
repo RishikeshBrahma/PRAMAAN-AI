@@ -58,3 +58,7 @@ Pattern matching can miss names, addresses, unusual identifiers and mixed script
 Retention thresholds trigger review only. The data owner authorizes deletion, and an authorized operator checks holds and references and records the decision. Preserve source grounding, submitted dossiers and necessary audit metadata. See [retention procedure](DATA_RETENTION_POLICY.md).
 
 Phase 9.5 readiness is conditional on hosted project and allowance verification, owner-approved task policies and retention periods, and provider data-handling review before enabling live processing. Phase 9.5 has not begun.
+
+## Phase 9.5 hosted follow-up
+
+The owner confirmed the development project and organization-wide Free allowances. Hosted private storage, access restrictions, sensitive input rejection and idempotent replay passed with synthetic evidence. See the [Phase 9.5 review](PHASE9_5_REVIEW.md) for the bounded verification and remaining migration blocker.

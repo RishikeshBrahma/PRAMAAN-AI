@@ -21,8 +21,10 @@ def test_supabase_verifier_checks_signature_claims_and_algorithm():
     def token(values):
         return jwt.encode(values, private, algorithm='ES256', headers={'kid': 'test'})
     assert verifier.subject(token(claims)) == user
+    assert verifier.subject(token({**claims, 'iat': now + timedelta(seconds=15)})) == user
     for changes in [{'aud': 'other'}, {'iss': 'https://other.test'}, {'role': 'service_role'},
-                    {'exp': now - timedelta(seconds=1)}, {'sub': 'invalid'}]:
+                    {'exp': now - timedelta(seconds=1)}, {'sub': 'invalid'},
+                    {'iat': now + timedelta(seconds=60)}, {'iat': 'invalid'}]:
         with pytest.raises(AppError) as error:
             verifier.subject(token({**claims, **changes}))
         assert error.value.status == 401

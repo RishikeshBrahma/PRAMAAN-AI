@@ -17,6 +17,7 @@ from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
 from app.storage.private import MemoryEvidenceStorage
 from app.task_packs.simulated.rectangle import rectangle
+from tests.synthetic_templates import ensure_template
 
 pytestmark = pytest.mark.skipif(os.getenv('RUN_POSTGRES_TESTS') != '1', reason='Requires explicit PostgreSQL test opt-in')
 
@@ -27,11 +28,10 @@ def test_intelligence_persistence_and_immutability_rollback():
         with engine.connect() as connection:
             outer = connection.begin()
             try:
-                supervisor_id, worker_id, template_id = uuid4(), uuid4(), uuid4()
+                supervisor_id, worker_id = uuid4(), uuid4()
                 connection.execute(insert(ProfileRow), [{'id': supervisor_id, 'role': 'supervisor'}, {'id': worker_id, 'role': 'worker'}])
                 fixture = rectangle()
-                connection.execute(insert(TemplateRow).values(id=template_id, version=1, name=fixture.name,
-                    simulated=True, approved=False, fields=fixture.fields, rules=fixture.rules, actions=fixture.actions))
+                template_id = ensure_template(connection, fixture)
                 factory = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode='create_savepoint')
                 repo = PostgresTaskRepository(factory, allow_simulated=True)
                 tasks = TaskService(repo)
@@ -40,7 +40,7 @@ def test_intelligence_persistence_and_immutability_rollback():
                 tasks.assign(supervisor, order.id, Assign(worker_id=worker_id), 'assign')
                 session = tasks.start(worker, order.id, 'start')
                 evidence = EvidenceService(repo, tasks, MemoryEvidenceStorage(), 1000)
-                record = evidence.ingest(worker, session.id, 'text', 'text', b'Synthetic length', text=True)
+                record = evidence.ingest(worker, session.id, 'text', 'text', b'Synthetic length', text=True, field_keys=['length'])
                 service = IntelligenceService(repo, tasks)
                 body = ObservationInput(field_key='length', raw_value=2000, unit='cm',
                     context=Context(asset_id='box', measurement_type='length', period='test'),

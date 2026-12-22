@@ -1,3 +1,4 @@
-import { parsePublicEnv } from './public-env'
-declare const __PUBLIC_CONFIG__: Record<string, unknown>
-export const publicEnv = parsePublicEnv(__PUBLIC_CONFIG__)
+import type { PublicEnv } from './public-env'
+// Vite validates this allowlisted configuration before serving or building.
+declare const __PUBLIC_CONFIG__: PublicEnv
+export const publicEnv = __PUBLIC_CONFIG__

@@ -36,3 +36,13 @@ for external processing. Offer manual entry when processing is prohibited.
 Treat redaction as incomplete and refer ambiguous cases for human review.
 Do not delete evidence or change retention without authorized review. Use
 synthetic fixtures and never enable live AI or hosted telemetry in tests.
+
+## Live frontend integration
+
+Use verified Supabase sessions and FastAPI profiles for authenticated
+navigation. Keep mock role switching within explicit synthetic previews.
+Never substitute mock data for failed authenticated requests. Clear
+user-scoped caches on sign-out and account changes. Expose only allowlisted
+public frontend configuration. Verify project identity and free allowance
+before hosted checks, and keep private evidence behind authorized API routes.
+Follow the Phase 9.5 checkpoint order and record unverified checks explicitly.

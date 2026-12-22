@@ -11,10 +11,12 @@ export default defineConfig(({ mode }) => {
       .filter((key) => env[key] !== undefined)
       .map((key) => [key, env[key]]),
   )
-  parsePublicEnv(publicConfig)
+  const validatedConfig = parsePublicEnv(publicConfig)
+  const browserConfig = validatedConfig.VITE_DATA_MODE === 'live'
+    ? validatedConfig : { VITE_DATA_MODE: 'mock' }
   return {
     envPrefix: [],
-    define: { __PUBLIC_CONFIG__: JSON.stringify(publicConfig) },
+    define: { __PUBLIC_CONFIG__: JSON.stringify(browserConfig) },
     plugins: [react(), tailwindcss()],
     test: {
       environment: 'jsdom',

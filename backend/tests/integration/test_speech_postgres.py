@@ -21,6 +21,7 @@ from app.services.speech import SpeechOptions, SpeechService
 from app.services.tasks import TaskService
 from app.storage.private import MemoryEvidenceStorage
 from app.task_packs.simulated.rectangle import rectangle
+from tests.synthetic_templates import ensure_template
 
 pytestmark = pytest.mark.skipif(os.getenv('RUN_POSTGRES_TESTS') != '1', reason='Requires explicit PostgreSQL test opt-in')
 
@@ -51,12 +52,11 @@ def test_transcript_provenance_and_replay_rollback():
         with engine.connect() as connection:
             outer = connection.begin()
             try:
-                supervisor_id, worker_id, template_id = uuid4(), uuid4(), uuid4()
+                supervisor_id, worker_id = uuid4(), uuid4()
                 connection.execute(insert(ProfileRow), [{'id': supervisor_id, 'role': 'supervisor'},
                                                         {'id': worker_id, 'role': 'worker'}])
                 fixture = rectangle()
-                connection.execute(insert(TemplateRow).values(id=template_id, version=1, name=fixture.name,
-                    simulated=True, approved=False, fields=fixture.fields, rules=fixture.rules, actions=fixture.actions))
+                template_id = ensure_template(connection, fixture)
                 factory = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode='create_savepoint')
                 repo = PostgresTaskRepository(factory, allow_simulated=True)
                 tasks = TaskService(repo)
@@ -64,7 +64,7 @@ def test_transcript_provenance_and_replay_rollback():
                 order = tasks.create_order(supervisor, CreateOrder(template_id=template_id, site='Synthetic', priority='low'), 'create')
                 tasks.assign(supervisor, order.id, Assign(worker_id=worker_id), 'assign')
                 session = tasks.start(worker, order.id, 'start')
-                original = EvidenceService(repo, tasks, storage, 100000).ingest(worker, session.id, 'audio', 'audio', audio.getvalue())
+                original = EvidenceService(repo, tasks, storage, 100000).ingest(worker, session.id, 'audio', 'audio', audio.getvalue(), field_keys=['length'])
                 speech = SpeechService(repo, tasks, IntelligenceService(repo, tasks), storage, router)
                 transcript = speech.transcribe(worker, session.id, original.id, SpeechOptions(consent=True), 'transcribe')
                 fresh_repo = PostgresTaskRepository(factory, allow_simulated=True)

@@ -96,3 +96,9 @@ The public demo never sets the sign-in marker or reads or writes the signed-in t
 | Audit visibility | GET /reports/{report_id}/audit | Local review history only; system-wide listing unavailable |
 
 Routes under `/manage/supervisor`, `/manage/expert` and `/manage/admin` require the matching preview role. Live authorization remains the backend's responsibility. See the [Phase 9.4 review](../PHASE9_4_REVIEW.md).
+
+## Phase 9.5 live integration
+
+Live mode connects the worker and management actions above to the existing backend. Roles come from `GET /me`; authorization remains enforced on each API request. Session inspection requires a known session ID because no order-to-session lookup is available. Assignment accepts a user UUID because no user directory is available. Global audit and administrative writes remain unavailable.
+
+Authenticated routes never fall back to synthetic fixtures. Public demo state remains isolated. Hosted report and review verification is blocked by the unapplied `0006_reports` migration. See the [review](../PHASE9_5_REVIEW.md) and [live integration guide](LIVE_API_INTEGRATION.md).

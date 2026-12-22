@@ -18,7 +18,9 @@ type JsonResponse<P extends keyof paths, M extends Method> =
         ? R[201] extends { content: { 'application/json': infer V } }
           ? V
           : never
-        : never
+        : 202 extends keyof R
+          ? R[202] extends { content: { 'application/json': infer V } } ? V : never
+          : never
     : never
 type JsonBody<P extends PathFor<'post'>> =
   Operation<P, 'post'> extends { requestBody: { content: { 'application/json': infer V } } }
@@ -48,6 +50,7 @@ async function request(
   method: Method,
   options: Options,
   body?: unknown,
+  binary = false,
 ): Promise<unknown> {
   if (!publicEnv.VITE_API_BASE_URL) throw new ApiError(0, 'API is not configured')
   const resolved = path.replace(/\{([^}]+)\}/g, (_, key: string) => {
@@ -55,43 +58,41 @@ async function request(
     if (!value) throw new ApiError(0, 'Missing path parameter')
     return encodeURIComponent(value)
   })
-  const timeout = AbortSignal.timeout(options.timeoutMs ?? 10000)
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 10000)
+  const cancel = () => controller.abort()
+  if (options.signal?.aborted) cancel()
+  options.signal?.addEventListener('abort', cancel, { once: true })
+  const signal = controller.signal
   const headers: Record<string, string> = { Authorization: 'Bearer ' + options.token }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const multipart = body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
-  let response: Response
   try {
-    response = await fetch(publicEnv.VITE_API_BASE_URL.replace(/\/$/, '') + resolved, {
+    const response = await fetch(publicEnv.VITE_API_BASE_URL.replace(/\/$/, '') + resolved, {
       method: method.toUpperCase(),
       headers,
       signal,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store',
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     })
-  } catch {
-    throw new ApiError(
-      0,
-      signal.aborted ? 'Request cancelled or timed out' : 'Network request failed',
-    )
-  }
-  if (!response.ok) {
-    let code: string | undefined
-    try {
-      const data: unknown = await response.json()
-      if (
-        typeof data === 'object' &&
-        data !== null &&
-        'code' in data &&
-        typeof data.code === 'string' &&
-        /^[a-zA-Z0-9_-]{1,64}$/.test(data.code)
-      )
-        code = data.code
-    } catch {
-      /* Non-JSON errors use the same safe message. */
+    if (!response.ok) {
+      let code: string | undefined
+      try {
+        const data: unknown = await response.json()
+        if (typeof data === 'object' && data !== null && 'code' in data &&
+            typeof data.code === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(data.code)) code = data.code
+      } catch { /* Non-JSON errors use the same safe message. */ }
+      throw new ApiError(response.status, 'Request failed', code)
     }
-    throw new ApiError(response.status, 'Request failed', code)
+    return await (binary ? response.blob() : response.json())
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(0, signal.aborted ? 'Request cancelled or timed out' : 'Network request failed')
+  } finally {
+    clearTimeout(timeout)
+    options.signal?.removeEventListener('abort', cancel)
   }
-  return response.json()
 }
 
 // Explicit calls only. The Phase 9.2 screens use local fixtures.
@@ -107,4 +108,20 @@ export async function apiPost<P extends PathFor<'post'>>(
   options: Options,
 ): Promise<JsonResponse<P, 'post'>> {
   return (await request(path, 'post', options, body)) as JsonResponse<P, 'post'>
+}
+
+export async function apiAction<P extends PathFor<'post'>>(
+  path: P, options: Options,
+): Promise<JsonResponse<P, 'post'>> {
+  return (await request(path, 'post', options)) as JsonResponse<P, 'post'>
+}
+
+export async function apiUpload(
+  path: '/sessions/{session_id}/evidence', body: FormData, options: Options,
+) {
+  return request(path, 'post', options, body) as Promise<import('./generated').components['schemas']['Evidence']>
+}
+
+export async function apiDownload<P extends PathFor<'get'>>(path: P, options: Options): Promise<Blob> {
+  return request(path, 'get', options, undefined, true) as Promise<Blob>
 }

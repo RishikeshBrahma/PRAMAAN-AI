@@ -3,12 +3,12 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
-from app.models.persistence import (AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow, ReportRow, ReviewRow,
+from app.models.persistence import (Base, SCHEMA, AssignmentRow, AuditRow, EvidenceRow, IdempotencyRow, OrderRow, ReportRow, ReviewRow,
                                     ObservationRow, ProfileRow, SessionRow, SnapshotRow, TemplateRow)
 from app.reports.schemas import AuditReference, Report, ReviewResult
 from app.intelligence.schemas import Observation, Snapshot
@@ -27,7 +27,11 @@ class PostgresTaskRepository:
         try:
             with self._db() as db:
                 db.execute(select(ProfileRow.id).limit(1))
-            return True
+                tables = set(db.scalars(text(
+                    'SELECT table_name FROM information_schema.tables WHERE table_schema = :schema'
+                ), {'schema': SCHEMA}))
+                required = {table.name for table in Base.metadata.tables.values() if table.schema == SCHEMA}
+                return required <= tables
         except SQLAlchemyError:
             return False
 

@@ -42,3 +42,7 @@ visual assets yet. Request original logo/icon exports before final visual signof
 - `DossierDetail` and `ReviewForm` present version-bound evidence, source links, historical comparisons and decisions.
 - `TemplateDetail`, `RolesView`, `ProvidersView` and `AuditView` provide read-only administrative views.
 - `RoleSwitcher` changes the synthetic identity within the shared signed-in store. Public demo state remains separate.
+
+## Phase 9.5 live integration
+
+`LiveAuthProvider` owns the verified session and backend profile. `LiveRoutes` mounts the live workspaces without a preview role switcher. `LiveTask` and `LiveManagement` reuse the shared presentation components and query the authorized API. Live task and review state is refreshed from the server after mutations. Mock workspaces remain available only in mock mode.

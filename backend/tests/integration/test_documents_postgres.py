@@ -20,6 +20,7 @@ from app.services.intelligence import IntelligenceService
 from app.services.tasks import TaskService
 from app.storage.private import MemoryEvidenceStorage
 from app.task_packs.simulated.rectangle import rectangle
+from tests.synthetic_templates import ensure_template
 
 pytestmark = pytest.mark.skipif(os.getenv('RUN_POSTGRES_TESTS') != '1', reason='Requires explicit PostgreSQL test opt-in')
 
@@ -31,13 +32,12 @@ def test_document_persistence_and_reviewer_rollback():
         with engine.connect() as connection:
             outer = connection.begin()
             try:
-                supervisor_id, worker_id, expert_id, template_id = (uuid4() for _ in range(4))
+                supervisor_id, worker_id, expert_id = (uuid4() for _ in range(3))
                 connection.execute(insert(ProfileRow), [
                     {'id': supervisor_id, 'role': 'supervisor'}, {'id': worker_id, 'role': 'worker'},
                     {'id': expert_id, 'role': 'expert'}])
                 fixture = rectangle()
-                connection.execute(insert(TemplateRow).values(id=template_id, version=1, name=fixture.name,
-                    simulated=True, approved=False, fields=fixture.fields, rules=fixture.rules, actions=fixture.actions))
+                template_id = ensure_template(connection, fixture)
                 factory = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode='create_savepoint')
                 repo = PostgresTaskRepository(factory, allow_simulated=True)
                 tasks = TaskService(repo)
@@ -51,7 +51,7 @@ def test_document_persistence_and_reviewer_rollback():
                     pdf.new_page().insert_text((40, 60), 'length: 13 m')
                     data = pdf.tobytes()
                 evidence = EvidenceService(repo, tasks, storage, settings.max_upload_bytes).ingest(
-                    worker, session.id, 'pdf', 'document', data, declared_mime='application/pdf')
+                    worker, session.id, 'pdf', 'document', data, declared_mime='application/pdf', field_keys=['length'])
 
                 def service(repository):
                     task_service = TaskService(repository)
