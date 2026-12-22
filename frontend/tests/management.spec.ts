@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
-const shots = path.resolve('../docs/frontend/phase9_4_screenshots')
+const shots = path.resolve(process.env.PLAYWRIGHT_SCREENSHOT_DIR || '../docs/frontend/phase9_4_screenshots')
 async function signIn(page: Page, role = 'worker') {
   await page.goto('/login')
   await page.getByLabel('Email address').fill('preview@example.com')
@@ -16,8 +16,12 @@ async function switchRole(page: Page, role: string) {
 async function screenshot(page: Page, name: string, heading: string) {
   await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible()
   await mkdir(shots, { recursive: true })
+  const viewport = page.viewportSize()
+  if (process.env.PLAYWRIGHT_SCREENSHOT_DIR) await page.setViewportSize({ width: 390, height: 844 })
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: path.join(shots, name + '.png'), fullPage: true })
+  const filename = process.env.PLAYWRIGHT_SCREENSHOT_DIR ? name.replace(/-1440$/, '-390') : name
+  await page.screenshot({ path: path.join(shots, filename + '.png'), fullPage: true })
+  if (viewport) await page.setViewportSize(viewport)
 }
 async function addDocument(page: Page, name: string, content: string) {
   await page.getByRole('link', { name: 'Open recommended action' }).click()

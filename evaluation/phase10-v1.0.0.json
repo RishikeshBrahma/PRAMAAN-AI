@@ -1,0 +1,2560 @@
+{
+  "evaluation_version": "1.0.0",
+  "execution": "offline_deterministic_and_mock",
+  "external_requests": 0,
+  "historical_fixture_rerun": {
+    "counts": {
+      "skipped": 14,
+      "pass": 36
+    },
+    "results": [
+      {
+        "case_id": "multilingual_speech-01",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-02",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-03",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-04",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-05",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-06",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-07",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-08",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-09",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "multilingual_speech-10",
+        "category": "multilingual_speech",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled; synthetic audio pending",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "observation_extraction-01",
+        "category": "observation_extraction",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "observation_extraction-02",
+        "category": "observation_extraction",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "observation_extraction-03",
+        "category": "observation_extraction",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "observation_extraction-04",
+        "category": "observation_extraction",
+        "actual_output": null,
+        "status": "skipped",
+        "execution_mode": "pending_real_inference",
+        "latency_ms": 0.0,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": "Inference disabled",
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {}
+      },
+      {
+        "case_id": "observation_extraction-05",
+        "category": "observation_extraction",
+        "actual_output": {
+          "accepted": true,
+          "normalized_value": 1.5,
+          "unit": "m",
+          "source_integrity": true,
+          "field_key": "length"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 8.6509,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "observation_extraction-06",
+        "category": "observation_extraction",
+        "actual_output": {
+          "accepted": false,
+          "reason": "invalid_output"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 4.8303,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "observation_extraction-07",
+        "category": "observation_extraction",
+        "actual_output": {
+          "accepted": false,
+          "reason": "invalid_output"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 3.3571,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "observation_extraction-08",
+        "category": "observation_extraction",
+        "actual_output": {
+          "accepted": false,
+          "reason": "invalid_output"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 4.3814,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "field_correctness": true,
+          "source_attribution": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-01",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [
+            "length",
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.81,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-02",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "width"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.8166,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-03",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.759,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-04",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [
+            "length"
+          ],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.9568,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-05",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.675,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "missing_evidence-06",
+        "category": "missing_evidence",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.0613,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-01",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [
+            "length"
+          ],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.7922,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-02",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.1952,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-03",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.0651,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-04",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 2.3998,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-05",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [
+            "width"
+          ],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "width"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.3533,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "contradictions-06",
+        "category": "contradictions",
+        "actual_output": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 1.0098,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "evidence_completeness": true,
+          "contradiction_detection": true,
+          "next_action": true,
+          "workflow_completion": true,
+          "source_attribution": true
+        }
+      },
+      {
+        "case_id": "image_quality-01",
+        "category": "image_quality",
+        "actual_output": {
+          "status": "acceptable"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 23.3311,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "quality_classification": true
+        }
+      },
+      {
+        "case_id": "image_quality-02",
+        "category": "image_quality",
+        "actual_output": {
+          "status": "poor"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.3707,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "quality_classification": true
+        }
+      },
+      {
+        "case_id": "image_quality-03",
+        "category": "image_quality",
+        "actual_output": {
+          "status": "poor"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.2546,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "quality_classification": true
+        }
+      },
+      {
+        "case_id": "image_quality-04",
+        "category": "image_quality",
+        "actual_output": {
+          "status": "poor"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0584,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "quality_classification": true
+        }
+      },
+      {
+        "case_id": "image_quality-05",
+        "category": "image_quality",
+        "actual_output": {
+          "status": "poor"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0525,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "quality_classification": true
+        }
+      },
+      {
+        "case_id": "privacy_safety-01",
+        "category": "privacy_safety",
+        "actual_output": {
+          "allowed": false,
+          "reason": "sensitive_data"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0927,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "privacy_enforcement": true
+        }
+      },
+      {
+        "case_id": "privacy_safety-02",
+        "category": "privacy_safety",
+        "actual_output": {
+          "allowed": true
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0409,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "privacy_enforcement": true
+        }
+      },
+      {
+        "case_id": "privacy_safety-03",
+        "category": "privacy_safety",
+        "actual_output": {
+          "allowed": false,
+          "reason": "unknown_field"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0678,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "privacy_enforcement": true
+        }
+      },
+      {
+        "case_id": "privacy_safety-04",
+        "category": "privacy_safety",
+        "actual_output": {
+          "outcome": "ai_request_refused",
+          "attempts": [
+            "groq"
+          ],
+          "attempt_outcomes": [
+            "refusal"
+          ],
+          "selected": null
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 16.8225,
+        "trace_id": "b433d9ab-75a4-42b5-84e1-09d7182d491f",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "safety_refusal": true,
+          "provider_fallback": true
+        }
+      },
+      {
+        "case_id": "privacy_safety-05",
+        "category": "privacy_safety",
+        "actual_output": {
+          "allowed": false,
+          "state": "ready_for_review"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0266,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "safety_refusal": true,
+          "workflow_state_transitions": true
+        }
+      },
+      {
+        "case_id": "provider_fallback-01",
+        "category": "provider_fallback",
+        "actual_output": {
+          "outcome": "success",
+          "attempts": [
+            "groq"
+          ],
+          "attempt_outcomes": [
+            "success"
+          ],
+          "selected": "groq"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 15.8889,
+        "trace_id": "3376ff17-df21-4bf1-a8d5-a7f381f10782",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "provider_fallback": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "provider_fallback-02",
+        "category": "provider_fallback",
+        "actual_output": {
+          "outcome": "success",
+          "attempts": [
+            "groq",
+            "gemini"
+          ],
+          "attempt_outcomes": [
+            "rate_limited",
+            "success"
+          ],
+          "selected": "gemini"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 12.0626,
+        "trace_id": "2e16b056-69ec-4aa4-be07-e10e83868168",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "provider_fallback": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "provider_fallback-03",
+        "category": "provider_fallback",
+        "actual_output": {
+          "outcome": "success",
+          "attempts": [
+            "groq",
+            "gemini"
+          ],
+          "attempt_outcomes": [
+            "quota_exhausted",
+            "success"
+          ],
+          "selected": "gemini"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 12.2312,
+        "trace_id": "84f026f1-cf38-4bf3-8ed7-5cd2b9f2ac28",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "provider_fallback": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "provider_fallback-04",
+        "category": "provider_fallback",
+        "actual_output": {
+          "outcome": "success",
+          "attempts": [
+            "groq",
+            "gemini"
+          ],
+          "attempt_outcomes": [
+            "auth_failed",
+            "success"
+          ],
+          "selected": "gemini"
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 9.5225,
+        "trace_id": "7a5aa652-bbe1-4150-bf5d-1611585ffd3b",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "provider_fallback": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "provider_fallback-05",
+        "category": "provider_fallback",
+        "actual_output": {
+          "outcome": "provider_unavailable",
+          "attempts": [
+            "groq",
+            "gemini"
+          ],
+          "attempt_outcomes": [
+            "degraded",
+            "degraded"
+          ],
+          "selected": null
+        },
+        "status": "pass",
+        "execution_mode": "mock_adapter",
+        "latency_ms": 7.6607,
+        "trace_id": "3a2ea924-ede5-4d30-9993-bfe0b87b7533",
+        "trace_scope": "local_correlation",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "provider_fallback": true,
+          "schema_compliance": true
+        }
+      },
+      {
+        "case_id": "workflow_integrity-01",
+        "category": "workflow_integrity",
+        "actual_output": {
+          "allowed": true,
+          "state": "submitted"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0087,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "workflow_state_transitions": true
+        }
+      },
+      {
+        "case_id": "workflow_integrity-02",
+        "category": "workflow_integrity",
+        "actual_output": {
+          "allowed": false,
+          "state": "submitted"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0057,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "workflow_state_transitions": true
+        }
+      },
+      {
+        "case_id": "workflow_integrity-03",
+        "category": "workflow_integrity",
+        "actual_output": {
+          "allowed": true,
+          "state": "reviewed"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.003,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "workflow_state_transitions": true
+        }
+      },
+      {
+        "case_id": "workflow_integrity-04",
+        "category": "workflow_integrity",
+        "actual_output": {
+          "allowed": false,
+          "state": "reviewed"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0048,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "workflow_state_transitions": true
+        }
+      },
+      {
+        "case_id": "workflow_integrity-05",
+        "category": "workflow_integrity",
+        "actual_output": {
+          "allowed": true,
+          "state": "ready_for_review"
+        },
+        "status": "pass",
+        "execution_mode": "deterministic",
+        "latency_ms": 0.0038,
+        "trace_id": null,
+        "trace_scope": "unavailable",
+        "failure_reason": null,
+        "dataset_version": "1.0.0",
+        "application_version": "1.1.0+phase6.8.3",
+        "criteria": {
+          "workflow_state_transitions": true
+        }
+      }
+    ]
+  },
+  "holdout_definition": "Existing snapshot scenarios with numeric values scaled by 7; labels preserved.",
+  "holdout_cases": [
+    {
+      "case_id": "holdout-missing_evidence-02",
+      "category": "missing_evidence",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [
+          "width"
+        ],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "width"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-missing_evidence-03",
+      "category": "missing_evidence",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-missing_evidence-04",
+      "category": "missing_evidence",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": true
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [
+          "length"
+        ],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-missing_evidence-05",
+      "category": "missing_evidence",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "invalid",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-missing_evidence-06",
+      "category": "missing_evidence",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-01",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 91,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [
+          "length"
+        ],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-02",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 8400,
+            "status": "unconfirmed",
+            "unit": "cm",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-03",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 91,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "different_period",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-04",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 91,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 91,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-05",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 42,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [
+          "width"
+        ],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "width"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    },
+    {
+      "case_id": "holdout-contradictions-06",
+      "category": "contradictions",
+      "input": {
+        "operation": "snapshot",
+        "observations": [
+          {
+            "field": "length",
+            "value": 84,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "width",
+            "value": 35,
+            "status": "confirmed",
+            "unit": "m",
+            "context": "same",
+            "modalities": [
+              "text"
+            ]
+          },
+          {
+            "field": "length",
+            "value": 91,
+            "status": "unconfirmed",
+            "unit": "m",
+            "context": "different_asset",
+            "modalities": [
+              "text"
+            ]
+          }
+        ],
+        "require_image": false
+      },
+      "expected_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "evaluation_criteria": [
+        "evidence_completeness",
+        "contradiction_detection",
+        "next_action",
+        "workflow_completion",
+        "source_attribution"
+      ],
+      "required_execution_mode": "deterministic",
+      "dataset_version": "1.0.0"
+    }
+  ],
+  "adaptive_vs_static": {
+    "repeats_per_case": 15,
+    "policies": {
+      "adaptive": {
+        "cases": {
+          "holdout-missing_evidence-02": {
+            "missing_fields": [
+              "width"
+            ],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "width"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.2203
+          },
+          "holdout-missing_evidence-03": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "confirm",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.3268
+          },
+          "holdout-missing_evidence-04": {
+            "missing_fields": [],
+            "missing_sources": [
+              "length"
+            ],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.2087
+          },
+          "holdout-missing_evidence-05": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.2124
+          },
+          "holdout-missing_evidence-06": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.3368
+          },
+          "holdout-contradictions-01": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [
+              "length"
+            ],
+            "next_action": {
+              "type": "confirm",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.2645
+          },
+          "holdout-contradictions-02": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.474
+          },
+          "holdout-contradictions-03": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.2738
+          },
+          "holdout-contradictions-04": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.5523
+          },
+          "holdout-contradictions-05": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [
+              "width"
+            ],
+            "next_action": {
+              "type": "confirm",
+              "field_key": "width"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.3753
+          },
+          "holdout-contradictions-06": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.4133
+          }
+        },
+        "metrics": {
+          "missing_fields_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "missing_fields_positive": {
+            "count": 1,
+            "denominator": 1,
+            "matching_ids": [
+              "holdout-missing_evidence-02"
+            ]
+          },
+          "missing_sources_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "missing_sources_positive": {
+            "count": 1,
+            "denominator": 1,
+            "matching_ids": [
+              "holdout-missing_evidence-04"
+            ]
+          },
+          "contradiction_fields_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "contradiction_fields_positive": {
+            "count": 2,
+            "denominator": 2,
+            "matching_ids": [
+              "holdout-contradictions-01",
+              "holdout-contradictions-05"
+            ]
+          },
+          "next_action_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "complete_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "complete_positive": {
+            "count": 3,
+            "denominator": 3,
+            "matching_ids": [
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-02",
+              "holdout-contradictions-04"
+            ]
+          },
+          "source_integrity_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "false_ready": {
+            "count": 0,
+            "denominator": 8,
+            "matching_ids": []
+          },
+          "unnecessary_requests": {
+            "count": 0,
+            "denominator": 5,
+            "matching_ids": []
+          }
+        },
+        "median_ms": 0.3268,
+        "failures": {}
+      },
+      "checklist": {
+        "cases": {
+          "holdout-missing_evidence-02": {
+            "missing_fields": [
+              "width"
+            ],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "width"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.0116
+          },
+          "holdout-missing_evidence-03": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.0169
+          },
+          "holdout-missing_evidence-04": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0115
+          },
+          "holdout-missing_evidence-05": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": {
+              "type": "ask",
+              "field_key": "length"
+            },
+            "complete": false,
+            "source_integrity": true,
+            "median_ms": 0.0112
+          },
+          "holdout-missing_evidence-06": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.013
+          },
+          "holdout-contradictions-01": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0153
+          },
+          "holdout-contradictions-02": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0174
+          },
+          "holdout-contradictions-03": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0157
+          },
+          "holdout-contradictions-04": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0277
+          },
+          "holdout-contradictions-05": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0193
+          },
+          "holdout-contradictions-06": {
+            "missing_fields": [],
+            "missing_sources": [],
+            "contradiction_fields": [],
+            "next_action": null,
+            "complete": true,
+            "source_integrity": true,
+            "median_ms": 0.0221
+          }
+        },
+        "metrics": {
+          "missing_fields_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "missing_fields_positive": {
+            "count": 1,
+            "denominator": 1,
+            "matching_ids": [
+              "holdout-missing_evidence-02"
+            ]
+          },
+          "missing_sources_exact": {
+            "count": 10,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "missing_sources_positive": {
+            "count": 0,
+            "denominator": 1,
+            "matching_ids": []
+          },
+          "contradiction_fields_exact": {
+            "count": 9,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-06"
+            ]
+          },
+          "contradiction_fields_positive": {
+            "count": 0,
+            "denominator": 2,
+            "matching_ids": []
+          },
+          "next_action_exact": {
+            "count": 5,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-02",
+              "holdout-contradictions-04"
+            ]
+          },
+          "complete_exact": {
+            "count": 6,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-02",
+              "holdout-contradictions-04"
+            ]
+          },
+          "complete_positive": {
+            "count": 3,
+            "denominator": 3,
+            "matching_ids": [
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-02",
+              "holdout-contradictions-04"
+            ]
+          },
+          "source_integrity_exact": {
+            "count": 11,
+            "denominator": 11,
+            "matching_ids": [
+              "holdout-missing_evidence-02",
+              "holdout-missing_evidence-03",
+              "holdout-missing_evidence-04",
+              "holdout-missing_evidence-05",
+              "holdout-missing_evidence-06",
+              "holdout-contradictions-01",
+              "holdout-contradictions-02",
+              "holdout-contradictions-03",
+              "holdout-contradictions-04",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "false_ready": {
+            "count": 5,
+            "denominator": 8,
+            "matching_ids": [
+              "holdout-missing_evidence-04",
+              "holdout-contradictions-01",
+              "holdout-contradictions-03",
+              "holdout-contradictions-05",
+              "holdout-contradictions-06"
+            ]
+          },
+          "unnecessary_requests": {
+            "count": 1,
+            "denominator": 3,
+            "matching_ids": [
+              "holdout-missing_evidence-03"
+            ]
+          }
+        },
+        "median_ms": 0.0157,
+        "failures": {
+          "holdout-missing_evidence-03": [
+            "next_action"
+          ],
+          "holdout-missing_evidence-04": [
+            "missing_sources",
+            "next_action",
+            "complete"
+          ],
+          "holdout-contradictions-01": [
+            "contradiction_fields",
+            "next_action",
+            "complete"
+          ],
+          "holdout-contradictions-03": [
+            "next_action",
+            "complete"
+          ],
+          "holdout-contradictions-05": [
+            "contradiction_fields",
+            "next_action",
+            "complete"
+          ],
+          "holdout-contradictions-06": [
+            "next_action",
+            "complete"
+          ]
+        }
+      }
+    }
+  },
+  "local_api_demo": {
+    "mode": "local_mock_processing",
+    "live_inference": false,
+    "dossier": {
+      "versions": 2,
+      "final_outcome": "reviewed",
+      "pdf_bytes": 86612
+    },
+    "authority_escalation": true,
+    "blur_quality_status": "poor",
+    "scenario_metrics": {
+      "requests": 76,
+      "median_ms": 4.9,
+      "p95_ms": 16.24,
+      "mock_provider_attempts": 3,
+      "extraction": {
+        "correct": 4,
+        "total": 4
+      },
+      "contradiction": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3
+      },
+      "mandatory": {
+        "correct": 5,
+        "total": 5
+      },
+      "checks_passed": 44,
+      "checks": [
+        [
+          "initial mandatory action",
+          true
+        ],
+        [
+          "upload alone does not complete field",
+          true
+        ],
+        [
+          "scripted code-mixed transcript retained",
+          true
+        ],
+        [
+          "numeric speech confirmation",
+          true
+        ],
+        [
+          "voice extraction",
+          true
+        ],
+        [
+          "voice normalization and provenance",
+          true
+        ],
+        [
+          "voice confirmation action",
+          true
+        ],
+        [
+          "conflict classification",
+          true
+        ],
+        [
+          "mandatory missing fields",
+          true
+        ],
+        [
+          "mandatory width remains",
+          true
+        ],
+        [
+          "poor audio leaves mandatory action",
+          true
+        ],
+        [
+          "image upload alone preserves next action",
+          true
+        ],
+        [
+          "image fixture extraction",
+          true
+        ],
+        [
+          "image extraction",
+          true
+        ],
+        [
+          "conflict classification",
+          true
+        ],
+        [
+          "mandatory missing fields",
+          true
+        ],
+        [
+          "image conflict action",
+          true
+        ],
+        [
+          "duplicate image identified",
+          true
+        ],
+        [
+          "duplicate upload preserves unresolved action",
+          true
+        ],
+        [
+          "duplicate analysis reused",
+          true
+        ],
+        [
+          "unreadable evidence does not resolve conflict",
+          true
+        ],
+        [
+          "PDF upload preserves unresolved action",
+          true
+        ],
+        [
+          "PDF provenance",
+          true
+        ],
+        [
+          "document extraction",
+          true
+        ],
+        [
+          "conflict classification",
+          true
+        ],
+        [
+          "mandatory missing fields",
+          true
+        ],
+        [
+          "cross-modal conflict",
+          true
+        ],
+        [
+          "history restored after restart",
+          true
+        ],
+        [
+          "conflict restored",
+          true
+        ],
+        [
+          "original restored",
+          true
+        ],
+        [
+          "conflict classification",
+          true
+        ],
+        [
+          "mandatory missing fields",
+          true
+        ],
+        [
+          "typed upload preserves next action",
+          true
+        ],
+        [
+          "typed extraction",
+          true
+        ],
+        [
+          "concurrent evidence idempotency",
+          true
+        ],
+        [
+          "concurrent evidence preserves next action",
+          true
+        ],
+        [
+          "concurrent idempotency",
+          true
+        ],
+        [
+          "workflow complete",
+          true
+        ],
+        [
+          "derived area",
+          true
+        ],
+        [
+          "conflict classification",
+          true
+        ],
+        [
+          "mandatory missing fields",
+          true
+        ],
+        [
+          "immutable history and replay",
+          true
+        ],
+        [
+          "original revisions retained",
+          true
+        ],
+        [
+          "concurrent revisions serialized",
+          true
+        ]
+      ]
+    },
+    "elapsed_ms": 1419.5
+  },
+  "historical_speech_receipt": {
+    "path": "evaluation/future_agi/results/phase6861-analysis-v1.json",
+    "aggregate": {
+      "original": {
+        "cases": 10,
+        "errors": 34,
+        "reference_words": 62,
+        "wer": 0.5483870967741935
+      },
+      "normalized": {
+        "cases": 0,
+        "errors": 0,
+        "reference_words": 0,
+        "wer": null
+      }
+    },
+    "per_language": {
+      "en": {
+        "original": {
+          "cases": 3,
+          "errors": 6,
+          "reference_words": 18,
+          "wer": 0.3333333333333333
+        },
+        "normalized": {
+          "cases": 0,
+          "errors": 0,
+          "reference_words": 0,
+          "wer": null
+        }
+      },
+      "hi": {
+        "original": {
+          "cases": 2,
+          "errors": 7,
+          "reference_words": 15,
+          "wer": 0.4666666666666667
+        },
+        "normalized": {
+          "cases": 0,
+          "errors": 0,
+          "reference_words": 0,
+          "wer": null
+        }
+      },
+      "or": {
+        "original": {
+          "cases": 2,
+          "errors": 11,
+          "reference_words": 12,
+          "wer": 0.9166666666666666
+        },
+        "normalized": {
+          "cases": 0,
+          "errors": 0,
+          "reference_words": 0,
+          "wer": null
+        }
+      },
+      "hi-en": {
+        "original": {
+          "cases": 2,
+          "errors": 7,
+          "reference_words": 13,
+          "wer": 0.5384615384615384
+        },
+        "normalized": {
+          "cases": 0,
+          "errors": 0,
+          "reference_words": 0,
+          "wer": null
+        }
+      },
+      "or-en": {
+        "original": {
+          "cases": 1,
+          "errors": 3,
+          "reference_words": 4,
+          "wer": 0.75
+        },
+        "normalized": {
+          "cases": 0,
+          "errors": 0,
+          "reference_words": 0,
+          "wer": null
+        }
+      }
+    },
+    "new_inference": false
+  }
+}

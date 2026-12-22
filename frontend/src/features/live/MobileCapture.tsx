@@ -42,12 +42,16 @@ export function MobileCapture({ onFile, busy }: { onFile: (file: File | null, ki
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     alive.current = true
+    const generationRef = generation
+    const recorderRef = recorder
+    const streamRef = stream
+    const timerRef = timer
     return () => {
       alive.current = false
-      generation.current++
-      if (timer.current) clearTimeout(timer.current)
-      if (recorder.current?.state === 'recording') recorder.current.stop()
-      stream.current?.getTracks().forEach(t => t.stop())
+      generationRef.current++
+      if (timerRef.current) clearTimeout(timerRef.current)
+      if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+      streamRef.current?.getTracks().forEach(t => t.stop())
     }
   }, [])
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
