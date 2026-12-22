@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid5, NAMESPACE_URL
 
+from app.ai.observability import observed
 from app.core.errors import AppError
 from app.intelligence import workflow
 from app.reports.schemas import (AuditReference, EvidenceReference, Report, Review, ReviewResult,
@@ -18,8 +19,10 @@ LIMITATIONS = (
 class ReportService:
     def __init__(self, tasks: TaskService, intelligence: IntelligenceService):
         self.tasks, self.intelligence = tasks, intelligence
+        self.obs = intelligence.observability
         self.repo = tasks.repository
 
+    @observed('dossier.generate')
     def _build(self, actor: Profile, sid: UUID, session: Session, *, submitted: bool) -> Report:
         order = self.tasks._order(session.order_id).order
         template, _, _ = self.intelligence._template(session)
@@ -109,6 +112,7 @@ class ReportService:
                     result.append(reports[-1])
         return result
 
+    @observed('expert.review')
     def review(self, actor: Profile, rid: UUID, body: Review, key: str) -> ReviewResult:
         self.tasks._role(actor, 'expert')
         report = self.get(actor, rid)

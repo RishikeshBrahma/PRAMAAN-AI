@@ -51,6 +51,9 @@ def decide(candidates: list[Candidate], completed: set[str], issues: list[Issue]
            role: str, attempts: dict[str, int], max_attempts: int = 2) -> tuple[Action | None, PlanningTrace]:
     if not issues:
         return None, PlanningTrace()
+    if any(i.code in {'safety', 'authorization', 'privacy_policy', 'irrecoverable'} for i in issues):
+        return Action(type='escalate', instruction='Request qualified review.',
+                      reason='A mandatory review condition is present.'), PlanningTrace()
     entries = []
     permitted = []
     for candidate in candidates:
@@ -65,6 +68,9 @@ def decide(candidates: list[Candidate], completed: set[str], issues: list[Issue]
                     'missing', 'invalid', 'context_clarification', 'source_required', 'contradiction',
                     'insufficient_quality'} for i in matching)):
             reason = 'issue_not_applicable'
+        elif candidate.action.type == 'confirm' and any(
+                i.field_key == candidate.action.field_key and i.code == 'invalid' for i in issues):
+            reason = 'issue_not_applicable'
         elif not set(candidate.prerequisites) <= completed:
             reason = 'prerequisite'
         elif attempts.get(candidate.id, 0) >= max_attempts:
@@ -77,7 +83,9 @@ def decide(candidates: list[Candidate], completed: set[str], issues: list[Issue]
             impact=candidate.impact, cost=candidate.cost, eligible=reason == 'eligible', reason=reason, score=score))
     trace = PlanningTrace(entries=tuple(entries))
     if not permitted:
-        pending = next((i for i in issues if i.code == 'unconfirmed'), None)
+        pending = next((i for i in issues if i.code == 'unconfirmed'
+                        and all(other.code == 'unconfirmed' for other in issues
+                                if other.field_key == i.field_key)), None)
         if role == 'worker' and pending and any(c.role == role and c.action.field_key == pending.field_key
                 and set(c.prerequisites) <= completed for c in candidates):
             return Action(type='confirm', field_key=pending.field_key, instruction='Review the recorded observation.',
@@ -93,12 +101,35 @@ def plan(candidates: list[Candidate], completed: set[str], issues: list[Issue], 
 
 
 def plan_snapshot(actions: list[dict], fields: list[FieldSpec], snapshot: Snapshot,
-                  observations: list[Observation]) -> tuple[Action | None, Snapshot]:
+                  observations: list[Observation], *, permitted_modalities: tuple[str, ...] = (),
+                  failed_images: dict[str, int] | None = None) -> tuple[Action | None, Snapshot]:
     candidates = candidates_for(actions, fields)
+    # Older approved templates may declare an image requirement while their
+    # existing ask action only lists "missing". Reuse that action's authority,
+    # prerequisites and retry budget. Never invent a collection permission.
+    missing_sources = {i.field_key for i in snapshot.issues if i.code == 'source_required'}
+    specs = {f.key: f for f in fields}
+    for index, candidate in enumerate(candidates):
+        key = candidate.action.field_key
+        field = specs.get(key)
+        if (key in missing_sources and field and field.source_modalities == ('image',)
+                and 'image' in permitted_modalities
+                and all(i.code in {'source_required', 'missing', 'unconfirmed', 'invalid',
+                                   'context_clarification', 'contradiction', 'rule_unknown'}
+                        for i in snapshot.issues)
+                and all(i.code in {'source_required', 'rule_unknown'} for i in snapshot.issues if i.field_key == key)
+                and candidate.action.type == 'ask'
+                and 'missing' in candidate.issue_codes and 'source_required' not in candidate.issue_codes):
+            action = candidate.action.model_copy(update={
+                'instruction': 'Provide a clear image supporting the recorded field.',
+                'reason': 'Required image source is missing.'})
+            candidates[index] = candidate.model_copy(update={
+                'action': action, 'issue_codes': (*candidate.issue_codes, 'source_required')})
     attempts = {}
     for candidate in candidates:
         if candidate.action.type in {'ask', 'recapture', 'request_document'}:
             field = next((f for f in fields if f.key == candidate.action.field_key), None)
-            attempts[candidate.id] = failed_collections(field, observations) if field else 0
+            attempts[candidate.id] = (failed_collections(field, observations)
+                + (failed_images or {}).get(field.key, 0)) if field else 0
     action, trace = decide(candidates, set(snapshot.canonical), list(snapshot.issues), role='worker', attempts=attempts)
     return action, snapshot.model_copy(update={'planning': trace})

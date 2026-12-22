@@ -251,13 +251,13 @@ class ProviderRouter:
                             timeout=min(attempt_budget, self.settings.provider_attempt_timeout_seconds))
                         empty_candidates = result.payload == {'candidates': []}
                         if not set(result.source_ids) <= set(request.source_ids) or (request.source_ids and not result.source_ids and not empty_candidates):
-                            raise AdapterFailure(kind='invalid_output')
+                            raise AdapterFailure(kind='invalid_output', detail='structured_validation')
                         if isinstance(result.payload, dict) and not set(result.payload) <= set(schema.model_fields):
                             raise AdapterFailure(kind='invalid_output')
                         try:
                             value = schema.model_validate(result.payload)
                         except ValidationError:
-                            raise AdapterFailure(kind='invalid_output') from None
+                            raise AdapterFailure(kind='invalid_output', detail='structured_validation') from None
                     except (AdapterFailure, TimeoutError) as exc:
                         failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                         category, _ = classify(provider, failure, self.registry.clock())
@@ -282,7 +282,7 @@ class ProviderRouter:
             except (AdapterFailure, TimeoutError) as exc:
                 failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                 category, impact = classify(provider, failure, self.registry.clock())
-                run.attempt(registration.scope, category, (time.monotonic() - attempt_started) * 1000)
+                run.attempt(registration.scope, category, (time.monotonic() - attempt_started) * 1000, failure=failure)
                 if impact:
                     if impact.status in {Status.AUTH_FAILED, Status.QUOTA_EXHAUSTED} or (
                             provider == 'freemodel' and impact.status == Status.RATE_LIMITED):

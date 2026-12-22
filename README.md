@@ -73,3 +73,5 @@ The [Phase 6.6 review](docs/PHASE6_6_REVIEW.md) includes an isolated PostgreSQL 
 Phase 8 adds versioned JSON, HTML and PDF dossiers with explicit expert review
 and rework. See the [Phase 8 review](docs/PHASE8_REVIEW.md) and
 [synthetic sample](output/pdf/synthetic_dossier.pdf).
+
+Phase 6.8.2 adds an [offline Future AGI evaluation runner](docs/FUTURE_AGI_EVALUATION_STRATEGY.md), a synthetic CSV and a [measured static checklist comparison](docs/PHASE6_8_2_REVIEW.md). The baseline preserves one failed next-action case and excludes pending inference from the measured results.

@@ -52,9 +52,9 @@ class FreeModelAdapter(TextAdapter):
                     or choice['message'].get('refusal')):
                 raise AdapterFailure(kind='refusal')
             if body.get('model') != self.model:
-                raise AdapterFailure(kind='invalid_output')
+                raise AdapterFailure(kind='invalid_output', detail='structured_validation')
         except (KeyError, IndexError, TypeError, AttributeError):
-            raise AdapterFailure(kind='invalid_output') from None
+            raise AdapterFailure(kind='invalid_output', detail='structured_validation') from None
         return super()._decode(body)
 
     async def execute(self, request: RouteRequest, schema: type[BaseModel]):

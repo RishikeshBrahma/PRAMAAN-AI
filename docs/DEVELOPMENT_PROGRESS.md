@@ -134,3 +134,15 @@ remaining device verification.
 ## Phase 9.5
 
 Completed live frontend integration and hosted development verification. The authorized 0006_reports migration passed isolated rehearsal and was applied to the confirmed project. Hosted privacy, cross-role dossier and rework checks passed with synthetic data and rollback-only database writes. See the [final review](PHASE9_5_REVIEW.md) and [capability inventory](PHASE9_5_GAP_ANALYSIS.md) for billing evidence, security advisories, test coverage and limitations. Phase 9.6 has not started.
+
+## Phase 6.8.2 — Future AGI tracing and evaluation baseline
+
+Extended metadata-only workflow tracing and added a reproducible [synthetic evaluation suite](FUTURE_AGI_EVALUATION_STRATEGY.md). Of 50 cases, 35 passed, one exposed an image-source request gap and 14 await inference. The [phase review](PHASE6_8_2_REVIEW.md) records the paired checklist comparison, local SDK verification and hosted allowance blocker. No new hosted operation was performed. Phase 9.6 has not started.
+
+## Phase 6.8.3 — Evaluation-driven remediation
+
+The [review](PHASE6_8_3_REVIEW.md) records image-source recovery, retry escalation and the versioned offline evaluation. All 36 executable cases passed, with 14 pending inference. Phase 9.6 remains unstarted.
+
+## Phase 6.8.4 - Live inference and hosted validation
+
+The [review](PHASE6_8_4_REVIEW.md) records partial completion. All 50 local dataset records were verified. One extraction smoke degraded without output, 11 cases are blocked and 3 remain pending. Hosted import and trace delivery remain unverified. Regression suites passed with opt-in skips. Phase 9.6 has not started.

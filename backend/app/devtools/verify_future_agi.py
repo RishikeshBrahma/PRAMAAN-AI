@@ -11,12 +11,12 @@ from uuid import UUID
 import requests
 from requests.adapters import HTTPAdapter
 
-from app.ai.observability import FutureAgiSink, Observability, safe_attributes
+from app.ai.observability import FutureAgiSink, Observability, SPAN_NAMES, safe_attributes
 from app.core.config import ROOT, Settings
 
 BASE = 'https://api.futureagi.com'
 RECEIPT = ROOT / 'tmp' / 'phase681-export-attempt.json'
-MARKER = 'Synthetic private marker: length 1200 cm.'
+MARKER = 'Synthetic private marker: length is 1200 cm.'
 
 
 def run():
@@ -82,7 +82,7 @@ def run():
                 json={'worker_id': str(MOCK_USERS['worker'])})
             sid = scenario.call('POST', f'/work-orders/{oid}/start', key='start')['id']
             base = '/sessions/' + sid
-            evidence = scenario.call('POST', base + '/text', key='text', expected=202, json={'text': MARKER})
+            evidence = scenario.call('POST', base + '/text', key='text', expected=202, json={'text': MARKER, 'field_keys': ['length']})
             router = app.state.provider_router
             groq = next(r.adapter for r in router.registrations if r.scope.provider == 'groq')
             groq.failure = AdapterFailure(status=429, code='quota_exhausted')
@@ -179,9 +179,7 @@ def verify_existing():
         if spans.status_code == 200:
             rows = spans.json()['result']['table']
             matched = [row for row in rows if same_trace(row.get('trace_id'))]
-            allowed_names = {'workflow.execute', 'workflow.node', 'ai.extraction', 'ai.attempt',
-                'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract'}
-            names = sorted({row.get('span_name') for row in matched if row.get('span_name') in allowed_names})
+            names = sorted({row.get('span_name') for row in matched if row.get('span_name') in SPAN_NAMES})
             receipt['matched_remote_spans'] = len(matched)
             receipt['remote_span_names'] = names
             receipt['project_id'] = project_id

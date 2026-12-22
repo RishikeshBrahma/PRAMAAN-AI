@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from app.ai.observability import observed
 from app.ai.providers.health import Scope
 from app.ai.providers.router import ProviderRouter, ProviderUnavailable, RouteRequest
 from app.ai.vision.ocr import OCR, OCRSpan, OCRUnavailable
@@ -118,6 +119,7 @@ class ImageService:
         self.tasks.require_worker_session(actor, session_id)
         return self._record(session_id, image_id).quality or {'status': 'unknown'}
 
+    @observed('image.process')
     def analyze(self, actor: Profile, session_id: UUID, image_id: UUID, options: ImageOptions) -> ImageAnalysis:
         session = self.tasks.require_worker_session(actor, session_id)
         reject_sensitive(*options.context.model_dump().values())

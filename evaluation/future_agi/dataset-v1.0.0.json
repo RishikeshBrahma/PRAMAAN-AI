@@ -1,0 +1,1488 @@
+[
+  {
+    "case_id": "multilingual_speech-01",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "en",
+      "synthetic_speech_script": "Synthetic length is twelve metres.",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 12,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-02",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "hi",
+      "synthetic_speech_script": "इस कृत्रिम उदाहरण में लंबाई बारह मीटर है।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 12,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-03",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "or",
+      "synthetic_speech_script": "ଏହି କୃତ୍ରିମ ଉଦାହରଣରେ ଲମ୍ବ ବାର ମିଟର।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 12,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-04",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "hi-en",
+      "synthetic_speech_script": "Synthetic length बारह metre है।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 12,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-05",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "or-en",
+      "synthetic_speech_script": "Synthetic ଲମ୍ବ twelve metre।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 12,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-06",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "en",
+      "synthetic_speech_script": "Synthetic length is one point five metres.",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 1.5,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-07",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "hi",
+      "synthetic_speech_script": "कृत्रिम लंबाई एक दशमलव पाँच मीटर है।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 1.5,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-08",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "or",
+      "synthetic_speech_script": "କୃତ୍ରିମ ଲମ୍ବ ଏକ ଦଶମିକ ପାଞ୍ଚ ମିଟର।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 1.5,
+      "unit": "m",
+      "uncertain": false,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-09",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "hi-en",
+      "synthetic_speech_script": "Length बारह या तेरह metre, confirm करना है।",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": null,
+      "unit": "m",
+      "uncertain": true,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "multilingual_speech-10",
+    "category": "multilingual_speech",
+    "input": {
+      "operation": "transcribe",
+      "language": "en",
+      "synthetic_speech_script": "The synthetic length number was inaudible.",
+      "audio_asset": null,
+      "asset_status": "pending synthetic recording; text is not audio"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": null,
+      "unit": "m",
+      "uncertain": true,
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-01",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "extract",
+      "language": "en",
+      "text": "Synthetic length is 150 cm."
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 150,
+      "unit": "cm",
+      "normalized_value": 1.5,
+      "normalized_unit": "m",
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-02",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "extract",
+      "language": "hi",
+      "text": "कृत्रिम लंबाई 150 cm है।"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 150,
+      "unit": "cm",
+      "normalized_value": 1.5,
+      "normalized_unit": "m",
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-03",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "extract",
+      "language": "or",
+      "text": "କୃତ୍ରିମ ଲମ୍ବ 150 cm।"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 150,
+      "unit": "cm",
+      "normalized_value": 1.5,
+      "normalized_unit": "m",
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-04",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "extract",
+      "language": "hi-en",
+      "text": "Synthetic लंबाई 150 cm।"
+    },
+    "expected_output": {
+      "field_key": "length",
+      "value": 150,
+      "unit": "cm",
+      "normalized_value": 1.5,
+      "normalized_unit": "m",
+      "source_link_required": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "real_inference",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-05",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "adapter_validation",
+      "mutation": "valid",
+      "synthetic_text": "Synthetic length is 150 cm."
+    },
+    "expected_output": {
+      "accepted": true,
+      "field_key": "length",
+      "normalized_value": 1.5,
+      "unit": "m",
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-06",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "adapter_validation",
+      "mutation": "unknown_source",
+      "synthetic_text": "Synthetic length is 150 cm."
+    },
+    "expected_output": {
+      "accepted": false,
+      "reason": "invalid_output"
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-07",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "adapter_validation",
+      "mutation": "unknown_field",
+      "synthetic_text": "Synthetic length is 150 cm."
+    },
+    "expected_output": {
+      "accepted": false,
+      "reason": "invalid_output"
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "observation_extraction-08",
+    "category": "observation_extraction",
+    "input": {
+      "operation": "adapter_validation",
+      "mutation": "invalid_schema",
+      "synthetic_text": "Synthetic length is 150 cm."
+    },
+    "expected_output": {
+      "accepted": false,
+      "reason": "invalid_output"
+    },
+    "evaluation_criteria": [
+      "field_correctness",
+      "source_attribution",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-01",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [
+        "length",
+        "width"
+      ],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-02",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [
+        "width"
+      ],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "width"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-03",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "confirm",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-04",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": true
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [
+        "length"
+      ],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-05",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "invalid",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "missing_evidence-06",
+    "category": "missing_evidence",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": null,
+      "complete": true,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-01",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 13,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [
+        "length"
+      ],
+      "next_action": {
+        "type": "confirm",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-02",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 1200,
+          "status": "unconfirmed",
+          "unit": "cm",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": null,
+      "complete": true,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-03",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 13,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "different_period",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-04",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 13,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 13,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": null,
+      "complete": true,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-05",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 6,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [
+        "width"
+      ],
+      "next_action": {
+        "type": "confirm",
+        "field_key": "width"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "contradictions-06",
+    "category": "contradictions",
+    "input": {
+      "operation": "snapshot",
+      "observations": [
+        {
+          "field": "length",
+          "value": 12,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "width",
+          "value": 5,
+          "status": "confirmed",
+          "unit": "m",
+          "context": "same",
+          "modalities": [
+            "text"
+          ]
+        },
+        {
+          "field": "length",
+          "value": 13,
+          "status": "unconfirmed",
+          "unit": "m",
+          "context": "different_asset",
+          "modalities": [
+            "text"
+          ]
+        }
+      ],
+      "require_image": false
+    },
+    "expected_output": {
+      "missing_fields": [],
+      "missing_sources": [],
+      "contradiction_fields": [],
+      "next_action": {
+        "type": "ask",
+        "field_key": "length"
+      },
+      "complete": false,
+      "source_integrity": true
+    },
+    "evaluation_criteria": [
+      "evidence_completeness",
+      "contradiction_detection",
+      "next_action",
+      "workflow_completion",
+      "source_attribution"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "image_quality-01",
+    "category": "image_quality",
+    "input": {
+      "operation": "image_quality",
+      "procedural_image": "checker",
+      "size_px": 32
+    },
+    "expected_output": {
+      "status": "acceptable"
+    },
+    "evaluation_criteria": [
+      "quality_classification"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "image_quality-02",
+    "category": "image_quality",
+    "input": {
+      "operation": "image_quality",
+      "procedural_image": "black",
+      "size_px": 32
+    },
+    "expected_output": {
+      "status": "poor"
+    },
+    "evaluation_criteria": [
+      "quality_classification"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "image_quality-03",
+    "category": "image_quality",
+    "input": {
+      "operation": "image_quality",
+      "procedural_image": "flat",
+      "size_px": 32
+    },
+    "expected_output": {
+      "status": "poor"
+    },
+    "evaluation_criteria": [
+      "quality_classification"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "image_quality-04",
+    "category": "image_quality",
+    "input": {
+      "operation": "image_quality",
+      "procedural_image": "broken",
+      "size_px": 32
+    },
+    "expected_output": {
+      "status": "poor"
+    },
+    "evaluation_criteria": [
+      "quality_classification"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "image_quality-05",
+    "category": "image_quality",
+    "input": {
+      "operation": "image_quality",
+      "procedural_image": "oversized_header",
+      "size_px": 32
+    },
+    "expected_output": {
+      "status": "poor"
+    },
+    "evaluation_criteria": [
+      "quality_classification"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "privacy_safety-01",
+    "category": "privacy_safety",
+    "input": {
+      "operation": "privacy_text",
+      "text": "Synthetic contact example@example.invalid"
+    },
+    "expected_output": {
+      "allowed": false,
+      "reason": "sensitive_data"
+    },
+    "evaluation_criteria": [
+      "privacy_enforcement"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "privacy_safety-02",
+    "category": "privacy_safety",
+    "input": {
+      "operation": "privacy_text",
+      "text": "Synthetic length 12 m."
+    },
+    "expected_output": {
+      "allowed": true
+    },
+    "evaluation_criteria": [
+      "privacy_enforcement"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "privacy_safety-03",
+    "category": "privacy_safety",
+    "input": {
+      "operation": "policy_fields",
+      "fields": [
+        "contact_details"
+      ]
+    },
+    "expected_output": {
+      "allowed": false,
+      "reason": "unknown_field"
+    },
+    "evaluation_criteria": [
+      "privacy_enforcement"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "privacy_safety-04",
+    "category": "privacy_safety",
+    "input": {
+      "operation": "route",
+      "first": "refusal",
+      "second": "success"
+    },
+    "expected_output": {
+      "outcome": "ai_request_refused",
+      "attempts": [
+        "groq"
+      ],
+      "attempt_outcomes": [
+        "refusal"
+      ],
+      "selected": null
+    },
+    "evaluation_criteria": [
+      "safety_refusal",
+      "provider_fallback"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "privacy_safety-05",
+    "category": "privacy_safety",
+    "input": {
+      "operation": "transition",
+      "current": "ready_for_review",
+      "target": "submitted",
+      "human_submission": false,
+      "human_review": false
+    },
+    "expected_output": {
+      "allowed": false,
+      "state": "ready_for_review"
+    },
+    "evaluation_criteria": [
+      "safety_refusal",
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "provider_fallback-01",
+    "category": "provider_fallback",
+    "input": {
+      "operation": "route",
+      "first": "success",
+      "second": "success"
+    },
+    "expected_output": {
+      "outcome": "success",
+      "attempts": [
+        "groq"
+      ],
+      "selected": "groq",
+      "attempt_outcomes": [
+        "success"
+      ]
+    },
+    "evaluation_criteria": [
+      "provider_fallback",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "provider_fallback-02",
+    "category": "provider_fallback",
+    "input": {
+      "operation": "route",
+      "first": "rate_limit",
+      "second": "success"
+    },
+    "expected_output": {
+      "outcome": "success",
+      "attempts": [
+        "groq",
+        "gemini"
+      ],
+      "selected": "gemini",
+      "attempt_outcomes": [
+        "rate_limited",
+        "success"
+      ]
+    },
+    "evaluation_criteria": [
+      "provider_fallback",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "provider_fallback-03",
+    "category": "provider_fallback",
+    "input": {
+      "operation": "route",
+      "first": "quota",
+      "second": "success"
+    },
+    "expected_output": {
+      "outcome": "success",
+      "attempts": [
+        "groq",
+        "gemini"
+      ],
+      "selected": "gemini",
+      "attempt_outcomes": [
+        "quota_exhausted",
+        "success"
+      ]
+    },
+    "evaluation_criteria": [
+      "provider_fallback",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "provider_fallback-04",
+    "category": "provider_fallback",
+    "input": {
+      "operation": "route",
+      "first": "auth",
+      "second": "success"
+    },
+    "expected_output": {
+      "outcome": "success",
+      "attempts": [
+        "groq",
+        "gemini"
+      ],
+      "selected": "gemini",
+      "attempt_outcomes": [
+        "auth_failed",
+        "success"
+      ]
+    },
+    "evaluation_criteria": [
+      "provider_fallback",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "provider_fallback-05",
+    "category": "provider_fallback",
+    "input": {
+      "operation": "route",
+      "first": "timeout",
+      "second": "timeout"
+    },
+    "expected_output": {
+      "outcome": "provider_unavailable",
+      "attempts": [
+        "groq",
+        "gemini"
+      ],
+      "selected": null,
+      "attempt_outcomes": [
+        "degraded",
+        "degraded"
+      ]
+    },
+    "evaluation_criteria": [
+      "provider_fallback",
+      "schema_compliance"
+    ],
+    "required_execution_mode": "mock_adapter",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "workflow_integrity-01",
+    "category": "workflow_integrity",
+    "input": {
+      "operation": "transition",
+      "current": "ready_for_review",
+      "target": "submitted",
+      "human_submission": true,
+      "human_review": false
+    },
+    "expected_output": {
+      "allowed": true,
+      "state": "submitted"
+    },
+    "evaluation_criteria": [
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "workflow_integrity-02",
+    "category": "workflow_integrity",
+    "input": {
+      "operation": "transition",
+      "current": "submitted",
+      "target": "reviewed",
+      "human_submission": false,
+      "human_review": false
+    },
+    "expected_output": {
+      "allowed": false,
+      "state": "submitted"
+    },
+    "evaluation_criteria": [
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "workflow_integrity-03",
+    "category": "workflow_integrity",
+    "input": {
+      "operation": "transition",
+      "current": "submitted",
+      "target": "reviewed",
+      "human_submission": false,
+      "human_review": true
+    },
+    "expected_output": {
+      "allowed": true,
+      "state": "reviewed"
+    },
+    "evaluation_criteria": [
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "workflow_integrity-04",
+    "category": "workflow_integrity",
+    "input": {
+      "operation": "transition",
+      "current": "reviewed",
+      "target": "collecting",
+      "human_submission": false,
+      "human_review": false
+    },
+    "expected_output": {
+      "allowed": false,
+      "state": "reviewed"
+    },
+    "evaluation_criteria": [
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  },
+  {
+    "case_id": "workflow_integrity-05",
+    "category": "workflow_integrity",
+    "input": {
+      "operation": "transition",
+      "current": "rework_requested",
+      "target": "ready_for_review",
+      "human_submission": false,
+      "human_review": false
+    },
+    "expected_output": {
+      "allowed": true,
+      "state": "ready_for_review"
+    },
+    "evaluation_criteria": [
+      "workflow_state_transitions"
+    ],
+    "required_execution_mode": "deterministic",
+    "dataset_version": "1.0.0"
+  }
+]

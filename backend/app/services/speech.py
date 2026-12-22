@@ -7,6 +7,7 @@ from uuid import UUID, uuid4, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from app.ai.observability import observed
 from app.ai.providers.router import ProviderRouter, RouteRequest
 from app.ai.providers.text import TextExtraction, TextInput, TextSource
 from app.ai.speech.sarvam import (InputLanguage, Language, SpeechAudio, SpeechInput, SynthesisInput,
@@ -73,6 +74,7 @@ class SpeechService:
     def __init__(self, repository: TaskRepository, tasks: TaskService, intelligence: IntelligenceService,
                  storage: EvidenceStorage, router: ProviderRouter):
         self.repository, self.tasks, self.intelligence = repository, tasks, intelligence
+        self.obs = intelligence.observability
         self.storage, self.router = storage, router
 
     def _evidence(self, session_id: UUID, evidence_id: UUID, modality: str) -> EvidenceRecord:
@@ -99,6 +101,7 @@ class SpeechService:
         return Transcript(id=transcript_id, audio_evidence_id=audio_id,
                           language_code=metadata.get('language_code'), text=self._read(record).decode('utf-8'))
 
+    @observed('speech.process')
     def transcribe(self, actor: Profile, session_id: UUID, audio_id: UUID, options: SpeechOptions, key: str) -> Transcript:
         session = self.tasks.require_worker_session(actor, session_id)
         if not options.consent:
@@ -171,6 +174,7 @@ class SpeechService:
             raise AppError(422, 'invalid_text', 'Text evidence is invalid.') from None
         return self._extract(session, record.evidence.id, text, body.field_keys)
 
+    @observed('observation.extract')
     def _extract(self, session: Session, text_id: UUID, text: str, field_keys: list[str],
                  audio_id: UUID | None = None) -> SpeechSuggestions:
         from app.services.documents import grounded_value
@@ -213,6 +217,7 @@ class SpeechService:
             suggestions.append(Suggestion(observation=observation, needs_confirmation=bool(question), question=question))
         return SpeechSuggestions(suggestions=suggestions, trace_id=result.trace_id, clarifications=clarifications)
 
+    @observed('speech.synthesize')
     def speak(self, actor: Profile, session_id: UUID, body: Speak) -> bytes:
         self.tasks.require_worker_session(actor, session_id)
         if not body.consent:

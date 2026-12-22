@@ -1,0 +1,27 @@
+{
+  "phase": "6.8.4",
+  "dataset_version": "1.0.0",
+  "source": "user_executed_windows_hosted_verification",
+  "trace": {
+    "trace_id": "eb80d2da7828429c9199a364904f953e",
+    "project_id": "157c4b3d-4714-4cd6-9fc9-4155cdef4be8",
+    "detail_http_status": 200,
+    "detail_retrieved": true,
+    "ingestion": "verified_by_user"
+  },
+  "dataset": {
+    "name": "PRAMAAN-synthetic-v1.0.0",
+    "dataset_id": "4b5d4238-7a08-46b0-93da-a7b6dd5b082f",
+    "listing_http_status": 200,
+    "table_http_status": 200,
+    "records_seen": 50,
+    "expected_records": 50,
+    "mismatches": 0,
+    "integrity_verified": true,
+    "csv_sha256": "ab46fc84f1f760cfb4e2162e44caab1bbad4e597eab50321305d468e635f1b41"
+  },
+  "billing_verification": "pending_current_user_evidence",
+  "local_regression": {"passed": 37, "failed": 0, "mode": "offline"},
+  "live_inference": {"passed": 0, "failed": 0, "blocked": 11, "pending": 3},
+  "additional_hosted_writes": 0
+}

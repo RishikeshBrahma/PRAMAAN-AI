@@ -1,0 +1,41 @@
+{
+  "phase": "6.8.4",
+  "scope": "final hosted verification",
+  "status": "blocked",
+  "sdk": {
+    "fi_instrumentation_otel": "1.5.2",
+    "opentelemetry_sdk": "1.45.3",
+    "api_base": "https://api.futureagi.com",
+    "http_export": "https://api.futureagi.com/tracer/v1/traces"
+  },
+  "configuration": {
+    "enable_paid_llm": false,
+    "key_present": true,
+    "secret_present": true
+  },
+  "host_diagnostics": {
+    "source": "user-reported manual Windows checks",
+    "dns": "pass",
+    "tcp_443": "pass",
+    "https_curl_status": 302,
+    "unauthenticated_python_get_status": 401,
+    "free_plan": "verified by user",
+    "observe_project": "visible by user"
+  },
+  "backend_diagnostics": {
+    "dns": "gaierror",
+    "https": "ConnectionError",
+    "http_status": null,
+    "project_authentication": "unverified",
+    "workspace_permissions": "unverified"
+  },
+  "operations": {
+    "trace": "not_sent",
+    "dataset": "not_uploaded",
+    "hosted_records_verified": 0,
+    "billing_before_after_operations": "not_applicable_no_writes",
+    "operation_specific_free_eligibility": "unverified"
+  },
+  "billing_changes": false,
+  "inference_calls": 0
+}

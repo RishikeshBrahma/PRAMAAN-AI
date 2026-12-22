@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 import httpx
+import socket
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 
 from app.ai.providers.failures import AdapterFailure
@@ -149,9 +150,16 @@ class TextAdapter:
                                          trust_env=False) as client:
                 response = await client.post(url, headers=headers, json=payload)
         except httpx.TimeoutException:
-            raise AdapterFailure(kind='timeout') from None
-        except httpx.HTTPError:
-            raise AdapterFailure(kind='connection') from None
+            raise AdapterFailure(kind='timeout', detail='timeout') from None
+        except httpx.HTTPError as exc:
+            cause = exc
+            seen = set()
+            dns = False
+            while cause is not None and id(cause) not in seen:
+                seen.add(id(cause))
+                dns = dns or isinstance(cause, socket.gaierror)
+                cause = cause.__cause__ or cause.__context__
+            raise AdapterFailure(kind='connection', detail='dns_failure' if dns else 'connectivity') from None
         if not 200 <= response.status_code < 300:
             code = None
             try:
@@ -160,9 +168,25 @@ class TextAdapter:
                     code = error_code(error)
             except (ValueError, AttributeError):
                 pass
-            raise AdapterFailure.from_http(response.status_code, code, response.headers)
+            failure = AdapterFailure.from_http(response.status_code, code, response.headers)
+            normalized = (code or '').lower()
+            if response.status_code in (401, 403):
+                failure.detail = 'authentication'
+            elif normalized in {'model_not_found', 'model_not_available', 'unsupported_model', 'model_not_supported'}:
+                failure.detail = 'invalid_model'
+            elif response.status_code == 402:
+                failure.detail = 'quota'
+            elif response.status_code == 429:
+                failure.detail = 'rate_limit'
+            elif response.status_code in (400, 404, 422):
+                failure.detail = 'invalid_request'
+            raise failure
         try:
-            text, usage = self._decode(response.json())
+            body = response.json()
+        except ValueError:
+            raise AdapterFailure(kind='invalid_output', detail='response_parse') from None
+        text, usage = self._decode(body)
+        try:
             result = TextExtraction.model_validate_json(text)
             allowed_sources = {str(s.id): s.locator for s in content.sources}
             if any(c.field_key not in content.field_keys or c.source_id not in allowed_sources
@@ -170,7 +194,7 @@ class TextAdapter:
                    for c in result.candidates):
                 raise ValueError
         except (ValueError, TypeError, ValidationError):
-            raise AdapterFailure(kind='invalid_output') from None
+            raise AdapterFailure(kind='invalid_output', detail='structured_validation') from None
         return AdapterResult(result.model_dump(mode='json'),
                              tuple(dict.fromkeys(UUID(c.source_id) for c in result.candidates)), usage)
 

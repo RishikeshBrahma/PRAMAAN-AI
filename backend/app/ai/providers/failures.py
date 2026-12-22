@@ -9,8 +9,11 @@ from app.ai.providers.health import Impact, Provider, Status
 class AdapterFailure(Exception):
     def __init__(self, *, kind: Literal['http', 'timeout', 'connection', 'invalid_input', 'invalid_output', 'refusal'] = 'http',
                  status: int | None = None, code: str | None = None, retry_after: str | None = None,
-                 quota_reset_at: datetime | None = None):
+                 quota_reset_at: datetime | None = None, detail: str | None = None):
         super().__init__('Provider request failed')
+        self.detail = detail if detail in {'dns_failure', 'connectivity', 'timeout', 'authentication', 'invalid_model',
+            'rate_limit', 'quota', 'invalid_request', 'response_parse', 'structured_validation', 'refusal',
+            'service_unavailable'} else None
         self.kind = kind
         self.status = status
         self.code = code
@@ -21,7 +24,8 @@ class AdapterFailure(Exception):
     def from_http(cls, status: int, code: str | None, headers: Mapping[str, str], *,
                   quota_reset_at: datetime | None = None) -> 'AdapterFailure':
         retry = next((v for k, v in headers.items() if k.lower() == 'retry-after'), None)
-        return cls(status=status, code=code, retry_after=retry, quota_reset_at=quota_reset_at)
+        return cls(status=status, code=code, retry_after=retry, quota_reset_at=quota_reset_at,
+                   detail='service_unavailable' if status == 503 else None)
 
 
 def retry_time(value: str | None, now: datetime) -> datetime | None:

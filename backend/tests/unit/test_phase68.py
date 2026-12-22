@@ -125,7 +125,7 @@ def test_local_sdk_workflow_and_freemodel_fallback(monkeypatch):
         sid = scenario.call('POST', f'/work-orders/{oid}/start', key='start')['id']
         base = '/sessions/' + sid
         evidence = scenario.call('POST', base + '/text', key='text', expected=202,
-                                 json={'text': 'Synthetic private marker: length 1200 cm.'})
+                                 json={'text': 'Synthetic private marker: length is 1200 cm.', 'field_keys': ['length']})
         result = scenario.call('POST', base + '/workflow', key='extract', json={
             'kind': 'text', 'options': {'evidence_id': evidence['id'], 'field_keys': ['length'], 'consent': True}})
         assert result['outcome'] == 'candidates'
@@ -145,6 +145,11 @@ def test_local_sdk_workflow_and_freemodel_fallback(monkeypatch):
         spans = exporter.get_finished_spans()
         roots = [s for s in spans if s.name == 'workflow.execute']
         assert len(roots) == 2
+        trace = [s for s in spans if s.context.trace_id == roots[0].context.trace_id]
+        assert {s.attributes['correlation_id'] for s in trace} == {roots[0].attributes['correlation_id']}
+        assert sum(s.parent is None for s in trace) == 1
+        assert sum(s.name == 'observation.extract' for s in trace) == 1
+        assert {s.name for s in spans} >= {'evidence.ingest', 'privacy.validate'}
         correlation = roots[0].attributes['trace_id']
         assert str(UUID(correlation)) == correlation
         print('Local synthetic workflow correlation ID:', correlation)

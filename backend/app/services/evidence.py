@@ -3,7 +3,7 @@ from dataclasses import asdict
 from typing import Literal
 from uuid import UUID, uuid5
 
-from app.ai.observability import Observability
+from app.ai.observability import Observability, observed
 from app.ai.documents.pdf import inspect_pdf
 from app.core.errors import AppError
 from app.intelligence.quality import assess
@@ -39,24 +39,27 @@ def detect_mime(data: bytes, modality: str) -> str:
 
 class EvidenceService:
     def __init__(self, repository: TaskRepository, tasks: TaskService, storage: EvidenceStorage, max_bytes: int,
-                 observability: Observability | None = None, max_pdf_pages: int = 50):
+                 observability: Observability | None = None, max_pdf_pages: int = 50, intelligence=None):
         self.repository, self.tasks, self.storage, self.max_bytes = repository, tasks, storage, max_bytes
         self.observability = observability or Observability()
         self.max_pdf_pages = max_pdf_pages
+        self.intelligence = intelligence
 
+    @observed('evidence.ingest')
     def ingest(self, actor: Profile, session_id: UUID, key: str, modality: Modality, data: bytes,
                text: bool = False, declared_mime: str | None = None, field_keys: list[str] | None = None,
                purpose: Literal['task_evidence', 'human_correction'] = 'task_evidence') -> Evidence:
         self.tasks.require_worker_session(actor, session_id)
-        if text != (modality == 'text'):
-            raise AppError(422, 'privacy_policy', 'Evidence modality is invalid.')
-        if not data or len(data) > self.max_bytes:
-            raise AppError(413, 'invalid_size', 'Evidence is empty or exceeds the upload limit.')
-        if text:
-            try:
-                reject_sensitive(data.decode('utf-8'))
-            except UnicodeDecodeError:
-                raise AppError(422, 'invalid_text', 'Text evidence is invalid.') from None
+        with self.observability.operation('privacy.screen'):
+            if text != (modality == 'text'):
+                raise AppError(422, 'privacy_policy', 'Evidence modality is invalid.')
+            if not data or len(data) > self.max_bytes:
+                raise AppError(413, 'invalid_size', 'Evidence is empty or exceeds the upload limit.')
+            if text:
+                try:
+                    reject_sensitive(data.decode('utf-8'))
+                except UnicodeDecodeError:
+                    raise AppError(422, 'invalid_text', 'Text evidence is invalid.') from None
         mime = 'text/plain; charset=utf-8' if text else detect_mime(data, modality)
         if modality == 'document' and declared_mime not in {None, '', 'application/pdf', 'application/octet-stream'}:
             raise AppError(415, 'unsupported_media', 'Document content type must be PDF.')
@@ -71,9 +74,10 @@ class EvidenceService:
             snapshot = self.repository.snapshot(session_id, session.revision)
             if snapshot is None:
                 raise AppError(409, 'snapshot_unavailable', 'The current intelligence snapshot is unavailable.')
-            policy = session_policy(self.repository, session)
-            recorded = {o.field_key for o in self.repository.observations(session_id)}
-            selected = collection_fields(policy, field_keys, modality, set(snapshot.canonical), recorded, purpose)
+            with self.observability.operation('privacy.validate'):
+                policy = session_policy(self.repository, session)
+                recorded = {o.field_key for o in self.repository.observations(session_id)}
+                selected = collection_fields(policy, field_keys, modality, set(snapshot.canonical), recorded, purpose)
             # Duplicate aliases share the original object and cannot be processed again.
             repeated = None
             if modality in {'text', 'audio'}:
@@ -106,6 +110,11 @@ class EvidenceService:
                 duplicate = self.repository.image_by_hash(session_id, digest)
                 if duplicate:
                     quality['duplicate_of'] = str(duplicate.evidence.id)
+            if modality == 'image' and quality.get('status') == 'poor':
+                history = self.repository.observations(session_id)
+                quality['field_revision'] = {
+                    field: max((o.revision for o in history if o.field_key == field), default=0)
+                    for field in selected}
             quality['policy_fields'] = selected
             quality['policy_version'] = policy.version
             quality['collection_purpose'] = purpose
@@ -116,6 +125,10 @@ class EvidenceService:
             else:
                 self.storage.put(object_key, data, mime)
             self.repository.save_evidence(EvidenceRecord(evidence, object_key, digest, mime, len(data), actor.id, request_key, quality))
+            if (self.intelligence is not None and modality == 'image'
+                    and quality.get('status') == 'poor' and not duplicate):
+                self.intelligence._recompute(session, self.repository.observations(session_id))
+                return evidence
             updated = session.model_copy(update={'revision': session.revision + 1})
             self.repository.save_session(updated)
             self.repository.save_snapshot(session_id, updated.revision, snapshot)

@@ -92,7 +92,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
         app.state.verifier = SupabaseVerifier(settings.supabase_jwt_issuer, settings.supabase_jwt_audience, settings.supabase_jwks_url)
     app.state.storage = storage
     app.state.evidence_service = EvidenceService(repository, app.state.task_service, storage, settings.max_upload_bytes,
-                                                 app.state.observability, settings.pdf_max_pages)
+                                                 app.state.observability, settings.pdf_max_pages,
+                                                  app.state.intelligence_service)
     app.state.speech_service = SpeechService(repository, app.state.task_service, app.state.intelligence_service,
                                              storage, app.state.provider_router)
     app.state.image_service = ImageService(repository, app.state.task_service, app.state.intelligence_service,

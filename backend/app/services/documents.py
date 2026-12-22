@@ -10,6 +10,7 @@ from uuid import UUID, uuid4, uuid5
 import pymupdf
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from app.ai.observability import observed
 from app.ai.documents.pdf import PageResult, extract_pages
 from app.ai.providers.health import Scope
 from app.ai.providers.router import ProviderRouter, ProviderUnavailable, RouteRequest
@@ -137,6 +138,7 @@ class DocumentService:
                                                                     'session_id': str(session_id)})
         return data
 
+    @observed('document.process')
     def analyze(self, actor: Profile, session_id: UUID, document_id: UUID,
                 options: DocumentOptions) -> DocumentAnalysis:
         session = self.tasks.require_worker_session(actor, session_id)

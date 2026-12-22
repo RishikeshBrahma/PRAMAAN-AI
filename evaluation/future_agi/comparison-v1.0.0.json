@@ -1,0 +1,611 @@
+{
+  "repeats_per_case": 15,
+  "policies": {
+    "adaptive": {
+      "cases": {
+        "missing_evidence-01": {
+          "missing_fields": [
+            "length",
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.1153
+        },
+        "missing_evidence-02": {
+          "missing_fields": [
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "width"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.1555
+        },
+        "missing_evidence-03": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.1778
+        },
+        "missing_evidence-04": {
+          "missing_fields": [],
+          "missing_sources": [
+            "length"
+          ],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "escalate",
+            "field_key": null
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.171
+        },
+        "missing_evidence-05": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.202
+        },
+        "missing_evidence-06": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.257
+        },
+        "contradictions-01": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [
+            "length"
+          ],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.2233
+        },
+        "contradictions-02": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.2849
+        },
+        "contradictions-03": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.1983
+        },
+        "contradictions-04": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.2888
+        },
+        "contradictions-05": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [
+            "width"
+          ],
+          "next_action": {
+            "type": "confirm",
+            "field_key": "width"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.203
+        },
+        "contradictions-06": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.201
+        }
+      },
+      "metrics": {
+        "missing_fields_exact": {
+          "count": 12,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "missing_fields_positive": {
+          "count": 2,
+          "denominator": 2,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02"
+          ]
+        },
+        "missing_sources_exact": {
+          "count": 12,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "missing_sources_positive": {
+          "count": 1,
+          "denominator": 1,
+          "matching_ids": [
+            "missing_evidence-04"
+          ]
+        },
+        "contradiction_fields_exact": {
+          "count": 12,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "contradiction_fields_positive": {
+          "count": 2,
+          "denominator": 2,
+          "matching_ids": [
+            "contradictions-01",
+            "contradictions-05"
+          ]
+        },
+        "next_action_exact": {
+          "count": 11,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "complete_exact": {
+          "count": 12,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "complete_positive": {
+          "count": 3,
+          "denominator": 3,
+          "matching_ids": [
+            "missing_evidence-06",
+            "contradictions-02",
+            "contradictions-04"
+          ]
+        },
+        "source_integrity_exact": {
+          "count": 11,
+          "denominator": 11,
+          "matching_ids": [
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "false_ready": {
+          "count": 0,
+          "denominator": 9,
+          "matching_ids": []
+        },
+        "unnecessary_requests": {
+          "count": 0,
+          "denominator": 5,
+          "matching_ids": []
+        }
+      },
+      "median_ms": 0.2015,
+      "failures": {
+        "missing_evidence-04": [
+          "next_action"
+        ]
+      }
+    },
+    "checklist": {
+      "cases": {
+        "missing_evidence-01": {
+          "missing_fields": [
+            "length",
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.0047
+        },
+        "missing_evidence-02": {
+          "missing_fields": [
+            "width"
+          ],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "width"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.0082
+        },
+        "missing_evidence-03": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.011
+        },
+        "missing_evidence-04": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0111
+        },
+        "missing_evidence-05": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": {
+            "type": "ask",
+            "field_key": "length"
+          },
+          "complete": false,
+          "source_integrity": true,
+          "median_ms": 0.0115
+        },
+        "missing_evidence-06": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0111
+        },
+        "contradictions-01": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0145
+        },
+        "contradictions-02": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0132
+        },
+        "contradictions-03": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0132
+        },
+        "contradictions-04": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0165
+        },
+        "contradictions-05": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0134
+        },
+        "contradictions-06": {
+          "missing_fields": [],
+          "missing_sources": [],
+          "contradiction_fields": [],
+          "next_action": null,
+          "complete": true,
+          "source_integrity": true,
+          "median_ms": 0.0136
+        }
+      },
+      "metrics": {
+        "missing_fields_exact": {
+          "count": 12,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "missing_fields_positive": {
+          "count": 2,
+          "denominator": 2,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02"
+          ]
+        },
+        "missing_sources_exact": {
+          "count": 11,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "missing_sources_positive": {
+          "count": 0,
+          "denominator": 1,
+          "matching_ids": []
+        },
+        "contradiction_fields_exact": {
+          "count": 10,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-06"
+          ]
+        },
+        "contradiction_fields_positive": {
+          "count": 0,
+          "denominator": 2,
+          "matching_ids": []
+        },
+        "next_action_exact": {
+          "count": 6,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-02",
+            "contradictions-04"
+          ]
+        },
+        "complete_exact": {
+          "count": 7,
+          "denominator": 12,
+          "matching_ids": [
+            "missing_evidence-01",
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-02",
+            "contradictions-04"
+          ]
+        },
+        "complete_positive": {
+          "count": 3,
+          "denominator": 3,
+          "matching_ids": [
+            "missing_evidence-06",
+            "contradictions-02",
+            "contradictions-04"
+          ]
+        },
+        "source_integrity_exact": {
+          "count": 11,
+          "denominator": 11,
+          "matching_ids": [
+            "missing_evidence-02",
+            "missing_evidence-03",
+            "missing_evidence-04",
+            "missing_evidence-05",
+            "missing_evidence-06",
+            "contradictions-01",
+            "contradictions-02",
+            "contradictions-03",
+            "contradictions-04",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "false_ready": {
+          "count": 5,
+          "denominator": 9,
+          "matching_ids": [
+            "missing_evidence-04",
+            "contradictions-01",
+            "contradictions-03",
+            "contradictions-05",
+            "contradictions-06"
+          ]
+        },
+        "unnecessary_requests": {
+          "count": 1,
+          "denominator": 4,
+          "matching_ids": [
+            "missing_evidence-03"
+          ]
+        }
+      },
+      "median_ms": 0.01235,
+      "failures": {
+        "missing_evidence-03": [
+          "next_action"
+        ],
+        "missing_evidence-04": [
+          "missing_sources",
+          "next_action",
+          "complete"
+        ],
+        "contradictions-01": [
+          "contradiction_fields",
+          "next_action",
+          "complete"
+        ],
+        "contradictions-03": [
+          "next_action",
+          "complete"
+        ],
+        "contradictions-05": [
+          "contradiction_fields",
+          "next_action",
+          "complete"
+        ],
+        "contradictions-06": [
+          "next_action",
+          "complete"
+        ]
+      }
+    }
+  },
+  "dataset_version": "1.0.0",
+  "application_version": "1.1.0+phase6.8.2"
+}

@@ -3,12 +3,14 @@ from collections import deque
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import wraps
 import logging
 import math
 import os
 import re
-from threading import Lock
-from typing import Literal
+from threading import Lock, Thread
+from time import monotonic
+from typing import Literal, get_args
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
@@ -18,8 +20,17 @@ from app.core.config import Settings
 
 logger = logging.getLogger('pramaan.observability')
 _local_only: ContextVar[bool] = ContextVar('pramaan_local_observability', default=False)
-SpanName = Literal['ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node']
-SAFE_ATTRIBUTES = frozenset({'trace_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
+_correlation: ContextVar[str | None] = ContextVar('pramaan_trace_correlation', default=None)
+_active_spans: ContextVar[tuple] = ContextVar('pramaan_active_spans', default=())
+SpanName = Literal[
+    'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr',
+    'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node', 'evidence.ingest',
+    'privacy.screen', 'privacy.validate', 'speech.process', 'speech.synthesize', 'observation.extract',
+    'observation.record', 'observation.confirm', 'evidence.graph', 'evidence.plan', 'image.process',
+    'document.process', 'dossier.generate', 'expert.review',
+]
+SPAN_NAMES = frozenset(get_args(SpanName))
+SAFE_ATTRIBUTES = frozenset({'trace_id', 'correlation_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
                             'cost_usd', 'attempts', 'pages', 'ocr_pages', 'node', 'validation'})
 SAFE_ENUMS = {
@@ -49,7 +60,7 @@ def safe_attributes(attributes: dict) -> dict:
         if key in SAFE_ENUMS:
             if isinstance(value, str) and value in SAFE_ENUMS[key]:
                 result[key] = value
-        elif key == 'trace_id':
+        elif key in {'trace_id', 'correlation_id'}:
             try:
                 result[key] = str(UUID(str(value)))
             except (ValueError, TypeError):
@@ -67,6 +78,8 @@ class AttemptReport(BaseModel):
     provider: str
     model_fingerprint: str
     outcome: str
+    failure_detail: str | None = None
+    http_status: int | None = None
     latency_ms: float
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -112,9 +125,10 @@ class Run:
     attempts: list[AttemptReport] = field(default_factory=list)
     skipped: list[SkippedReport] = field(default_factory=list)
 
-    def attempt(self, scope: Scope, outcome: str, latency_ms: float, usage=None):
+    def attempt(self, scope: Scope, outcome: str, latency_ms: float, usage=None, failure=None):
         self.attempts.append(AttemptReport(provider=scope.provider, model_fingerprint=scope.log_id().split(':')[-1],
-            outcome=outcome, latency_ms=round(latency_ms, 1),
+            outcome=outcome, failure_detail=failure.detail if failure else None,
+            http_status=failure.status if failure else None, latency_ms=round(latency_ms, 1),
             input_tokens=usage.input_tokens if usage else None, output_tokens=usage.output_tokens if usage else None,
             estimated_cost_usd=usage.estimated_cost_usd if usage else None))
 
@@ -153,7 +167,10 @@ class FutureAgiSink:
             context=Context() if root else None, record_exception=False, set_status_on_exception=False)
 
     def close(self):
-        self.provider.shutdown()
+        try:
+            self.provider.force_flush(timeout_millis=1500)
+        finally:
+            self.provider.shutdown()
 
 
 class Observability:
@@ -161,6 +178,7 @@ class Observability:
         self.sink, self.status = sink, status
         self._reports: deque[RouteReport] = deque(maxlen=100)
         self._lock = Lock()
+        self._closed = False
 
     @classmethod
     def from_settings(cls, settings: Settings):
@@ -183,21 +201,39 @@ class Observability:
 
     @contextmanager
     def span(self, name: SpanName, attributes: dict, *, root=False):
-        # Callers supply only fixed enums, generated IDs, fingerprints and numeric metrics.
+        if (self.status != 'configured' or not self.sink or self._closed
+                or _local_only.get() or name not in SPAN_NAMES):
+            yield lambda values: None
+            return
         safe = safe_attributes(attributes)
-        manager = None
+        active = _active_spans.get()
+        identity = (name, safe.get('node'), safe.get('provider'))
+        if identity in active:
+            yield lambda values: None
+            return
+        # Detach top-level operations from ambient instrumentation. Nested calls
+        # always inherit the current workflow, even across LangGraph nodes.
+        correlation = _correlation.get()
+        correlation_token = None
+        if correlation is None:
+            correlation = (safe.get('trace_id') if root else None) or str(uuid4())
+            correlation_token = _correlation.set(correlation)
+        safe['correlation_id'] = correlation
+        active_token = _active_spans.set((*active, identity))
         span = None
-        if self.status == 'configured' and self.sink and not _local_only.get() and name in {'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr', 'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node'}:
-            try:
-                manager = self.sink.span(name, safe, root)
-                span = manager.__enter__()
-            except Exception:
-                manager = None
-                logger.warning('trace_start_failed')
+        try:
+            manager = self.sink.span(name, safe, not active)
+            span = manager.__enter__()
+        except Exception:
+            manager = None
+            logger.warning('trace_start_failed')
+
         def annotate(values):
             if span:
                 try:
-                    span.set_attributes(safe_attributes(values))
+                    updates = safe_attributes(values)
+                    updates.pop('correlation_id', None)
+                    span.set_attributes(updates)
                 except Exception:
                     logger.warning('trace_attribute_failed')
         try:
@@ -209,6 +245,24 @@ class Observability:
                     manager.__exit__(None, None, None)
                 except Exception:
                     logger.warning('trace_end_failed')
+            _active_spans.reset(active_token)
+            if correlation_token is not None:
+                _correlation.reset(correlation_token)
+
+    @contextmanager
+    def operation(self, name: SpanName):
+        """Fixed-name service boundary. Never inspect arguments or return values."""
+        started = monotonic()
+        with self.span(name, {}) as annotate:
+            try:
+                yield
+            except Exception:
+                annotate({'outcome': 'unavailable'})
+                raise
+            else:
+                annotate({'outcome': 'success'})
+            finally:
+                annotate({'duration_ms': (monotonic() - started) * 1000})
 
     def publish(self, run: Run, latency_ms: float):
         reason = next((a.outcome for a in run.attempts if a.outcome != 'success'), None)
@@ -224,9 +278,37 @@ class Observability:
         with self._lock:
             return list(self._reports)
 
-    def close(self):
-        if self.sink:
+    def close(self, timeout_seconds: float = 2.5):
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+        if not self.sink:
+            return
+        def shutdown():
             try:
                 self.sink.close()
             except Exception:
                 logger.warning('trace_shutdown_failed')
+        # Bound the caller even if an SDK/exporter ignores its transport deadline.
+        worker = Thread(target=shutdown, name='pramaan-trace-shutdown', daemon=True)
+        try:
+            worker.start()
+        except RuntimeError:
+            logger.warning('trace_shutdown_unavailable')
+            return
+        worker.join(max(0, min(timeout_seconds, 2.5)))
+        if worker.is_alive():
+            logger.warning('trace_shutdown_deadline')
+
+
+def observed(name: SpanName):
+    """Instrument a synchronous service method using its existing observability instance."""
+    def decorate(function):
+        @wraps(function)
+        def wrapped(self, *args, **kwargs):
+            obs = getattr(self, 'observability', None) or self.obs
+            with obs.operation(name):
+                return function(self, *args, **kwargs)
+        return wrapped
+    return decorate

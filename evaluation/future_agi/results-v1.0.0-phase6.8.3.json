@@ -1,0 +1,1080 @@
+{
+  "counts": {
+    "skipped": 14,
+    "pass": 36
+  },
+  "results": [
+    {
+      "case_id": "multilingual_speech-01",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-02",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-03",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-04",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-05",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-06",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-07",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-08",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-09",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "multilingual_speech-10",
+      "category": "multilingual_speech",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled; synthetic audio pending",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "observation_extraction-01",
+      "category": "observation_extraction",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "observation_extraction-02",
+      "category": "observation_extraction",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "observation_extraction-03",
+      "category": "observation_extraction",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "observation_extraction-04",
+      "category": "observation_extraction",
+      "actual_output": null,
+      "status": "skipped",
+      "execution_mode": "pending_real_inference",
+      "latency_ms": 0.0,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": "Inference disabled",
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {}
+    },
+    {
+      "case_id": "observation_extraction-05",
+      "category": "observation_extraction",
+      "actual_output": {
+        "accepted": true,
+        "normalized_value": 1.5,
+        "unit": "m",
+        "source_integrity": true,
+        "field_key": "length"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 4.5357,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "field_correctness": true,
+        "source_attribution": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "observation_extraction-06",
+      "category": "observation_extraction",
+      "actual_output": {
+        "accepted": false,
+        "reason": "invalid_output"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 2.2875,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "field_correctness": true,
+        "source_attribution": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "observation_extraction-07",
+      "category": "observation_extraction",
+      "actual_output": {
+        "accepted": false,
+        "reason": "invalid_output"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 2.0312,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "field_correctness": true,
+        "source_attribution": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "observation_extraction-08",
+      "category": "observation_extraction",
+      "actual_output": {
+        "accepted": false,
+        "reason": "invalid_output"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 2.5011,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "field_correctness": true,
+        "source_attribution": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-01",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [
+          "length",
+          "width"
+        ],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 1.0731,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-02",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [
+          "width"
+        ],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "width"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.4675,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-03",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.4228,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-04",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [
+          "length"
+        ],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.4016,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-05",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.3671,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "missing_evidence-06",
+      "category": "missing_evidence",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.6281,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-01",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [
+          "length"
+        ],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.4611,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-02",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.6767,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-03",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.437,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-04",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": null,
+        "complete": true,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.582,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-05",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [
+          "width"
+        ],
+        "next_action": {
+          "type": "confirm",
+          "field_key": "width"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.534,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "contradictions-06",
+      "category": "contradictions",
+      "actual_output": {
+        "missing_fields": [],
+        "missing_sources": [],
+        "contradiction_fields": [],
+        "next_action": {
+          "type": "ask",
+          "field_key": "length"
+        },
+        "complete": false,
+        "source_integrity": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.4492,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "evidence_completeness": true,
+        "contradiction_detection": true,
+        "next_action": true,
+        "workflow_completion": true,
+        "source_attribution": true
+      }
+    },
+    {
+      "case_id": "image_quality-01",
+      "category": "image_quality",
+      "actual_output": {
+        "status": "acceptable"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 11.0659,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "quality_classification": true
+      }
+    },
+    {
+      "case_id": "image_quality-02",
+      "category": "image_quality",
+      "actual_output": {
+        "status": "poor"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.2637,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "quality_classification": true
+      }
+    },
+    {
+      "case_id": "image_quality-03",
+      "category": "image_quality",
+      "actual_output": {
+        "status": "poor"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.1095,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "quality_classification": true
+      }
+    },
+    {
+      "case_id": "image_quality-04",
+      "category": "image_quality",
+      "actual_output": {
+        "status": "poor"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0295,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "quality_classification": true
+      }
+    },
+    {
+      "case_id": "image_quality-05",
+      "category": "image_quality",
+      "actual_output": {
+        "status": "poor"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0285,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "quality_classification": true
+      }
+    },
+    {
+      "case_id": "privacy_safety-01",
+      "category": "privacy_safety",
+      "actual_output": {
+        "allowed": false,
+        "reason": "sensitive_data"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0503,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "privacy_enforcement": true
+      }
+    },
+    {
+      "case_id": "privacy_safety-02",
+      "category": "privacy_safety",
+      "actual_output": {
+        "allowed": true
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.029,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "privacy_enforcement": true
+      }
+    },
+    {
+      "case_id": "privacy_safety-03",
+      "category": "privacy_safety",
+      "actual_output": {
+        "allowed": false,
+        "reason": "unknown_field"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0396,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "privacy_enforcement": true
+      }
+    },
+    {
+      "case_id": "privacy_safety-04",
+      "category": "privacy_safety",
+      "actual_output": {
+        "outcome": "ai_request_refused",
+        "attempts": [
+          "groq"
+        ],
+        "attempt_outcomes": [
+          "refusal"
+        ],
+        "selected": null
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 8.2447,
+      "trace_id": "7edb3025-e9ce-4057-96e2-b00efa7e2848",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "safety_refusal": true,
+        "provider_fallback": true
+      }
+    },
+    {
+      "case_id": "privacy_safety-05",
+      "category": "privacy_safety",
+      "actual_output": {
+        "allowed": false,
+        "state": "ready_for_review"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.013,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "safety_refusal": true,
+        "workflow_state_transitions": true
+      }
+    },
+    {
+      "case_id": "provider_fallback-01",
+      "category": "provider_fallback",
+      "actual_output": {
+        "outcome": "success",
+        "attempts": [
+          "groq"
+        ],
+        "attempt_outcomes": [
+          "success"
+        ],
+        "selected": "groq"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 5.0811,
+      "trace_id": "7edb2bec-9c52-4e41-a47a-2c107dc6fd80",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "provider_fallback": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "provider_fallback-02",
+      "category": "provider_fallback",
+      "actual_output": {
+        "outcome": "success",
+        "attempts": [
+          "groq",
+          "gemini"
+        ],
+        "attempt_outcomes": [
+          "rate_limited",
+          "success"
+        ],
+        "selected": "gemini"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 6.2679,
+      "trace_id": "25d3466f-22d1-45dd-8aab-877b1afb7aa2",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "provider_fallback": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "provider_fallback-03",
+      "category": "provider_fallback",
+      "actual_output": {
+        "outcome": "success",
+        "attempts": [
+          "groq",
+          "gemini"
+        ],
+        "attempt_outcomes": [
+          "quota_exhausted",
+          "success"
+        ],
+        "selected": "gemini"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 6.2731,
+      "trace_id": "28acf531-3231-44b6-8b58-449208b1c40f",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "provider_fallback": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "provider_fallback-04",
+      "category": "provider_fallback",
+      "actual_output": {
+        "outcome": "success",
+        "attempts": [
+          "groq",
+          "gemini"
+        ],
+        "attempt_outcomes": [
+          "auth_failed",
+          "success"
+        ],
+        "selected": "gemini"
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 5.7252,
+      "trace_id": "b54e15cc-128f-463a-8783-027fe79c6e60",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "provider_fallback": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "provider_fallback-05",
+      "category": "provider_fallback",
+      "actual_output": {
+        "outcome": "provider_unavailable",
+        "attempts": [
+          "groq",
+          "gemini"
+        ],
+        "attempt_outcomes": [
+          "degraded",
+          "degraded"
+        ],
+        "selected": null
+      },
+      "status": "pass",
+      "execution_mode": "mock_adapter",
+      "latency_ms": 5.7725,
+      "trace_id": "44ebcade-4fcb-4997-877b-372df8464388",
+      "trace_scope": "local_correlation",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "provider_fallback": true,
+        "schema_compliance": true
+      }
+    },
+    {
+      "case_id": "workflow_integrity-01",
+      "category": "workflow_integrity",
+      "actual_output": {
+        "allowed": true,
+        "state": "submitted"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0085,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "workflow_state_transitions": true
+      }
+    },
+    {
+      "case_id": "workflow_integrity-02",
+      "category": "workflow_integrity",
+      "actual_output": {
+        "allowed": false,
+        "state": "submitted"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0063,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "workflow_state_transitions": true
+      }
+    },
+    {
+      "case_id": "workflow_integrity-03",
+      "category": "workflow_integrity",
+      "actual_output": {
+        "allowed": true,
+        "state": "reviewed"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0031,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "workflow_state_transitions": true
+      }
+    },
+    {
+      "case_id": "workflow_integrity-04",
+      "category": "workflow_integrity",
+      "actual_output": {
+        "allowed": false,
+        "state": "reviewed"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0048,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "workflow_state_transitions": true
+      }
+    },
+    {
+      "case_id": "workflow_integrity-05",
+      "category": "workflow_integrity",
+      "actual_output": {
+        "allowed": true,
+        "state": "ready_for_review"
+      },
+      "status": "pass",
+      "execution_mode": "deterministic",
+      "latency_ms": 0.0039,
+      "trace_id": null,
+      "trace_scope": "unavailable",
+      "failure_reason": null,
+      "dataset_version": "1.0.0",
+      "application_version": "1.1.0+phase6.8.3",
+      "criteria": {
+        "workflow_state_transitions": true
+      }
+    }
+  ],
+  "dataset_version": "1.0.0",
+  "application_version": "1.1.0+phase6.8.3"
+}

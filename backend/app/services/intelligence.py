@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from app.ai.observability import Observability
+from app.ai.observability import Observability, observed
 from app.core.errors import AppError
 from app.intelligence import engine, planner, workflow
 from app.intelligence.normalization import normalize
@@ -18,9 +18,10 @@ class IntelligenceService:
         self.observability = observability or Observability()
 
     def _evaluate(self, fields, rules, observations):
-        with self.observability.span('intelligence.evaluate', {'attempts': len(observations)}, root=True) as annotate:
+        with self.observability.span('intelligence.evaluate', {'attempts': len(observations)}) as annotate:
             try:
-                result = engine.evaluate(fields, rules, observations)
+                with self.observability.operation('evidence.graph'):
+                    result = engine.evaluate(fields, rules, observations)
             except ValueError:
                 annotate({'outcome': 'invalid_input'})
                 raise
@@ -53,11 +54,35 @@ class IntelligenceService:
         _, fields, rules = self._template(session)
         return self._evaluate(fields, rules, self.repository.observations(session_id)).graph
 
+    def _failed_images(self, session_id, observations):
+        # Poor images cannot become observations. Count distinct retained
+        # uploads since the last confirmed revision for each selected field.
+        confirmed = {}
+        for obs in observations:
+            if obs.status == 'confirmed':
+                confirmed[obs.field_key] = max(confirmed.get(obs.field_key, 0), obs.revision)
+        counts = {}
+        seen = set()
+        for record in self.repository.session_evidence(session_id):
+            quality = record.quality or {}
+            if (record.evidence.modality != 'image' or quality.get('status') != 'poor'
+                    or quality.get('duplicate_of') or record.sha256 in seen):
+                continue
+            seen.add(record.sha256)
+            for key in quality.get('policy_fields', ()):
+                if quality.get('field_revision', {}).get(key, 0) >= confirmed.get(key, 0):
+                    counts[key] = counts.get(key, 0) + 1
+        return counts
+
     def _recompute(self, session: Session, observations: list[Observation]) -> Session:
         template, fields, rules = self._template(session)
         snapshot = self._evaluate(fields, rules, observations)
         try:
-            action, snapshot = planner.plan_snapshot(template.actions, fields, snapshot, observations)
+            with self.observability.operation('evidence.plan'):
+                action, snapshot = planner.plan_snapshot(
+                    template.actions, fields, snapshot, observations,
+                    permitted_modalities=task_policy(template).modalities,
+                    failed_images=self._failed_images(session.id, observations))
         except (ValueError, TypeError):
             raise AppError(409, 'invalid_template', 'Task action configuration is invalid.') from None
         target = workflow.assessed_state(unresolved=bool(snapshot.issues), escalate=bool(action and action.type == 'escalate'))
@@ -73,6 +98,7 @@ class IntelligenceService:
         self.repository.save_snapshot(updated.id, updated.revision, snapshot)
         return updated
 
+    @observed('observation.record')
     def record(self, actor: Profile, session_id: UUID, body: ObservationInput, key: str,
                provenance: ExtractionProvenance | None = None) -> Observation:
         self.tasks.require_worker_session(actor, session_id)
@@ -83,11 +109,12 @@ class IntelligenceService:
             if not session or session.status in {'escalated', 'submitted', 'reviewed'}:
                 raise AppError(409, 'invalid_state', 'Session cannot accept observations.')
             template, fields, _ = self._template(session)
-            policy = task_policy(template)
-            policy.fields([body.field_key])
-            if provenance is None:
-                policy.require_method('manual')
-            reject_sensitive(body.raw_value, body.unit, *body.context.model_dump().values())
+            with self.observability.operation('privacy.validate'):
+                policy = task_policy(template)
+                policy.fields([body.field_key])
+                if provenance is None:
+                    policy.require_method('manual')
+                reject_sensitive(body.raw_value, body.unit, *body.context.model_dump().values())
             field = next((f for f in fields if f.key == body.field_key), None)
             if field is None:
                 raise AppError(422, 'unknown_field', 'Field is not in the task template.')
@@ -135,6 +162,7 @@ class IntelligenceService:
             payload.append(provenance.model_dump(mode='json'))
         return self.tasks.once(actor, 'recordObservation', key, payload, create)
 
+    @observed('observation.confirm')
     def confirm(self, actor: Profile, session_id: UUID, body: Confirmation, key: str) -> Session:
         self.tasks.require_worker_session(actor, session_id)
 

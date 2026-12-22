@@ -1,0 +1,30 @@
+{
+  "paid_enabled": false,
+  "key_present": true,
+  "secret_present": true,
+  "dns": {
+    "status": "failed",
+    "classification": "gaierror"
+  },
+  "https": {
+    "endpoint": "https://api.futureagi.com/",
+    "http_status": null,
+    "tls": "unverified",
+    "classification": "connection_error",
+    "exception_type": "ConnectionError"
+  },
+  "projects": {
+    "endpoint": "https://api.futureagi.com/tracer/project/list_projects/",
+    "http_status": null,
+    "tls": "unverified",
+    "classification": "connection_error",
+    "exception_type": "ConnectionError"
+  },
+  "datasets": {
+    "endpoint": "https://api.futureagi.com/model-hub/develops/get-datasets/",
+    "http_status": null,
+    "tls": "unverified",
+    "classification": "connection_error",
+    "exception_type": "ConnectionError"
+  }
+}

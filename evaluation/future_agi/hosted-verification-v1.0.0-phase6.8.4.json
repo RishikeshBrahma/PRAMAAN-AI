@@ -1,0 +1,56 @@
+{
+  "phase": "6.8.4",
+  "observed_date": "2026-12-22",
+  "dataset_version": "1.0.0",
+  "local_validation": {
+    "records": 50,
+    "csv_matches_json": true,
+    "csv_sha256": "ab46fc84f1f760cfb4e2162e44caab1bbad4e597eab50321305d468e635f1b41",
+    "json_sha256": "af40fec60e8f3a33b9cc59b0db98044d7da160a618b8d5c018b534187c2395f7"
+  },
+  "future_agi": {
+    "workspace": "Default Workspace",
+    "plan_display": "Free",
+    "before": {
+      "period": "December 1–31",
+      "total_usd": 0,
+      "tracing_events": 0,
+      "tracing_event_allowance": 50000,
+      "ai_credits": 0,
+      "ai_credit_allowance": 2000,
+      "gateway_requests": 0,
+      "gateway_request_allowance": 100000,
+      "storage_gb_approx": 0.000002,
+      "storage_allowance_gb": 50
+    },
+    "after": {
+      "same_displayed_values_as_before": true
+    },
+    "dataset_import": "not_uploaded",
+    "hosted_records_verified": 0,
+    "hosted_trace_id": null,
+    "trace_delivery": "not_verified",
+    "blockers": [
+      "Browser file selection failed before upload because extension file URL access was unavailable",
+      "Authenticated API read-only connection failed",
+      "Published billing descriptions differ from dashboard allowance labels; import-specific charging not independently established"
+    ]
+  },
+  "freemodel": {
+    "plan_display": "Free",
+    "before": {
+      "tokens_used": 0,
+      "token_allowance": 1000000,
+      "balance_usd": 0
+    },
+    "after": null,
+    "after_status": "not_verified",
+    "model": "deepseek-v4.1-flash-1017",
+    "attempts": 1,
+    "successful_responses": 0,
+    "usage_tokens": null,
+    "free_plan_hard_stop_displayed": true
+  },
+  "billing_changes": false,
+  "paid_requests": false
+}

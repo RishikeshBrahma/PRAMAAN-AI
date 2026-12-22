@@ -1,0 +1,35 @@
+{
+  "phase": "6.8.4",
+  "dataset_version": "1.0.0",
+  "status": "manual_workflow_prepared",
+  "manual_authentication": {
+    "source": "user_reported_windows_powershell",
+    "paid_enabled": false,
+    "key_present": true,
+    "secret_present": true,
+    "dns": "resolved",
+    "https_status": 302,
+    "tls": "verified",
+    "project_list_status": 200,
+    "project_api_success": true,
+    "matching_observe_projects": 1,
+    "dataset_list_status": 200,
+    "dataset_api_success": true
+  },
+  "billing": {
+    "workspace": "Hacktivators / Default Workspace",
+    "plan": "Free",
+    "source": "user_reported_and_prior_dashboard_inspection",
+    "trace_eligibility": "requires_current_operation_specific_confirmation",
+    "dataset_import_eligibility": "requires_current_operation_specific_confirmation",
+    "before_after_write_usage": "not_applicable_no_write"
+  },
+  "local_tests": {
+    "mode": "mocked_network_and_in_memory_tracing",
+    "passed": 14,
+    "failed": 0
+  },
+  "hosted_trace": "not_sent",
+  "hosted_dataset": "not_uploaded",
+  "hosted_integrity": "unverified"
+}
