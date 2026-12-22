@@ -2,6 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
+test.beforeEach(async ({ context }) => {
+  await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+})
+
 const userId = '00000000-0000-4000-8000-000000000001'
 const evidenceId = '00000000-0000-4000-8000-000000000002'
 const sessionId = '00000000-0000-4000-8000-000000000003'
@@ -69,6 +74,10 @@ test('microphone recording and playback at mobile widths', async ({ page }) => {
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if (process.env.PLAYWRIGHT_SCREENSHOT_DIR) {
+      await mkdir(process.env.PLAYWRIGHT_SCREENSHOT_DIR, { recursive: true })
+      await page.screenshot({ path: path.join(process.env.PLAYWRIGHT_SCREENSHOT_DIR, 'worker-' + width + '.png'), fullPage: true })
+    }
   }
   await page.getByLabel('Capture type').selectOption('audio')
   await page.getByRole('button', { name: 'Start microphone' }).click()
@@ -79,7 +88,7 @@ test('microphone recording and playback at mobile widths', async ({ page }) => {
   await page.locator('audio').evaluate(async audio => { await (audio as HTMLAudioElement).play() })
   await page.getByRole('button', { name: 'Discard' }).click()
   await expect(page.locator('audio')).toHaveCount(0)
-  const dir = path.resolve('../docs/phase9_6_1/screenshots')
+  const dir = path.resolve(process.env.PLAYWRIGHT_SCREENSHOT_DIR || '../docs/phase9_6_1/screenshots')
   await mkdir(dir, { recursive: true })
   await page.getByLabel('Capture type').selectOption('document')
   await page.screenshot({ path: path.join(dir, 'worker-capture-430.png'), fullPage: true })

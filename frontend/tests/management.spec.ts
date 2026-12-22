@@ -2,6 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
+test.beforeEach(async ({ context }) => {
+  await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+    ? route.continue() : route.abort())
+})
+
 const shots = path.resolve(process.env.PLAYWRIGHT_SCREENSHOT_DIR || '../docs/frontend/phase9_4_screenshots')
 async function signIn(page: Page, role = 'worker') {
   await page.goto('/login')
@@ -104,7 +109,7 @@ test('cross-role rework preserves version history and requires fresh review', as
   await page.reload()
   await expect(page.getByRole('row', { name: /WO-1042.*reviewed/ })).toBeVisible()
 })
-for (const width of [360, 390, 430, 768, 1024, 1440]) {
+for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
   test('management layout at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 960 })
     await signIn(page, 'supervisor')

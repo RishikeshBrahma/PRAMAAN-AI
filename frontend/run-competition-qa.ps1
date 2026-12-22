@@ -16,7 +16,7 @@ try {
     catch { Start-Sleep -Milliseconds 500 }
   }
   if (!$ready) { throw 'Vite readiness timed out' }
-  & node node_modules/@playwright/test/cli.js test --config playwright.competition.config.ts --reporter=line
+  & node node_modules/@playwright/test/cli.js test --config playwright.competition.config.ts --reporter=line,json
   $result = $LASTEXITCODE
 } finally {
   if ($server -and !$server.HasExited) { $server.Kill(); $server.WaitForExit() }

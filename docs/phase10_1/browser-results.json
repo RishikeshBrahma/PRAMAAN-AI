@@ -1,0 +1,24 @@
+{
+  "phase": "10.1",
+  "date": "2026-12-22",
+  "mode": "local_synthetic",
+  "status": "blocked",
+  "browser": "system_chrome",
+  "competition_tests_planned": 11,
+  "verified_pass_count": null,
+  "verified_fail_count": null,
+  "final_report_available": false,
+  "capture_suite": "not_rerun_after_approval_rejection",
+  "firefox": "skipped_executable_unavailable",
+  "webkit": "skipped_executable_unavailable",
+  "typecheck": "passed",
+  "focused_eslint": "passed",
+  "blocker": {
+    "classification": "automatic_review_rejection",
+    "reported_destination": "dc.services.visualstudio.com",
+    "reported_reason": "Unexpected HTTPS telemetry with unknown payload",
+    "origin_verified": false,
+    "delivery_verified": false
+  },
+  "release_ready": false
+}

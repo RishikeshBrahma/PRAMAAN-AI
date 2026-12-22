@@ -1,12 +1,12 @@
 """Offline competition readiness evaluation. No live provider or hosted mode."""
 import argparse
 from collections import Counter
-from copy import deepcopy
 import json
 import os
 from pathlib import Path
 
 if __name__ == '__main__':
+    from evaluation import offline_guard  # Restrict Python network access before app imports.
     os.environ.update(APP_ENV='test', AUTH_MODE='mock', PERSISTENCE_MODE='memory', DATABASE_URL='',
         AI_MODE='mock', ENABLE_LIVE_LLM='false', ENABLE_LIVE_SPEECH='false',
         ENABLE_LIVE_VISION='false', ENABLE_PAID_LLM='false', ENABLE_FUTURE_AGI='false')
