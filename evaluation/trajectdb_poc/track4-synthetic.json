@@ -1,0 +1,45 @@
+{
+  "synthetic": true,
+  "rows": [
+    {
+      "trace_id": "synthetic-good",
+      "span_id": "0",
+      "parent_span_id": null,
+      "tool_name": "extract",
+      "start_ns": 0,
+      "attributes": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "trace_id": "synthetic-good",
+      "span_id": "1",
+      "parent_span_id": "0",
+      "tool_name": "validate",
+      "start_ns": 1,
+      "attributes": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "trace_id": "synthetic-bad",
+      "span_id": "0",
+      "parent_span_id": null,
+      "tool_name": "extract",
+      "start_ns": 0,
+      "attributes": {
+        "outcome": "fail"
+      }
+    },
+    {
+      "trace_id": "synthetic-bad",
+      "span_id": "1",
+      "parent_span_id": "0",
+      "tool_name": "validate",
+      "start_ns": 1,
+      "attributes": {
+        "outcome": "fail"
+      }
+    }
+  ]
+}

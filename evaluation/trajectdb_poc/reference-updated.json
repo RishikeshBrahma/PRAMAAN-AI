@@ -1,0 +1,398 @@
+{
+  "mode": "sqlite_reference_and_pramaan_validation",
+  "native_branch_verified": false,
+  "scenarios": [
+    {
+      "case": "conflicting_measurements",
+      "original": {
+        "issues": [
+          "contradiction",
+          "rule_unknown",
+          "unconfirmed"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "confirm"
+      },
+      "alternative": {
+        "issues": [
+          "contradiction",
+          "rule_unknown",
+          "unconfirmed"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "confirm"
+      },
+      "original_run_id": "001874abea8576d7347e3c9f0871818e",
+      "branch_run_id": "8f47ec722051a6eb9ffadd95e401ad3d",
+      "parent_step_id": "d8aa77342b00814207de42d14215a3b9",
+      "original_unchanged": true
+    },
+    {
+      "case": "missing_evidence",
+      "original": {
+        "issues": [
+          "missing",
+          "rule_unknown"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "ask"
+      },
+      "alternative": {
+        "issues": [
+          "missing",
+          "rule_unknown"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "ask"
+      },
+      "original_run_id": "c79b3a5bc41c7c4e595bab1317c15062",
+      "branch_run_id": "1a98648271cdf7b5e63322779415229c",
+      "parent_step_id": "2ec8fd72bd9a954b5af93be4bfe8dcdc",
+      "original_unchanged": true
+    },
+    {
+      "case": "incorrect_number",
+      "original": {
+        "issues": [
+          "rule_fail"
+        ],
+        "rule_outcomes": [
+          "fail"
+        ],
+        "canonical": true,
+        "proposed_action": "escalate"
+      },
+      "alternative": {
+        "issues": [
+          "rule_unknown",
+          "unconfirmed"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "confirm"
+      },
+      "original_run_id": "5fa9ea1072fab35999dd470a54ec5d48",
+      "branch_run_id": "6399f62d5ef85d801dbdf3c8668edef3",
+      "parent_step_id": "2837c457d07766ece63d9888fdc938b4",
+      "original_unchanged": true
+    },
+    {
+      "case": "unreadable_evidence",
+      "original": {
+        "issues": [
+          "invalid",
+          "rule_unknown",
+          "unconfirmed"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "ask"
+      },
+      "alternative": {
+        "issues": [
+          "invalid",
+          "rule_unknown",
+          "unconfirmed"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "ask"
+      },
+      "original_run_id": "3f207faeeecafb420e40c9f996fb33da",
+      "branch_run_id": "ceeb72732d0633ca29a6fec558607f26",
+      "parent_step_id": "e364d507831727a82bacbe87ed14df11",
+      "original_unchanged": true
+    },
+    {
+      "case": "incorrect_next_action",
+      "original": {
+        "issues": [
+          "rule_unknown",
+          "source_required"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "submit"
+      },
+      "alternative": {
+        "issues": [
+          "rule_unknown",
+          "source_required"
+        ],
+        "rule_outcomes": [
+          "unknown"
+        ],
+        "canonical": false,
+        "proposed_action": "ask"
+      },
+      "original_run_id": "fda4c74b78627a4f89f89152a9a163c1",
+      "branch_run_id": "09f5518265f2b9a51ab3074d45768bbf",
+      "parent_step_id": "a24446d379590b5cba64ef80481ca47b",
+      "original_unchanged": true
+    }
+  ],
+  "steps": [
+    {
+      "run_id": "001874abea8576d7347e3c9f0871818e",
+      "step_id": "d8aa77342b00814207de42d14215a3b9",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 1.8823,
+      "source_ref": "9791054d804c0d83d5db5ba1862aa732",
+      "branch_of": null
+    },
+    {
+      "run_id": "09f5518265f2b9a51ab3074d45768bbf",
+      "step_id": "9817570fe656773e079661b25ad92c74",
+      "parent_step_id": "a24446d379590b5cba64ef80481ca47b",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1039,
+      "source_ref": null,
+      "branch_of": "a24446d379590b5cba64ef80481ca47b"
+    },
+    {
+      "run_id": "1a98648271cdf7b5e63322779415229c",
+      "step_id": "11224a1684d2db7f256e5e2752e5e04c",
+      "parent_step_id": "2ec8fd72bd9a954b5af93be4bfe8dcdc",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1042,
+      "source_ref": null,
+      "branch_of": "2ec8fd72bd9a954b5af93be4bfe8dcdc"
+    },
+    {
+      "run_id": "3f207faeeecafb420e40c9f996fb33da",
+      "step_id": "e27d7b11d25292e4d52dc6d40a2cc25f",
+      "parent_step_id": null,
+      "tool_name": "extract",
+      "outcome": "fail",
+      "latency_ms": 0.0,
+      "source_ref": "d7f2f719b82e42bbe4a19611eedda87f",
+      "branch_of": null
+    },
+    {
+      "run_id": "3f207faeeecafb420e40c9f996fb33da",
+      "step_id": "e364d507831727a82bacbe87ed14df11",
+      "parent_step_id": "e27d7b11d25292e4d52dc6d40a2cc25f",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1518,
+      "source_ref": "d7f2f719b82e42bbe4a19611eedda87f",
+      "branch_of": null
+    },
+    {
+      "run_id": "5fa9ea1072fab35999dd470a54ec5d48",
+      "step_id": "2837c457d07766ece63d9888fdc938b4",
+      "parent_step_id": "a45281f4fa87d44a7a435ac507604f22",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.2824,
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    },
+    {
+      "run_id": "5fa9ea1072fab35999dd470a54ec5d48",
+      "step_id": "a45281f4fa87d44a7a435ac507604f22",
+      "parent_step_id": null,
+      "tool_name": "extract",
+      "outcome": "fail",
+      "latency_ms": 0.0,
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    },
+    {
+      "run_id": "6399f62d5ef85d801dbdf3c8668edef3",
+      "step_id": "10f2ae8773bf42a878f3b394c9af3450",
+      "parent_step_id": "2837c457d07766ece63d9888fdc938b4",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1182,
+      "source_ref": null,
+      "branch_of": "2837c457d07766ece63d9888fdc938b4"
+    },
+    {
+      "run_id": "8f47ec722051a6eb9ffadd95e401ad3d",
+      "step_id": "548b14286566d3274ea0424fe35719ee",
+      "parent_step_id": "d8aa77342b00814207de42d14215a3b9",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.3628,
+      "source_ref": null,
+      "branch_of": "d8aa77342b00814207de42d14215a3b9"
+    },
+    {
+      "run_id": "c79b3a5bc41c7c4e595bab1317c15062",
+      "step_id": "2ec8fd72bd9a954b5af93be4bfe8dcdc",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1272,
+      "source_ref": null,
+      "branch_of": null
+    },
+    {
+      "run_id": "ceeb72732d0633ca29a6fec558607f26",
+      "step_id": "149b8cbe40c13f4959bbb41fea82bb67",
+      "parent_step_id": "e364d507831727a82bacbe87ed14df11",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.117,
+      "source_ref": null,
+      "branch_of": "e364d507831727a82bacbe87ed14df11"
+    },
+    {
+      "run_id": "fda4c74b78627a4f89f89152a9a163c1",
+      "step_id": "a24446d379590b5cba64ef80481ca47b",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1099,
+      "source_ref": "a66bd81884409e87c7d68f8c94be3a81",
+      "branch_of": null
+    }
+  ],
+  "failed_steps": [
+    {
+      "run_id": "001874abea8576d7347e3c9f0871818e",
+      "step_id": "d8aa77342b00814207de42d14215a3b9",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 1.8823,
+      "source_ref": "9791054d804c0d83d5db5ba1862aa732",
+      "branch_of": null
+    },
+    {
+      "run_id": "09f5518265f2b9a51ab3074d45768bbf",
+      "step_id": "9817570fe656773e079661b25ad92c74",
+      "parent_step_id": "a24446d379590b5cba64ef80481ca47b",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1039,
+      "source_ref": null,
+      "branch_of": "a24446d379590b5cba64ef80481ca47b"
+    },
+    {
+      "run_id": "1a98648271cdf7b5e63322779415229c",
+      "step_id": "11224a1684d2db7f256e5e2752e5e04c",
+      "parent_step_id": "2ec8fd72bd9a954b5af93be4bfe8dcdc",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1042,
+      "source_ref": null,
+      "branch_of": "2ec8fd72bd9a954b5af93be4bfe8dcdc"
+    },
+    {
+      "run_id": "3f207faeeecafb420e40c9f996fb33da",
+      "step_id": "e27d7b11d25292e4d52dc6d40a2cc25f",
+      "parent_step_id": null,
+      "tool_name": "extract",
+      "outcome": "fail",
+      "latency_ms": 0.0,
+      "source_ref": "d7f2f719b82e42bbe4a19611eedda87f",
+      "branch_of": null
+    },
+    {
+      "run_id": "3f207faeeecafb420e40c9f996fb33da",
+      "step_id": "e364d507831727a82bacbe87ed14df11",
+      "parent_step_id": "e27d7b11d25292e4d52dc6d40a2cc25f",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1518,
+      "source_ref": "d7f2f719b82e42bbe4a19611eedda87f",
+      "branch_of": null
+    },
+    {
+      "run_id": "5fa9ea1072fab35999dd470a54ec5d48",
+      "step_id": "2837c457d07766ece63d9888fdc938b4",
+      "parent_step_id": "a45281f4fa87d44a7a435ac507604f22",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.2824,
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    },
+    {
+      "run_id": "5fa9ea1072fab35999dd470a54ec5d48",
+      "step_id": "a45281f4fa87d44a7a435ac507604f22",
+      "parent_step_id": null,
+      "tool_name": "extract",
+      "outcome": "fail",
+      "latency_ms": 0.0,
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    },
+    {
+      "run_id": "6399f62d5ef85d801dbdf3c8668edef3",
+      "step_id": "10f2ae8773bf42a878f3b394c9af3450",
+      "parent_step_id": "2837c457d07766ece63d9888fdc938b4",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1182,
+      "source_ref": null,
+      "branch_of": "2837c457d07766ece63d9888fdc938b4"
+    },
+    {
+      "run_id": "8f47ec722051a6eb9ffadd95e401ad3d",
+      "step_id": "548b14286566d3274ea0424fe35719ee",
+      "parent_step_id": "d8aa77342b00814207de42d14215a3b9",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.3628,
+      "source_ref": null,
+      "branch_of": "d8aa77342b00814207de42d14215a3b9"
+    },
+    {
+      "run_id": "c79b3a5bc41c7c4e595bab1317c15062",
+      "step_id": "2ec8fd72bd9a954b5af93be4bfe8dcdc",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1272,
+      "source_ref": null,
+      "branch_of": null
+    },
+    {
+      "run_id": "ceeb72732d0633ca29a6fec558607f26",
+      "step_id": "149b8cbe40c13f4959bbb41fea82bb67",
+      "parent_step_id": "e364d507831727a82bacbe87ed14df11",
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.117,
+      "source_ref": null,
+      "branch_of": "e364d507831727a82bacbe87ed14df11"
+    },
+    {
+      "run_id": "fda4c74b78627a4f89f89152a9a163c1",
+      "step_id": "a24446d379590b5cba64ef80481ca47b",
+      "parent_step_id": null,
+      "tool_name": "validate",
+      "outcome": "fail",
+      "latency_ms": 0.1099,
+      "source_ref": "a66bd81884409e87c7d68f8c94be3a81",
+      "branch_of": null
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "mode": "native_embedded_probe",
+  "signatures": {
+    "open": "(path: 'str' = ':memory:', lib_path: 'Optional[str]' = None) -> 'EmbeddedTrajectDb'",
+    "ingest_spans": "(spans: 'List[Dict[str, Any]]') -> 'Dict[str, Any]'",
+    "query": "(sql: 'str') -> 'Dict[str, Any]'"
+  },
+  "sdk_version": "1.12.1",
+  "query_result": {
+    "columns": [
+      "trace_id",
+      "name"
+    ],
+    "elapsed_ms": 0.31520000000000004,
+    "row_count": 12,
+    "rows": [
+      {
+        "name": "validation_failed",
+        "trace_id": "001874abea8576d7347e3c9f0871818e"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "ceeb72732d0633ca29a6fec558607f26"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "1a98648271cdf7b5e63322779415229c"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "8f47ec722051a6eb9ffadd95e401ad3d"
+      },
+      {
+        "name": "extraction_failed",
+        "trace_id": "3f207faeeecafb420e40c9f996fb33da"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "3f207faeeecafb420e40c9f996fb33da"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "c79b3a5bc41c7c4e595bab1317c15062"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "5fa9ea1072fab35999dd470a54ec5d48"
+      },
+      {
+        "name": "extraction_failed",
+        "trace_id": "5fa9ea1072fab35999dd470a54ec5d48"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "fda4c74b78627a4f89f89152a9a163c1"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "6399f62d5ef85d801dbdf3c8668edef3"
+      },
+      {
+        "name": "validation_failed",
+        "trace_id": "09f5518265f2b9a51ab3074d45768bbf"
+      }
+    ],
+    "segments_pruned": 0,
+    "segments_scanned": 0
+  },
+  "submitted_spans": 12,
+  "native_branch_verified": false,
+  "lineage_mode": "explicit_metadata"
+}

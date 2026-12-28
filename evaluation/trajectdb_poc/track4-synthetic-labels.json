@@ -1,0 +1,22 @@
+[
+  {
+    "trace_id": "synthetic-good",
+    "span_id": "0",
+    "failed": false
+  },
+  {
+    "trace_id": "synthetic-good",
+    "span_id": "1",
+    "failed": false
+  },
+  {
+    "trace_id": "synthetic-bad",
+    "span_id": "0",
+    "failed": true
+  },
+  {
+    "trace_id": "synthetic-bad",
+    "span_id": "1",
+    "failed": true
+  }
+]

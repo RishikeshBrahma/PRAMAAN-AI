@@ -1,0 +1,135 @@
+{
+  "mode": "synthetic",
+  "replay_executed": false,
+  "source_sha256": "baf6b94edd6e11e46b68893952e62c8b8e52fedf9945dbbb7c055625ccfc05fc",
+  "runs": [
+    {
+      "trace_id": "synthetic-bad",
+      "step_count": 2,
+      "findings": [
+        {
+          "span_id": "0",
+          "tool": "extract",
+          "evidence": [
+            {
+              "field": "attributes.outcome",
+              "value": "fail"
+            }
+          ],
+          "likely_preceding_cause": null,
+          "limitation": "Execution failure signal; causation and semantic correctness are not established"
+        },
+        {
+          "span_id": "1",
+          "tool": "validate",
+          "evidence": [
+            {
+              "field": "attributes.outcome",
+              "value": "fail"
+            }
+          ],
+          "likely_preceding_cause": {
+            "span_id": "0",
+            "relationship": "failed_ancestor",
+            "evidence": [
+              {
+                "field": "attributes.outcome",
+                "value": "fail"
+              }
+            ],
+            "certainty": "hypothesis"
+          },
+          "limitation": "Execution failure signal; causation and semantic correctness are not established"
+        }
+      ]
+    },
+    {
+      "trace_id": "synthetic-good",
+      "step_count": 2,
+      "findings": []
+    }
+  ],
+  "comparison": {
+    "good_run": "synthetic-good",
+    "bad_run": "synthetic-bad",
+    "first_divergence": {
+      "kind": "outcome_changed",
+      "good_steps": [
+        "0"
+      ],
+      "bad_steps": [
+        "0"
+      ],
+      "evidence": {
+        "good": [],
+        "bad": [
+          {
+            "field": "attributes.outcome",
+            "value": "fail"
+          }
+        ]
+      }
+    },
+    "differences": [
+      {
+        "kind": "outcome_changed",
+        "good_steps": [
+          "0"
+        ],
+        "bad_steps": [
+          "0"
+        ],
+        "evidence": {
+          "good": [],
+          "bad": [
+            {
+              "field": "attributes.outcome",
+              "value": "fail"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "outcome_changed",
+        "good_steps": [
+          "1"
+        ],
+        "bad_steps": [
+          "1"
+        ],
+        "evidence": {
+          "good": [],
+          "bad": [
+            {
+              "field": "attributes.outcome",
+              "value": "fail"
+            }
+          ]
+        }
+      }
+    ],
+    "alignment": "tool sequence, stable timestamp order",
+    "limitation": "Repeated tools and missing timestamps can make alignment ambiguous; payload differences are not compared"
+  },
+  "metrics": {
+    "labeled_steps": 4,
+    "unlabeled_steps": 0,
+    "true_positives": [
+      [
+        "synthetic-bad",
+        "0"
+      ],
+      [
+        "synthetic-bad",
+        "1"
+      ]
+    ],
+    "false_positives": [],
+    "missed_failures": [],
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

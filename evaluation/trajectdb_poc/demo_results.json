@@ -1,0 +1,92 @@
+{
+  "scenario": "incorrect_number",
+  "mode": "embedded_memory",
+  "dll_version": "1.12.1",
+  "branch_mode": "simulated_separate_trace",
+  "native_server_branch_verified": false,
+  "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+  "failed_extraction": [
+    {
+      "trace_id": "57c0d7f06ab4e073080e3dcd626501d5",
+      "span_id": "5d82c592363913a7",
+      "parent_span_id": null,
+      "name": "extract_fail",
+      "step_id": "5d82c592363913a7bf988e40d9f12c7e",
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    }
+  ],
+  "original_history": [
+    {
+      "trace_id": "57c0d7f06ab4e073080e3dcd626501d5",
+      "span_id": "5d82c592363913a7",
+      "parent_span_id": null,
+      "name": "extract_fail",
+      "step_id": "5d82c592363913a7bf988e40d9f12c7e",
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    },
+    {
+      "trace_id": "57c0d7f06ab4e073080e3dcd626501d5",
+      "span_id": "df18f697009bff59",
+      "parent_span_id": "5d82c592363913a7",
+      "name": "validate_fail",
+      "step_id": "df18f697009bff599daede439367fe2a",
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": null
+    }
+  ],
+  "alternative_history": [
+    {
+      "trace_id": "4cfdd45ddb8441a927ab827eb30171de",
+      "span_id": "71c3cbe210f6f6eb",
+      "parent_span_id": "df18f697009bff59",
+      "name": "extract_pass",
+      "step_id": "71c3cbe210f6f6eb6e47e70651d65cf1",
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": "df18f697009bff599daede439367fe2a"
+    },
+    {
+      "trace_id": "4cfdd45ddb8441a927ab827eb30171de",
+      "span_id": "e058c9b02f87dc9d",
+      "parent_span_id": "71c3cbe210f6f6eb",
+      "name": "validate_unknown",
+      "step_id": "e058c9b02f87dc9d8050cda248c1f102",
+      "source_ref": "8d19aa3838b7997b461e4b9d2e1b48f9",
+      "branch_of": "df18f697009bff599daede439367fe2a"
+    }
+  ],
+  "comparison": {
+    "original_value_m": 28.0,
+    "mocked_candidate_m": 2.8,
+    "candidate_status": "unconfirmed",
+    "same_source": true,
+    "original_validation": {
+      "issues": [
+        "rule_fail"
+      ],
+      "rule_outcomes": [
+        "fail"
+      ],
+      "canonical": true,
+      "proposed_action": "escalate"
+    },
+    "alternative_validation": {
+      "issues": [
+        "rule_unknown",
+        "unconfirmed"
+      ],
+      "rule_outcomes": [
+        "unknown"
+      ],
+      "canonical": false,
+      "proposed_action": "confirm"
+    }
+  },
+  "preservation": {
+    "original_spans_unchanged": true,
+    "original_evidence_and_review_unchanged": true,
+    "logical_lineage_verified": true,
+    "original_review_decision": "confirm"
+  }
+}
