@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     openai_vision_billing: Literal['free', 'paid', 'unknown'] = 'unknown'
     enable_paid_llm: bool = False
     enable_future_agi: bool = False
+    enable_trajectdb_tracing: bool = False
+    trajectdb_path: str = Field(default='local_data/pramaan-traces.tdb', min_length=1, max_length=1000)
+    trajectdb_lib_path: str = ''
     fi_api_key: SecretStr | None = None
     fi_secret_key: SecretStr | None = None
     persistence_mode: Literal['memory', 'postgres'] = 'memory'
@@ -117,6 +120,8 @@ class Settings(BaseSettings):
             raise ValueError('Live mode requires explicit enablement')
         if self.enable_paid_llm and not (self.ai_mode == 'live' and self.enable_live_llm):
             raise ValueError('Paid LLM calls require explicit live enablement')
+        if self.enable_trajectdb_tracing and self.app_env not in {'local', 'test'}:
+            raise ValueError('TrajectDB tracing is restricted to local and test environments')
         if self.enable_live_speech and self.ai_mode != 'live':
             raise ValueError('Live speech requires explicit live mode')
         if self.enable_live_vision and self.ai_mode != 'live':

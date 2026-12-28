@@ -1,7 +1,7 @@
 """One bounded, synchronous graph invocation per explicit user event."""
 import hashlib
 import time
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
@@ -14,7 +14,58 @@ from app.orchestration.state import (
     WorkflowInterrupt, WorkflowRecord, WorkflowResult, WorkflowResume, WorkflowSpeech, WorkflowState,
     WorkflowText, WorkflowTranscribe,
 )
-from app.schemas.tasks import Profile
+from app.schemas.tasks import Profile, Session
+
+
+def _trace_state_metadata(session: Session, error_code: str | None = None) -> dict[str, str | None]:
+    if error_code == 'provider_unavailable':
+        return {'outcome': 'provider_error', 'code': 'provider_unavailable', 'reason': 'provider_error'}
+    if error_code == 'workflow_deadline':
+        return {'outcome': 'timeout', 'code': 'workflow_deadline', 'reason': 'deadline'}
+    if error_code == 'user_interrupted':
+        return {'outcome': 'interrupted', 'code': 'user_interrupted'}
+
+    codes = {issue.get('code') for issue in session.issues if isinstance(issue, dict)}
+    # Explicit, authorized escalation is a safe review boundary, not a system failure.
+    if session.status == 'escalated' or (session.next_action and session.next_action.type == 'escalate'):
+        review_code = next((code for code in ('outside_authority', 'unresolved_evidence', 'contradiction')
+                            if code in codes), None)
+        return {'outcome': 'needs_review', 'reason': 'safe_escalation', 'code': review_code}
+    if 'contradiction' in codes:
+        return {'outcome': 'contradiction', 'code': 'contradiction', 'validation': 'invalid'}
+    if codes & {'missing', 'source_required'}:
+        return {'outcome': 'missing_evidence',
+                'code': 'missing' if 'missing' in codes else 'source_required', 'validation': 'invalid'}
+    if codes & {'invalid', 'rule_fail'}:
+        return {'outcome': 'validation_failure',
+                'code': 'invalid' if 'invalid' in codes else 'rule_fail', 'validation': 'invalid'}
+    if codes:
+        code = next((item for item in ('unconfirmed', 'context_clarification', 'rule_unknown') if item in codes), None)
+        return {'outcome': 'needs_review', 'code': code, 'validation': 'invalid'}
+    if session.next_action and session.next_action.type in {'ask', 'request_document'}:
+        return {'outcome': 'missing_evidence', 'code': 'missing', 'validation': 'invalid'}
+    if session.next_action and session.next_action.type in {'confirm', 'recapture'}:
+        return {'outcome': 'needs_review', 'code': 'unconfirmed' if session.next_action.type == 'confirm' else 'invalid',
+                'validation': 'invalid'}
+    if session.status == 'ready_for_review':
+        return {'outcome': 'needs_review', 'reason': 'review_required'}
+    if session.status == 'rework_requested':
+        return {'outcome': 'needs_review', 'reason': 'rework_requested'}
+    if session.status in {'submitted', 'reviewed'}:
+        return {'outcome': session.status}
+    return {'outcome': 'success'}
+
+
+def _trace_exception_metadata(exc: Exception) -> dict[str, str | None]:
+    if isinstance(exc, TimeoutError) or type(exc).__name__ in {'ReadTimeout', 'ConnectTimeout'}:
+        return {'outcome': 'timeout', 'code': 'timeout', 'reason': 'deadline'}
+    if isinstance(exc, ProviderUnavailable):
+        return {'outcome': 'provider_error', 'code': 'provider_unavailable', 'reason': 'provider_error'}
+    if isinstance(exc, AppError) and exc.code == 'workflow_deadline':
+        return {'outcome': 'timeout', 'code': 'workflow_deadline', 'reason': 'deadline'}
+    if isinstance(exc, AppError) and exc.code in {'invalid_value', 'invalid_source', 'unknown_field', 'poor_evidence'}:
+        return {'outcome': 'validation_failure', 'code': exc.code, 'validation': 'invalid'}
+    return {'outcome': 'unavailable'}
 
 
 class WorkflowService:
@@ -31,11 +82,20 @@ class WorkflowService:
                 with self.obs.span('workflow.node', {'node': name}) as annotate:
                     try:
                         result = function(state)
-                    except Exception:
-                        annotate({'outcome': 'unavailable', 'duration_ms': (time.monotonic() - started) * 1000})
+                    except Exception as exc:
+                        annotate({**_trace_exception_metadata(exc),
+                                  'duration_ms': (time.monotonic() - started) * 1000})
                         raise
-                    annotate({'outcome': 'unavailable' if result.get('error_code') else 'success',
-                              'duration_ms': (time.monotonic() - started) * 1000})
+                    if name == 'refresh' and result.get('session') is not None:
+                        metadata = _trace_state_metadata(result['session'], state.get('error_code'))
+                    elif name in {'awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
+                                  'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested'}:
+                        metadata = _trace_state_metadata(state['session'], state.get('error_code'))
+                    elif result.get('error_code'):
+                        metadata = _trace_state_metadata(state['session'], result['error_code'])
+                    else:
+                        metadata = {'outcome': 'success'}
+                    annotate({**metadata, 'duration_ms': (time.monotonic() - started) * 1000})
                     return result
             graph.add_node(name, traced)
 
@@ -152,16 +212,16 @@ class WorkflowService:
             try:
                 # LangSmith tracing can be enabled by environment variables.
                 # Explicitly disable it for this graph and all nested calls.
-                with tracing_context(enabled=False), self.obs.span('workflow.execute', {'trace_id': str(uuid4())}, root=True) as annotate:
+                with tracing_context(enabled=False), self.obs.span('workflow.execute', {'trace_id': str(session_id)}, root=True) as annotate:
                     try:
                         state = self.graph.invoke({'actor': actor, 'session_id': session_id, 'command': command,
                             'key': key, 'deadline': started + self.seconds},
                             config={'recursion_limit': self.recursion_limit, 'callbacks': []})
-                    except Exception:
-                        annotate({'outcome': 'unavailable'})
+                    except Exception as exc:
+                        annotate(_trace_exception_metadata(exc))
                         raise
                     else:
-                        annotate({'outcome': state['outcome']})
+                        annotate(_trace_state_metadata(state['session'], state.get('error_code')))
                     finally:
                         annotate({'duration_ms': (self.clock() - started) * 1000})
             except GraphRecursionError:

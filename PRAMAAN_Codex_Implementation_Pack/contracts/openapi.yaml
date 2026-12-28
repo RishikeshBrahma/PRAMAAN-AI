@@ -1161,6 +1161,59 @@ paths:
         in: path
         required: true
         schema: *id002
+  /sessions/{session_id}/trace:
+    get:
+      operationId: getSessionTrace
+      summary: getSessionTrace
+      description: Administrator-only sanitized runtime trace. Available only when local TrajectDB tracing is enabled.
+      responses:
+        '200':
+          description: Sanitized session trace
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuntimeSessionTrace'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema: *id002
   /sessions/{session_id}/evidence:
     post:
       operationId: uploadEvidence
@@ -2780,6 +2833,53 @@ components:
       - completed
       - required
       - issues
+    RuntimeSessionTrace:
+      type: object
+      additionalProperties: false
+      properties:
+        trace_id:
+          type: string
+          format: uuid
+        spans:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuntimeTraceSpan'
+      required: [trace_id, spans]
+    RuntimeTraceSpan:
+      type: object
+      additionalProperties: false
+      properties:
+        span_id:
+          type: string
+          pattern: '^[a-f0-9]{16}$'
+        parent_span_id:
+          type: [string, 'null']
+          pattern: '^[a-f0-9]{16}$'
+        name:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: number
+          minimum: 0
+        outcome:
+          type: [string, 'null']
+        provider:
+          type: [string, 'null']
+        model_fingerprint:
+          type: [string, 'null']
+          pattern: '^[a-f0-9]{12}$'
+        validation:
+          type: [string, 'null']
+        code:
+          type: [string, 'null']
+        reason:
+          type: [string, 'null']
+      required: [span_id, name, started_at, ended_at, duration_ms]
     Action:
       type: object
       properties:

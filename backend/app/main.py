@@ -2,7 +2,7 @@ import logging
 import secrets
 import time
 from contextlib import asynccontextmanager
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.v1.routes import router
 from app.api.v1.reports import router as report_router
 from app.ai.observability import Observability
+from app.ai.trajectdb_runtime import TrajectDBTraceStore
 from app.ai.providers.health import HealthRegistry, MemoryHealthStore
 from app.ai.providers.health_postgres import PostgresHealthStore
 from app.ai.providers.router import ProviderRouter, Registration
@@ -45,7 +46,8 @@ logger = logging.getLogger('pramaan.api')
 
 
 def create_app(settings: Settings | None = None, repository: TaskRepository | None = None,
-               storage: EvidenceStorage | None = None, provider_registrations: tuple[Registration, ...] = ()) -> FastAPI:
+               storage: EvidenceStorage | None = None, provider_registrations: tuple[Registration, ...] = (),
+               trajectory_store: TrajectDBTraceStore | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
     engine = None
@@ -67,7 +69,8 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
 
     app = FastAPI(title='PRAMAAN AI API', version='1.1.0', description='PRAMAAN backend API', lifespan=lifespan)
     app.state.settings = settings
-    app.state.observability = Observability.from_settings(settings)
+    app.state.trajectdb_trace_store = trajectory_store or TrajectDBTraceStore.from_settings(settings)
+    app.state.observability = Observability.from_settings(settings, app.state.trajectdb_trace_store)
     app.state.repository = repository
     health_store = PostgresHealthStore(repository.factory) if isinstance(repository, PostgresTaskRepository) else MemoryHealthStore()
     freemodel_budget = None
@@ -117,7 +120,20 @@ def create_app(settings: Settings | None = None, repository: TaskRepository | No
             if length and length.isdigit() and int(length) > settings.max_upload_bytes + 1_048_576:
                 response = error_response(request, 413, 'invalid_size', 'Request exceeds the upload limit.')
             else:
-                response = await call_next(request)
+                session_id = None
+                parts = request.url.path.split('/')
+                if 'sessions' in parts:
+                    index = parts.index('sessions')
+                    if len(parts) > index + 1:
+                        try:
+                            session_id = UUID(parts[index + 1])
+                        except ValueError:
+                            pass
+                if session_id is None:
+                    response = await call_next(request)
+                else:
+                    with app.state.observability.session_trace(session_id):
+                        response = await call_next(request)
         except Exception as exc:
             logger.error('request_id=%s unhandled_error_type=%s', request.state.request_id, type(exc).__name__)
             response = error_response(request, 500, 'internal_error', 'An unexpected error occurred.')

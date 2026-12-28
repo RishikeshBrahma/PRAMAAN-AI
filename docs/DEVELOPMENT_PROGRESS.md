@@ -146,3 +146,11 @@ The [review](PHASE6_8_3_REVIEW.md) records image-source recovery, retry escalati
 ## Phase 6.8.4 - Live inference and hosted validation
 
 The [review](PHASE6_8_4_REVIEW.md) records partial completion. All 50 local dataset records were verified. One extraction smoke degraded without output, 11 cases are blocked and 3 remain pending. Hosted import and trace delivery remain unverified. Regression suites passed with opt-in skips. Phase 9.6 has not started.
+
+## Optional local TrajectDB workflow tracing
+
+Added opt-in embedded runtime tracing for session-scoped FastAPI/LangGraph
+workflow spans and deterministic normalization, contradiction and rule checks.
+The admin-only trace endpoint reads sanitized diagnostics; PostgreSQL/Supabase
+remain authoritative. Local writes are bounded and best-effort. See the
+[runtime tracing guide](TRAJECTDB_RUNTIME_TRACING.md) and [review](TRAJECTDB_RUNTIME_REVIEW.md).

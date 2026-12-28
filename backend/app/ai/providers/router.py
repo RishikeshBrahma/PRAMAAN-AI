@@ -261,7 +261,8 @@ class ProviderRouter:
                     except (AdapterFailure, TimeoutError) as exc:
                         failure = exc if isinstance(exc, AdapterFailure) else AdapterFailure(kind='timeout')
                         category, _ = classify(provider, failure, self.registry.clock())
-                        annotate({'outcome': category, 'validation': 'invalid' if category == 'invalid_output' else None,
+                        traced_category = 'timeout' if failure.kind == 'timeout' else category
+                        annotate({'outcome': traced_category, 'validation': 'invalid' if category == 'invalid_output' else None,
                                   'duration_ms': (time.monotonic() - attempt_started) * 1000})
                         raise
                     else:

@@ -1,8 +1,9 @@
+from time import monotonic
 from uuid import UUID, uuid4
 
 from app.ai.observability import Observability, observed
 from app.core.errors import AppError
-from app.intelligence import engine, planner, workflow
+from app.intelligence import contradiction, engine, planner, validation, workflow
 from app.intelligence.normalization import normalize
 from app.intelligence.schemas import Confirmation, ExtractionProvenance, FieldSpec, Graph, Issue, Observation, ObservationInput, Snapshot
 from app.intelligence.validation import RuleSpec
@@ -10,6 +11,19 @@ from app.repositories.base import TaskRepository
 from app.privacy import reject_sensitive, source_fields, task_policy
 from app.schemas.tasks import Action, Profile, Session
 from app.services.tasks import TaskService
+
+
+def _snapshot_trace_outcome(snapshot: Snapshot) -> tuple[str, str | None]:
+    codes = {issue.code for issue in snapshot.issues}
+    if 'contradiction' in codes:
+        return 'contradiction', 'contradiction'
+    if codes & {'missing', 'source_required'}:
+        return 'missing_evidence', 'missing' if 'missing' in codes else 'source_required'
+    if codes & {'invalid', 'rule_fail'}:
+        return 'validation_failure', 'invalid' if 'invalid' in codes else 'rule_fail'
+    if snapshot.issues:
+        return 'needs_review', 'rule_unknown' if 'rule_unknown' in codes else next(iter(sorted(codes)), None)
+    return 'success', None
 
 
 class IntelligenceService:
@@ -21,11 +35,42 @@ class IntelligenceService:
         with self.observability.span('intelligence.evaluate', {'attempts': len(observations)}) as annotate:
             try:
                 with self.observability.operation('evidence.graph'):
-                    result = engine.evaluate(fields, rules, observations)
+                    def traced_contradictions(field, active):
+                        with self.observability.span('validation.contradiction',
+                                {'node': 'deterministic_validation'}) as step:
+                            started = monotonic()
+                            issues = contradiction.detect(field, active)
+                            step({'outcome': 'contradiction' if issues else 'success',
+                                  'validation': 'invalid' if issues else 'valid',
+                                  'code': 'contradiction' if issues else None,
+                                  'duration_ms': (monotonic() - started) * 1000})
+                            return issues
+
+                    def traced_rule(rule, canonical, specs):
+                        started = monotonic()
+                        with self.observability.span('validation.rule', {
+                                'node': 'deterministic_validation', 'validation_code': rule.id}) as step:
+                            try:
+                                result = validation.validate(rule, canonical, specs)
+                            except Exception:
+                                step({'outcome': 'validation_failure', 'validation': 'invalid', 'code': 'rule_fail'})
+                                raise
+                            outcome = ('success' if result.outcome == 'pass' else
+                                       'validation_failure' if result.outcome == 'fail' else 'needs_review')
+                            step({'outcome': outcome, 'validation': 'valid' if result.outcome == 'pass' else 'invalid',
+                                  'code': 'rule_fail' if result.outcome == 'fail' else
+                                          'rule_unknown' if result.outcome == 'unknown' else rule.id,
+                                  'duration_ms': (monotonic() - started) * 1000})
+                            return result
+
+                    result = engine.evaluate(fields, rules, observations,
+                        validate_rule=traced_rule, detect_contradictions=traced_contradictions)
             except ValueError:
-                annotate({'outcome': 'invalid_input'})
+                annotate({'outcome': 'validation_failure', 'validation': 'invalid', 'code': 'invalid'})
                 raise
-            annotate({'outcome': 'success'})
+            outcome, code = _snapshot_trace_outcome(result)
+            annotate({'outcome': outcome, 'code': code,
+                      'validation': 'invalid' if result.issues else 'valid'})
             return result
 
     def _template(self, session: Session):
@@ -147,7 +192,14 @@ class IntelligenceService:
                         s.evidence_id == provenance.evidence_id and s.locator == f'page:{provenance.page_number}'
                         for s in body.sources)):
                 raise AppError(422, 'invalid_source', 'Extraction provenance does not match its source.')
-            normalized = normalize(body.raw_value, body.unit, field)
+            with self.observability.span('observation.normalize',
+                    {'node': 'deterministic_validation'}) as normalize_span:
+                normalize_started = monotonic()
+                normalized = normalize(body.raw_value, body.unit, field)
+                normalize_span({'outcome': 'validation_failure' if normalized.error else 'success',
+                    'validation': 'invalid' if normalized.error else 'valid',
+                    'code': 'invalid' if normalized.error else None,
+                    'duration_ms': (monotonic() - normalize_started) * 1000})
             revision = max((o.revision for o in history if o.field_key == field.key), default=0) + 1
             obs = Observation(id=uuid4(), field_key=field.key, raw_value=body.raw_value,
                 normalized_value=normalized.value, unit=normalized.unit, raw_unit=body.unit, context=body.context,

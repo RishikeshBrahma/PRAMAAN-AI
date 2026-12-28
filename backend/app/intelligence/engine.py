@@ -1,8 +1,9 @@
 import networkx as nx
+from collections.abc import Callable
 
 from app.intelligence import confidence, contradiction, validation
 from app.intelligence.graph import EvidenceGraph
-from app.intelligence.schemas import Assessment, Issue, Observation, Snapshot
+from app.intelligence.schemas import Assessment, FieldSpec, Issue, Observation, RuleResult, Snapshot
 from app.intelligence.validation import RuleSpec
 from app.intelligence.schemas import FieldSpec
 
@@ -18,8 +19,12 @@ def validate_fields(fields: list[FieldSpec]) -> None:
         raise ValueError('Cyclic field prerequisites')
 
 
-def evaluate(fields: list[FieldSpec], rules: list[RuleSpec], observations: list[Observation]) -> Snapshot:
+def evaluate(fields: list[FieldSpec], rules: list[RuleSpec], observations: list[Observation], *,
+             validate_rule: Callable[[RuleSpec, dict[str, Observation], dict[str, FieldSpec]], RuleResult] | None = None,
+             detect_contradictions: Callable[[FieldSpec, list[Observation]], list[Issue]] | None = None) -> Snapshot:
     """Rebuild a deterministic view from immutable revisions."""
+    validate_rule = validate_rule or validation.validate
+    detect_contradictions = detect_contradictions or contradiction.detect
     graph = EvidenceGraph()
     validate_fields(fields)
     specs = {f.key: f for f in fields}
@@ -43,7 +48,7 @@ def evaluate(fields: list[FieldSpec], rules: list[RuleSpec], observations: list[
         # An explicit confirmation resolves earlier alternatives while preserving their history.
         last_confirmed = max((o.revision for o in history if o.status == 'confirmed'), default=0)
         active = [o for o in history if o.revision >= last_confirmed and o.status != 'superseded']
-        field_issues = contradiction.detect(field, active)
+        field_issues = detect_contradictions(field, active)
         confirmed = [o for o in active if o.status == 'confirmed']
         if any(o.status == 'invalid' for o in active):
             field_issues.append(Issue(code='invalid', field_key=field.key))
@@ -65,7 +70,7 @@ def evaluate(fields: list[FieldSpec], rules: list[RuleSpec], observations: list[
         assessments[field.key] = confidence.assess(active, field_issues)
     results = []
     for index, rule in enumerate(rules):
-        result = validation.validate(rule, canonical, specs)
+        result = validate_rule(rule, canonical, specs)
         results.append(result)
         key = f'rule:{index}:{rule.id}:v{rule.version}'
         graph.node(key, 'rule', outcome=result.outcome)

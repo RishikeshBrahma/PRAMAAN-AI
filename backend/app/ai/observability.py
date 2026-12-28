@@ -9,7 +9,7 @@ import math
 import os
 import re
 from threading import Lock, Thread
-from time import monotonic
+from time import monotonic, time_ns
 from typing import Literal, get_args
 from uuid import UUID, uuid4
 
@@ -22,33 +22,45 @@ logger = logging.getLogger('pramaan.observability')
 _local_only: ContextVar[bool] = ContextVar('pramaan_local_observability', default=False)
 _correlation: ContextVar[str | None] = ContextVar('pramaan_trace_correlation', default=None)
 _active_spans: ContextVar[tuple] = ContextVar('pramaan_active_spans', default=())
+_local_span_ids: ContextVar[tuple[str, ...]] = ContextVar('pramaan_local_span_ids', default=())
 SpanName = Literal[
     'ai.extraction', 'ai.attempt', 'intelligence.evaluate', 'image.quality', 'image.ocr',
     'vision.extract', 'document.extract', 'workflow.execute', 'workflow.node', 'evidence.ingest',
     'privacy.screen', 'privacy.validate', 'speech.process', 'speech.synthesize', 'observation.extract',
     'observation.record', 'observation.confirm', 'evidence.graph', 'evidence.plan', 'image.process',
-    'document.process', 'dossier.generate', 'expert.review',
+    'document.process', 'dossier.generate', 'expert.review', 'validation.rule', 'validation.contradiction',
+    'observation.normalize',
 ]
 SPAN_NAMES = frozenset(get_args(SpanName))
 SAFE_ATTRIBUTES = frozenset({'trace_id', 'correlation_id', 'provider', 'model_fingerprint', 'capability', 'attempt',
                             'outcome', 'reason', 'duration_ms', 'input_tokens', 'output_tokens',
-                            'cost_usd', 'attempts', 'pages', 'ocr_pages', 'node', 'validation'})
+                            'cost_usd', 'attempts', 'pages', 'ocr_pages', 'node', 'validation', 'validation_code',
+                            'code', 'end_time_ns'})
 SAFE_ENUMS = {
     'provider': {'groq', 'gemini', 'openai', 'sarvam', 'freemodel'},
     'capability': {'text', 'vision', 'stt', 'tts'},
     'node': {'load', 'speech', 'image', 'document', 'typed', 'human', 'resume', 'refresh',
              'awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
-             'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested'},
+             'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested',
+             'deterministic_validation'},
     'validation': {'valid', 'invalid'},
+    'validation_code': {'required', 'source', 'range', 'rectangle_area', 'tolerance'},
+    'code': {'provider_unavailable', 'workflow_deadline', 'user_interrupted', 'timeout', 'missing', 'unconfirmed',
+             'contradiction', 'invalid', 'source_required', 'context_clarification', 'rule_fail', 'rule_unknown',
+             'outside_authority', 'unresolved_evidence', 'revision_conflict', 'invalid_source', 'invalid_value',
+             'unknown_field', 'poor_evidence', 'context_required', 'required', 'source', 'range',
+             'rectangle_area', 'tolerance'},
     'outcome': {'success', 'unavailable', 'cancelled', 'invalid_output', 'invalid_input', 'refusal',
                 'unsupported', 'auth_failed', 'rate_limited', 'quota_exhausted', 'degraded', 'provider_error',
                 'awaiting_evidence', 'awaiting_confirmation', 'recapture', 'conflict', 'candidates',
                 'escalated', 'ready_for_review', 'interrupted', 'submitted', 'reviewed', 'rework_requested',
-                'adapter_error', 'paid_restricted'},
+                'adapter_error', 'paid_restricted', 'timeout', 'validation_failure', 'missing_evidence',
+                'contradiction', 'needs_review'},
     'reason': {'not_registered', 'capability', 'consent', 'mock_mode', 'billing_policy', 'free_tier_not_authorized',
                'deadline', 'disabled', 'auth_failed', 'quota_reset_unknown', 'cooldown', 'recovery_in_progress',
                'available', 'recovery', 'synthetic_only', 'rate_limited', 'quota_exhausted',
-               'degraded', 'unsupported', 'invalid_output', 'adapter_error', 'provider_error'},
+               'degraded', 'unsupported', 'invalid_output', 'adapter_error', 'provider_error', 'safe_escalation',
+               'review_required', 'rework_requested'},
 }
 
 
@@ -67,6 +79,9 @@ def safe_attributes(attributes: dict) -> dict:
                 pass
         elif key == 'model_fingerprint':
             if isinstance(value, str) and re.fullmatch(r'[a-f0-9]{12}', value):
+                result[key] = value
+        elif key == 'end_time_ns':
+            if type(value) is int and 0 <= value <= 2_000_000_000_000_000_000:
                 result[key] = value
         elif type(value) in (int, float) and 0 <= value <= 1e12 and math.isfinite(value):
             result[key] = value
@@ -174,21 +189,22 @@ class FutureAgiSink:
 
 
 class Observability:
-    def __init__(self, sink=None, status='disabled'):
+    def __init__(self, sink=None, status='disabled', trajectory_store=None):
         self.sink, self.status = sink, status
+        self.trajectory_store = trajectory_store
         self._reports: deque[RouteReport] = deque(maxlen=100)
         self._lock = Lock()
         self._closed = False
 
     @classmethod
-    def from_settings(cls, settings: Settings):
+    def from_settings(cls, settings: Settings, trajectory_store=None):
         if not settings.enable_future_agi:
-            return cls()
+            return cls(trajectory_store=trajectory_store)
         try:
-            return cls(FutureAgiSink.create(settings), 'configured')
+            return cls(FutureAgiSink.create(settings), 'configured', trajectory_store)
         except Exception:
             logger.warning('future_agi_initialization_failed')
-            return cls(status='unavailable')
+            return cls(status='unavailable', trajectory_store=trajectory_store)
 
     @contextmanager
     def local_only(self):
@@ -200,14 +216,24 @@ class Observability:
             _local_only.reset(token)
 
     @contextmanager
+    def session_trace(self, session_id: UUID):
+        """Bind spans emitted inside a request to an existing session UUID."""
+        token = _correlation.set(str(session_id))
+        try:
+            yield
+        finally:
+            _correlation.reset(token)
+
+    @contextmanager
     def span(self, name: SpanName, attributes: dict, *, root=False):
-        if (self.status != 'configured' or not self.sink or self._closed
-                or _local_only.get() or name not in SPAN_NAMES):
+        hosted = self.status == 'configured' and self.sink is not None and not _local_only.get()
+        local = self.trajectory_store is not None and self.trajectory_store.enabled
+        if (not (hosted or local) or self._closed or name not in SPAN_NAMES):
             yield lambda values: None
             return
         safe = safe_attributes(attributes)
         active = _active_spans.get()
-        identity = (name, safe.get('node'), safe.get('provider'))
+        identity = (name, safe.get('node'), safe.get('provider'), safe.get('validation_code'))
         if identity in active:
             yield lambda values: None
             return
@@ -219,21 +245,36 @@ class Observability:
             correlation = (safe.get('trace_id') if root else None) or str(uuid4())
             correlation_token = _correlation.set(correlation)
         safe['correlation_id'] = correlation
+        trace_id = UUID(correlation).hex
+        safe['trace_id'] = str(UUID(correlation))
         active_token = _active_spans.set((*active, identity))
+        parent_ids = _local_span_ids.get()
+        span_id = uuid4().hex[:16]
+        parent_span_id = parent_ids[-1] if parent_ids else None
+        span_ids_token = _local_span_ids.set((*parent_ids, span_id))
+        local_started_ns = time_ns()
+        local_started = monotonic()
+        local_attributes = dict(safe)
         span = None
-        try:
-            manager = self.sink.span(name, safe, not active)
-            span = manager.__enter__()
-        except Exception:
-            manager = None
-            logger.warning('trace_start_failed')
+        manager = None
+        if hosted:
+            try:
+                manager = self.sink.span(name, safe, not active)
+                span = manager.__enter__()
+            except Exception:
+                manager = None
+                span = None
+                logger.warning('trace_start_failed')
 
         def annotate(values):
+            nonlocal local_attributes
+            updates = safe_attributes(values)
+            local_attributes.update(updates)
             if span:
                 try:
-                    updates = safe_attributes(values)
-                    updates.pop('correlation_id', None)
-                    span.set_attributes(updates)
+                    hosted_updates = dict(updates)
+                    hosted_updates.pop('correlation_id', None)
+                    span.set_attributes(hosted_updates)
                 except Exception:
                     logger.warning('trace_attribute_failed')
         try:
@@ -245,6 +286,19 @@ class Observability:
                     manager.__exit__(None, None, None)
                 except Exception:
                     logger.warning('trace_end_failed')
+            if local and self.trajectory_store is not None:
+                ended_ns = time_ns()
+                local_attributes['end_time_ns'] = ended_ns
+                local_attributes['duration_ms'] = max(0.0, (monotonic() - local_started) * 1000)
+                try:
+                    self.trajectory_store.record({
+                        'trace_id': trace_id, 'span_id': span_id, 'parent_span_id': parent_span_id,
+                        'name': name, 'kind': 'TOOL', 'start_ns': local_started_ns,
+                        'duration_ms': local_attributes['duration_ms'], 'attributes': local_attributes,
+                    })
+                except Exception:
+                    logger.warning('trajectdb_enqueue_failed')
+            _local_span_ids.reset(span_ids_token)
             _active_spans.reset(active_token)
             if correlation_token is not None:
                 _correlation.reset(correlation_token)
@@ -256,8 +310,8 @@ class Observability:
         with self.span(name, {}) as annotate:
             try:
                 yield
-            except Exception:
-                annotate({'outcome': 'unavailable'})
+            except Exception as exc:
+                annotate(_failure_metadata(exc))
                 raise
             else:
                 annotate({'outcome': 'success'})
@@ -283,13 +337,19 @@ class Observability:
             if self._closed:
                 return
             self._closed = True
-        if not self.sink:
+        if not self.sink and not self.trajectory_store:
             return
         def shutdown():
-            try:
-                self.sink.close()
-            except Exception:
-                logger.warning('trace_shutdown_failed')
+            if self.sink:
+                try:
+                    self.sink.close()
+                except Exception:
+                    logger.warning('trace_shutdown_failed')
+            if self.trajectory_store:
+                try:
+                    self.trajectory_store.close()
+                except Exception:
+                    logger.warning('trajectdb_shutdown_failed')
         # Bound the caller even if an SDK/exporter ignores its transport deadline.
         worker = Thread(target=shutdown, name='pramaan-trace-shutdown', daemon=True)
         try:
@@ -300,6 +360,29 @@ class Observability:
         worker.join(max(0, min(timeout_seconds, 2.5)))
         if worker.is_alive():
             logger.warning('trace_shutdown_deadline')
+
+
+def _failure_metadata(exc: Exception) -> dict:
+    """Map exception types/codes to fixed, non-payload telemetry."""
+    class_name = type(exc).__name__
+    if isinstance(exc, TimeoutError) or class_name in {'ReadTimeout', 'ConnectTimeout'}:
+        return {'outcome': 'timeout', 'code': 'timeout', 'reason': 'deadline'}
+    if class_name == 'AdapterFailure':
+        if getattr(exc, 'kind', None) == 'timeout' or getattr(exc, 'detail', None) == 'timeout':
+            return {'outcome': 'timeout', 'code': 'timeout', 'reason': 'deadline'}
+        if getattr(exc, 'kind', None) == 'invalid_output':
+            return {'outcome': 'validation_failure', 'code': 'rule_fail', 'validation': 'invalid'}
+        return {'outcome': 'provider_error', 'reason': 'provider_error'}
+    if class_name == 'ProviderUnavailable':
+        return {'outcome': 'provider_error', 'code': 'provider_unavailable', 'reason': 'provider_error'}
+    error_code = getattr(exc, 'code', None)
+    if error_code == 'workflow_deadline':
+        return {'outcome': 'timeout', 'code': 'workflow_deadline', 'reason': 'deadline'}
+    if error_code in {'provider_unavailable'}:
+        return {'outcome': 'provider_error', 'code': error_code, 'reason': 'provider_error'}
+    if error_code in {'invalid_value', 'invalid_source', 'unknown_field', 'poor_evidence', 'context_required'}:
+        return {'outcome': 'validation_failure', 'code': error_code, 'validation': 'invalid'}
+    return {'outcome': 'unavailable'}
 
 
 def observed(name: SpanName):

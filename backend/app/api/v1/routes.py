@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, Form, Header, Request, Response, UploadFile
 
 from app.ai.observability import DiagnosticsReport
+from app.ai.trajectdb_runtime import RuntimeSessionTrace, TraceStoreUnavailable
 from app.core.errors import AppError, ErrorResponse
 from app.core.security import CurrentProfile
 from app.schemas.tasks import Assign, AssignReviewer, CreateOrder, Evidence, Health, Order, Profile, Session, Template, TextEvidence
@@ -83,6 +84,23 @@ def start_session(order_id: UUID, key: IdempotencyKey, request: Request, actor: 
 @router.get('/sessions/{session_id}', response_model=Session, response_model_exclude_none=True, operation_id='getSession', tags=['sessions'])
 def get_session(session_id: UUID, request: Request, actor: CurrentProfile) -> Session:
     return request.app.state.task_service.get_session(actor, session_id)
+
+
+@router.get('/sessions/{session_id}/trace', response_model=RuntimeSessionTrace,
+            operation_id='getSessionTrace', tags=['workflow'])
+def session_trace(session_id: UUID, request: Request, actor: CurrentProfile) -> RuntimeSessionTrace:
+    if actor.role != 'admin':
+        raise AppError(403, 'forbidden', 'Administrator access is required.')
+    request.app.state.task_service.get_session(actor, session_id)
+    store = request.app.state.trajectdb_trace_store
+    if not store.enabled:
+        raise AppError(503, 'tracing_disabled', 'Local workflow tracing is disabled.')
+    try:
+        rows = store.query(session_id)
+        spans = [store.public_span(row) for row in rows]
+        return RuntimeSessionTrace(trace_id=session_id, spans=spans)
+    except TraceStoreUnavailable:
+        raise AppError(503, 'trace_unavailable', 'The local workflow trace is unavailable.') from None
 
 
 @router.post('/sessions/{session_id}/workflow', response_model=WorkflowResult,
