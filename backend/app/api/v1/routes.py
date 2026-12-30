@@ -14,10 +14,19 @@ from app.services.speech import ExtractSpeech, ExtractText, Speak, SpeechOptions
 from app.services.vision import ImageAnalysis, ImageOptions
 from app.services.documents import DocumentAnalysis, DocumentOptions
 from app.orchestration.state import WorkflowCommand, WorkflowResult
+from app.services.copilot import CopilotAnswer, CopilotQuestion, answer_question
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {code: {'model': ErrorResponse} for code in (400, 401, 403, 404, 409, 422, 429, 503)}
 router = APIRouter(responses=ERROR_RESPONSES)
 IdempotencyKey = Annotated[str, Header(alias='Idempotency-Key')]
+
+
+@router.post('/sessions/{session_id}/copilot', response_model=CopilotAnswer,
+             operation_id='askTaskCopilot', tags=['copilot'])
+def task_copilot(session_id: UUID, body: CopilotQuestion, request: Request,
+                 response: Response, actor: CurrentProfile) -> CopilotAnswer:
+    response.headers['Cache-Control'] = 'no-store'
+    return answer_question(request.app.state.intelligence_service, actor, session_id, body)
 
 
 @router.get('/health', response_model=Health, operation_id='health', tags=['system'])

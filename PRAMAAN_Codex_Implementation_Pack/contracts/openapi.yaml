@@ -10,6 +10,83 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /sessions/{session_id}/copilot:
+    post:
+      tags:
+      - copilot
+      summary: Task Copilot
+      operationId: askTaskCopilot
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopilotQuestion'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopilotAnswer'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too Many Requests
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
   /sessions/{session_id}/reports/preview:
     get:
       tags:
@@ -2035,6 +2112,82 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    CopilotQuestion:
+      properties:
+        question:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Question
+        expected_revision:
+          type: integer
+          minimum: 1.0
+          title: Expected Revision
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      - expected_revision
+      title: CopilotQuestion
+    CopilotAnswer:
+      properties:
+        mode:
+          type: string
+          const: mock
+          title: Mode
+          default: mock
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        revision:
+          type: integer
+          title: Revision
+        outcome:
+          type: string
+          enum:
+          - guidance
+          - human_help
+          title: Outcome
+        answer:
+          type: string
+          title: Answer
+        references:
+          items:
+            $ref: '#/components/schemas/CopilotReference'
+          type: array
+          title: References
+        next_action:
+          anyOf:
+          - $ref: '#/components/schemas/Action'
+          - type: 'null'
+      type: object
+      required:
+      - session_id
+      - revision
+      - outcome
+      - answer
+      - references
+      title: CopilotAnswer
+    CopilotReference:
+      properties:
+        kind:
+          type: string
+          enum:
+          - session
+          - template
+          - field
+          - observation
+          - evidence
+          title: Kind
+        id:
+          type: string
+          title: Id
+      type: object
+      required:
+      - kind
+      - id
+      title: CopilotReference
     TemplateReference:
       properties:
         id:

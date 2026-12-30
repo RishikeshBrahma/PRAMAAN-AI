@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/sessions/{session_id}/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Task Copilot */
+        post: operations["askTaskCopilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions/{session_id}/reports/preview": {
         parameters: {
             query?: never;
@@ -476,6 +493,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sessions/{session_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSessionTrace
+         * @description Administrator-only sanitized runtime trace. Available only when local TrajectDB tracing is enabled.
+         */
+        get: operations["getSessionTrace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions/{session_id}/evidence": {
         parameters: {
             query?: never;
@@ -702,6 +739,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CopilotQuestion */
+        CopilotQuestion: {
+            /** Question */
+            question: string;
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** CopilotAnswer */
+        CopilotAnswer: {
+            /**
+             * Mode
+             * @default mock
+             * @constant
+             */
+            mode: "mock";
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "guidance" | "human_help";
+            /** Answer */
+            answer: string;
+            /** References */
+            references: components["schemas"]["CopilotReference"][];
+            next_action?: components["schemas"]["Action"] | null;
+        };
+        /** CopilotReference */
+        CopilotReference: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session" | "template" | "field" | "observation" | "evidence";
+            /** Id */
+            id: string;
+        };
         /** TemplateReference */
         TemplateReference: {
             /**
@@ -1190,6 +1270,27 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        RuntimeSessionTrace: {
+            /** Format: uuid */
+            trace_id: string;
+            spans: components["schemas"]["RuntimeTraceSpan"][];
+        };
+        RuntimeTraceSpan: {
+            span_id: string;
+            parent_span_id?: string | null;
+            name: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            duration_ms: number;
+            outcome?: string | null;
+            provider?: string | null;
+            model_fingerprint?: string | null;
+            validation?: string | null;
+            code?: string | null;
+            reason?: string | null;
+        };
         Action: {
             /** @enum {string} */
             type: "ask" | "confirm" | "recapture" | "request_document" | "escalate" | "submit";
@@ -1657,6 +1758,104 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    askTaskCopilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotAnswer"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     previewReport: {
         parameters: {
             query?: never;
@@ -3156,6 +3355,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSessionTrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sanitized session trace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeSessionTrace"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Error */

@@ -35,15 +35,8 @@ export function useLiveCommand() {
       if (status === 409) {
         attempt.current = null
         await client.invalidateQueries({ queryKey })
-        setError('The record changed or the action is blocked. Review the refreshed state before retrying.')
-      } else if (status === 401 || status === 403 || status === 404) {
-        setError('Access was denied or the record is unavailable.')
-      } else if (status === 422 || status === 415) {
-        attempt.current = null
-        setError('The input was rejected by the task policy. Check the selected field and content.')
-      } else {
-        setError('The request could not be confirmed. Retry the same action to reuse its request key.')
-      }
+      } else if ([413, 415, 422].includes(status)) attempt.current = null
+      setError(describeError(e))
       return undefined
     } finally {
       pending.current = false
@@ -54,8 +47,16 @@ export function useLiveCommand() {
 }
 
 export function describeError(error: unknown) {
-  if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
-    return 'Access was denied or the record is unavailable.'
-  }
-  return 'The workspace could not be loaded. Check the connection and retry.'
+  if (!(error instanceof ApiError)) return 'The request could not be confirmed. Retry the same action to reuse its request key.'
+  if (error.status === 401) return 'Your session expired or is unauthorized. Sign out and sign in again; inspect saved evidence before retrying.'
+  if (error.status === 403) return 'Permission or processing consent was denied. Check the task policy; manual entry remains available where permitted.'
+  if (error.status === 404) return 'This resource is unavailable or belongs to another assignment.'
+  if (error.status === 409) return error.code === 'duplicate_evidence'
+    ? 'Duplicate evidence: this source is already registered. Inspect the accepted sources before retrying.'
+    : 'The record changed or the action is blocked. Review the refreshed state before retrying.'
+  if (error.status === 413) return 'The upload is empty or too large. Choose a supported file up to 10 MB.'
+  if ([415, 422].includes(error.status)) return 'Evidence validation failed. Check file format, quality, selected field and required context. The backend rejected this input.'
+  if (error.status === 429) return 'Processing is temporarily rate limited. Keep your evidence and retry later.'
+  if (error.status === 503) return 'Processing is unavailable. Saved evidence is retained. Retry later or enter a source-linked observation manually.'
+  return 'Connection lost, timed out or upload unconfirmed. Keep the selected file and retry the same action to reuse its request key.'
 }

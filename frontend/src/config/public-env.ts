@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const publicEnvSchema = z.object({
-  VITE_DATA_MODE: z.enum(['mock', 'live']).default('mock'),
+  VITE_DATA_MODE: z.enum(['mock', 'local', 'live']).default('mock'),
   VITE_API_BASE_URL: z.string().url().optional(),
   VITE_SUPABASE_URL: z.string().url().optional(),
   VITE_SUPABASE_ANON_KEY: z.string().min(1).optional(),
@@ -26,6 +26,15 @@ export function parsePublicEnv(input: Record<string, unknown>) {
   const result = publicEnvSchema.safeParse(input)
   if (!result.success) throw new Error('Invalid public frontend configuration')
   const env = result.data
+  if (env.VITE_DATA_MODE === 'local') {
+    const url = env.VITE_API_BASE_URL ? new URL(env.VITE_API_BASE_URL) : null
+    if (!url || url.origin !== 'http://127.0.0.1:8011' || url.pathname !== '/api/v1' || url.search || url.hash) {
+      throw new Error('Local mode requires http://127.0.0.1:8011/api/v1')
+    }
+    // Hosted auth configuration is never exposed or initialized in local mode.
+    delete env.VITE_SUPABASE_URL
+    delete env.VITE_SUPABASE_ANON_KEY
+  }
   if (env.VITE_SUPABASE_ANON_KEY && !isPublicKey(env.VITE_SUPABASE_ANON_KEY)) {
     throw new Error('Only a public Supabase key is allowed in frontend configuration')
   }

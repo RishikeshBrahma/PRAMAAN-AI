@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { ApiError, apiGet } from '../../api/client'
 import type { Profile } from '../../api/types'
+import { publicEnv } from '../../config/env'
 import { supabase } from '../../auth/supabase'
 
 const profileSchema = z.object({
@@ -25,7 +26,7 @@ type AuthContext = {
 
 const Context = createContext<AuthContext | null>(null)
 
-export function LiveAuthProvider({ children }: { children: ReactNode }) {
+function HostedAuthProvider({ children }: { children: ReactNode }) {
   const queries = useQueryClient()
   const [state, setState] = useState<AuthState>({ status: 'loading' })
   const generation = useRef(0)
@@ -170,4 +171,58 @@ export function useLiveAuth() {
   const value = useContext(Context)
   if (!value) throw new Error('LiveAuthProvider is required')
   return value
+}
+
+
+const localRoleKey = 'pramaan-local-synthetic-identity'
+function LocalAuthProvider({ children }: { children: ReactNode }) {
+  const queries = useQueryClient()
+  const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const generation = useRef(0)
+  const role = useRef('')
+  const signIn = useCallback(async (identity: string) => {
+    const current = ++generation.current
+    queries.clear()
+    setState({ status: 'loading' })
+    try {
+      const response = await fetch(publicEnv.VITE_API_BASE_URL + '/local/session', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: identity }), signal: AbortSignal.timeout(10000), cache: 'no-store',
+      })
+      if (!response.ok) throw new Error('Local identity unavailable')
+      const session = z.object({ mode: z.literal('local-synthetic'), access_token: z.string() }).parse(await response.json())
+      const profile = profileSchema.parse(await apiGet('/me', { token: session.access_token }))
+      if (current !== generation.current) return null
+      if (profile.role !== identity) throw new Error('Local profile mismatch')
+      role.current = identity
+      try { sessionStorage.setItem(localRoleKey, identity) } catch { /* Memory-only remains usable. */ }
+      setState({ status: 'ready', profile, token: session.access_token })
+      return null
+    } catch {
+      if (current === generation.current) setState({ status: 'unavailable' })
+      return 'Local backend unavailable. Start the offline launcher and retry.'
+    }
+  }, [queries])
+  useEffect(() => {
+    let stored = ''
+    try { stored = sessionStorage.getItem(localRoleKey) ?? '' } catch { /* No stored identity. */ }
+    role.current = stored
+    let active = true
+    const version = generation
+    void Promise.resolve().then(() => { if (active) { if (stored) void signIn(stored); else setState({ status: 'signed-out' }) } })
+    return () => { active = false; version.current++ }
+  }, [signIn])
+  async function signOut() {
+    generation.current++
+    queries.clear()
+    role.current = ''
+    try { sessionStorage.removeItem(localRoleKey) } catch { /* Tokens are memory-only. */ }
+    setState({ status: 'signed-out' })
+  }
+  return <Context.Provider value={{ state, signIn, signOut, retry: () => { void signIn(role.current) } }}>{children}</Context.Provider>
+}
+
+export function LiveAuthProvider({ children }: { children: ReactNode }) {
+  return publicEnv.VITE_DATA_MODE === 'local'
+    ? <LocalAuthProvider>{children}</LocalAuthProvider> : <HostedAuthProvider>{children}</HostedAuthProvider>
 }

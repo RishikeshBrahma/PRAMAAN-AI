@@ -57,7 +57,7 @@ export function SignIn() {
           {...register('password')}
         />
         <Notice>
-          <strong>Development preview</strong>
+          <strong>Local preview · browser fixtures only</strong>
           <p>
             Use any valid email and a password of at least 8 characters. No credentials are sent.
           </p>

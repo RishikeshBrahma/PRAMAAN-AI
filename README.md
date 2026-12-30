@@ -75,3 +75,7 @@ and rework. See the [Phase 8 review](docs/PHASE8_REVIEW.md) and
 [synthetic sample](output/pdf/synthetic_dossier.pdf).
 
 Phase 6.8.2 adds an [offline Future AGI evaluation runner](docs/FUTURE_AGI_EVALUATION_STRATEGY.md), a synthetic CSV and a [measured static checklist comparison](docs/PHASE6_8_2_REVIEW.md). The baseline preserves one failed next-action case and excludes pending inference from the measured results.
+
+## Local frontend and synthetic walkthrough
+
+The browser-only `/demo` and `/login` preview uses synthetic fixtures and does not upload evidence. For local API-backed role flows, capture, mock speech/image suggestions, task validation, dossier review and the read-only task copilot, follow [docs/LOCAL_WORKSPACE.md](docs/LOCAL_WORKSPACE.md). That runner uses memory storage and blocks outbound network access; state resets when the API stops. No personal media or live providers.

@@ -1,6 +1,6 @@
 # PRAMAAN AI frontend
 
-Phase 9.3 implements a local worker mobile journey using synthetic fixtures. The React application does not connect to Supabase, the backend or AI providers.
+The default mock preview uses isolated browser fixtures. For a backend-connected synthetic walkthrough, follow the [Local workspace guide](../docs/LOCAL_WORKSPACE.md). It uses an in-memory API and mock adapters, not Supabase or live inference. Hosted mode remains an explicit separately configured path.
 
 ## Start locally
 
@@ -18,7 +18,7 @@ The public demo uses separate in-memory state and predefined synthetic values an
 
 Start with WO-1042 to resolve a synthetic width conflict, add a document, confirm the finding and submit a dossier. The Submitted tab includes WO-1044 with sample expert rework feedback. WO-1046 can be started from its task details. Expand Preview conditions on the task list to exercise loading, empty, denied, offline and stale-revision states.
 
-Microphone and camera hardware are disconnected. The voice screen offers an explicitly synthetic transcript for editing. Photo and PDF files can be previewed locally and checked for type and size. The worker enters the observed value manually and confirms readability. Files are not uploaded or retained after leaving capture. Language selection saves a preference only. Interface translations and live speech remain unconnected.
+In the browser-only mock preview, microphone and camera hardware, speech, extraction and upload are disconnected. The backend-connected local mode includes Phase 9.6 capture controls; see the local guide for synthetic-only instructions and limitations.
 
 ## Verify
 
@@ -48,4 +48,4 @@ The development-only showcase remains at [/showcase](http://127.0.0.1:5173/showc
 
 No environment file is needed for the worker preview. The optional `.env.example` lists public frontend configuration. Vite exposes only explicitly allowed public names. Never place service-role keys, database credentials or AI keys in the frontend.
 
-The typed API and Supabase clients are prepared for later integration. Production authorization, validation, evidence processing and recommendations remain server-owned. See [the design handoff](../docs/frontend/FIGMA_LINKS.md) and [screen mapping](../docs/frontend/SCREEN_API_MAPPING.md).
+Authenticated requests never silently fall back to mock data. The local preview broker accepts synthetic role selection only in the loopback launcher. Production authorization, validation, evidence processing and recommendations remain server-owned. See [the design handoff](../docs/frontend/FIGMA_LINKS.md) and [screen mapping](../docs/frontend/SCREEN_API_MAPPING.md).

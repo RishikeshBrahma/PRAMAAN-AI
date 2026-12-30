@@ -10,6 +10,7 @@ import { describeError, useLiveCommand, useLiveContext } from './liveHooks'
 import { downloadFile } from './liveFiles'
 import { MobileCapture } from './MobileCapture'
 import { SpeechReview } from './SpeechReview'
+import { TaskCopilot } from './TaskCopilot'
 import { MediaReview } from './MediaReview'
 
 type Schema = components['schemas']
@@ -56,6 +57,8 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
   const [file, setFile] = useState<File | null>(null)
   const [captureVersion, setCaptureVersion] = useState(0)
   const [modality, setModality] = useState<'image' | 'document' | 'audio'>('document')
+  const [candidate, setCandidate] = useState<Schema['ObservationInput'] | null>(null)
+  const [uploadStatus, setUploadStatus] = useState('')
   const [source, setSource] = useState('')
   const [value, setValue] = useState('')
   const [unit, setUnit] = useState('')
@@ -95,11 +98,13 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
   async function upload(e: FormEvent) {
     e.preventDefault()
     if (!file || !selectedField) return
+    setUploadStatus('Uploading to the local or configured backend; acceptance is pending.')
     const body = new FormData()
     body.append('file', file); body.append('modality', modality); body.append('field_keys', selectedField)
     body.append('purpose', correction ? 'human_correction' : 'task_evidence')
     if (await command.run(uploadIdentity, id => apiUpload('/sessions/{session_id}/evidence', body,
-      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) { setFile(null); setCaptureVersion(v => v + 1) }
+      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) { setFile(null); setCaptureVersion(v => v + 1); setUploadStatus('Accepted by backend. Inspect Evidence sources below.') }
+    else setUploadStatus('Upload not confirmed. The selected file is retained in memory for retry.')
   }
   async function record(e: FormEvent) {
     e.preventDefault()
@@ -107,11 +112,18 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
     if (!sourceRecord || !selectedField || !value.trim()) return
     const spec = fields.find(f => f.key === selectedField)
     const raw = spec?.kind === 'number' && Number.isFinite(Number(value)) ? Number(value) : value
-    const body: Schema['ObservationInput'] = { field_key: selectedField, raw_value: raw,
+    const body: Schema['ObservationInput'] = { ...(candidate ?? {}), field_key: selectedField, raw_value: raw,
       unit: unit || undefined, context: { asset_id: asset || null, measurement_type: measurement || null, period: period || null },
-      sources: [{ evidence_id: sourceRecord.id, modality: sourceRecord.modality }] }
+      sources: candidate?.sources ?? [{ evidence_id: sourceRecord.id, modality: sourceRecord.modality }] }
     if (await command.run(JSON.stringify(body), id => apiPost('/sessions/{session_id}/observations', body,
-      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) { setValue(''); setUnit('') }
+      { token, params, idempotencyKey: id, timeoutMs: 45000 }))) { setValue(''); setUnit(''); setCandidate(null) }
+  }
+  function reviewCandidate(next: Schema['ObservationInput']) {
+    setCandidate(next); setField(next.field_key); setSource(next.sources[0]?.evidence_id ?? '')
+    setValue(valueText(next.raw_value)); setUnit(next.unit ?? '')
+    setAsset(next.context?.asset_id ?? ''); setMeasurement(next.context?.measurement_type ?? ''); setPeriod(next.context?.period ?? '')
+    document.getElementById('observation-form')?.scrollIntoView({ behavior: 'instant', block: 'center' })
+    document.getElementById('observation-value')?.focus()
   }
   async function confirm(obs: Schema['Observation']) {
     const revision = Math.max(...report.observations.filter(o => o.field_key === obs.field_key).map(o => o.revision))
@@ -150,6 +162,7 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
   }
   return <>
     <PageHeading context={'Task / ' + orderId} title="Guided task" description={'Session status · ' + task.status} />
+    <TaskCopilot sessionId={sessionId} revision={task.revision} />
     <Progress value={task.completed} total={task.required} />
     {command.error && <ErrorState message={command.error} />}
     {task.next_action && <section className="panel stack-sm"><h2>Next best evidence</h2>
@@ -159,7 +172,7 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
       {report.unresolved.map((issue, i) => <Notice key={i}>{issue}</Notice>)}
     </section>
     {editable && <section className="panel stack"><h2>Collect evidence</h2>
-      <Select label="Task field" value={selectedField} onChange={e => { setField(e.target.value); setSource('') }}>
+      <Select label="Task field" value={selectedField} onChange={e => { setField(e.target.value); setSource(''); setCandidate(null) }}>
         {fields.map(f => <option key={f.key} value={f.key}>{f.key}</option>)}
       </Select>
       <label><input type="checkbox" checked={correction} onChange={e => setCorrection(e.target.checked)} /> Human correction</label>
@@ -170,6 +183,8 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
       <form className="stack-sm" onSubmit={e => void upload(e)}>
         <MobileCapture key={captureVersion} busy={command.busy} onFile={(next, kind) => { setFile(next); setModality(kind) }} />
         <Button type="submit" disabled={command.busy || !file}>Upload file</Button>
+        {command.busy && file && <div role="progressbar" aria-label="Upload in progress">Waiting for backend acceptance…</div>}
+        {uploadStatus && <p role="status">{uploadStatus}</p>}
       </form>
       <p className="muted">Capture stays on this device until upload. Review privacy before uploading.</p>
     </section>}
@@ -178,20 +193,20 @@ function SessionView({ orderId, sessionId }: { orderId: string; sessionId: strin
       {evidence.map(e => <div key={e.id}><span>{e.modality} · {e.id}</span>
         <p className="muted">Quality · {e.quality_status ?? 'Not assessed'}{e.quality_signals?.length ? ' · ' + e.quality_signals.join(', ') : ''}</p>
         <Button variant="secondary" onClick={() => void original(e.id)}>Download original</Button>
-        {e.modality === 'audio' && <SpeechReview sessionId={sessionId} audioId={e.id} field={selectedField} editable={editable} />}
+        {e.modality === 'audio' && <SpeechReview sessionId={sessionId} audioId={e.id} field={selectedField} editable={editable} onCandidate={reviewCandidate} />}
         {editable && (e.modality === 'image' || e.modality === 'document') &&
-          <MediaReview sessionId={sessionId} id={e.id} kind={e.modality} field={selectedField} />}
+          <MediaReview sessionId={sessionId} id={e.id} kind={e.modality} field={selectedField} onCandidate={reviewCandidate} />}
       </div>)}
     </section>
-    {editable && evidence.length > 0 && <form className="panel stack" onSubmit={e => void record(e)}>
+    {editable && evidence.length > 0 && <form id="observation-form" className="panel stack" onSubmit={e => void record(e)}>
       <h2>Record a source-linked observation</h2>
-      <Select label="Observation field" value={selectedField} onChange={e => setField(e.target.value)}>
+      <Select label="Observation field" value={selectedField} onChange={e => { setField(e.target.value); setCandidate(null) }}>
         {fields.map(f => <option key={f.key} value={f.key}>{f.key}</option>)}
       </Select>
-      <Select label="Source" value={source} onChange={e => setSource(e.target.value)} required>
+      <Select label="Source" value={source} onChange={e => { setSource(e.target.value); setCandidate(null) }} required>
         <option value="">Select evidence</option>{evidence.map(e => <option key={e.id} value={e.id}>{e.modality} · {e.id}</option>)}
       </Select>
-      <TextInput label="Observed value" value={value} onChange={e => setValue(e.target.value)} required />
+      <TextInput id="observation-value" label="Observed value" value={value} onChange={e => setValue(e.target.value)} required />
       <TextInput label="Unit, if applicable" value={unit} onChange={e => setUnit(e.target.value)} />
       {fields.find(f => f.key === selectedField)?.require_context === true && <>
         <TextInput label="Asset reference" value={asset} onChange={e => setAsset(e.target.value)} required />

@@ -26,7 +26,7 @@ export function App() {
           <Route path="/showcase" element={<Showcase />} />
           <Route path="/preview/:role" element={<OperationsPreview />} />
         </>}
-        <Route path="/*" element={publicEnv.VITE_DATA_MODE === 'live' ? <LiveRoutes /> : <WorkspaceRoutes />} />
+        <Route path="/*" element={publicEnv.VITE_DATA_MODE !== 'mock' ? <LiveRoutes /> : <WorkspaceRoutes />} />
       </Routes>
     </Suspense></RouteErrorBoundary>
   </BrowserRouter></DemoAuthProvider>

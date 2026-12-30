@@ -154,3 +154,15 @@ workflow spans and deterministic normalization, contradiction and rule checks.
 The admin-only trace endpoint reads sanitized diagnostics; PostgreSQL/Supabase
 remain authoritative. Local writes are bounded and best-effort. See the
 [runtime tracing guide](TRAJECTDB_RUNTIME_TRACING.md) and [review](TRAJECTDB_RUNTIME_REVIEW.md).
+
+## Local worker functionality and capture
+
+Added the documented loopback-only synthetic workspace, explicit local mode
+labels, reusable Phase 9.6 capture recovery, mock provider result labels, and a
+revision-checked read-only task copilot. The local API uses memory persistence
+and blocks outbound sockets. Full offline backend regression passed (270 passed,
+27 opt-in/environment skips); frontend tests passed (40), local Playwright passed
+(4 simulated browser device cases), with typecheck, lint and production build
+passing. See [local run guide](LOCAL_WORKSPACE.md) and
+[verification review](LOCAL_FUNCTIONALITY_REVIEW.md). No hosted or live inference
+checks were run for this work.

@@ -1,11 +1,12 @@
+import { publicEnv } from '../../config/env'
 import { useState } from 'react'
 import { apiGet, apiPost } from '../../api/client'
 import type { components } from '../../api/generated'
 import { useLiveCommand, useLiveContext } from './liveHooks'
 
 type S = components['schemas']
-export function SpeechReview({ sessionId, audioId, field, editable }: {
-  sessionId: string; audioId: string; field: string; editable: boolean
+export function SpeechReview({ sessionId, audioId, field, editable, onCandidate }: {
+  sessionId: string; audioId: string; field: string; editable: boolean; onCandidate: (value: S['ObservationInput']) => void
 }) {
   const { token } = useLiveContext()
   const command = useLiveCommand()
@@ -37,6 +38,7 @@ export function SpeechReview({ sessionId, audioId, field, editable }: {
   }
   return <section className="stack-sm">
     <h3>Speech review</h3>
+    <p>{publicEnv.VITE_DATA_MODE === 'local' ? 'Mock service: scripted synthetic transcript, not recognition of your recording.' : 'Processing requires backend authorization; verify all output against the original source.'}</p>
     {command.error && <p role="alert">{command.error}</p>}
     {!transcript && editable && <>
       <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I consent to authorized speech processing</label>
@@ -45,14 +47,17 @@ export function SpeechReview({ sessionId, audioId, field, editable }: {
       <button type="button" disabled={!transcriptId.trim() || command.busy} onClick={() => void load()}>Load transcript</button>
     </>}
     {transcript && <>
-      <p>Transcript {transcript.id}</p><p>{transcript.text}</p>
+      <p>Transcript {transcript.id} · audio source {audioId}</p><p>{transcript.text}</p>
+      <p>To correct a transcription, edit the candidate value in the source-linked form below. The original transcript remains unchanged.</p>
       {editable && <>
         <label><input type="checkbox" checked={extractConsent} onChange={e => setExtractConsent(e.target.checked)} /> I consent to extraction for {field}</label>
         <button type="button" disabled={!extractConsent || command.busy || !field} onClick={() => void extract()}>Extract suggestions</button>
       </>}
     </>}
     {suggestions && <>
-      {suggestions.suggestions.map((s, i) => <p key={i}>{s.observation.field_key}: {String(s.observation.raw_value)} {s.observation.unit} — review before recording</p>)}
+      {suggestions.suggestions.map((s, i) => <div key={i} className="stack-sm"><p>{s.observation.field_key}: {String(s.observation.raw_value)} {s.observation.unit} — unconfirmed</p>
+        <p>Sources: {s.observation.sources.map(source => source.evidence_id).join(', ')}</p>
+        <button type="button" onClick={() => onCandidate(s.observation)}>Review candidate in form</button></div>)}
       {suggestions.clarifications?.map((q, i) => <p key={i}>{q}</p>)}
       <p>Record verified values in the source-linked observation form below.</p>
     </>}

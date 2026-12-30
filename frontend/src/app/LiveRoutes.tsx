@@ -2,7 +2,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useState } from 'react'
 import { LiveAuthProvider, useLiveAuth } from '../features/auth/LiveAuth'
 import { AuthLayout, PageHeading } from '../layouts/Layouts'
-import { Button, TextInput } from '../components/controls'
+import { publicEnv } from '../config/env'
+import { Button, Select, TextInput } from '../components/controls'
 import { ErrorState } from '../components/feedback'
 import { Providers } from './Providers'
 import type { Profile } from '../api/types'
@@ -24,14 +25,17 @@ function LiveSignIn() {
     const form = new FormData(event.currentTarget)
     setBusy(true)
     setError(null)
-    const message = await signIn(String(form.get('email') ?? '').trim(), String(form.get('password') ?? ''))
+    const message = await signIn(String(form.get(publicEnv.VITE_DATA_MODE === 'local' ? 'role' : 'email') ?? '').trim(), String(form.get('password') ?? ''))
     setError(message)
     setBusy(false)
   }}>
     <AuthLayout actions={<Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>}>
       <PageHeading context="Workspace access" title="Sign in" description="Access your authorized field workspace." />
-      <TextInput label="Email address" name="email" type="email" autoComplete="username" required />
-      <TextInput label="Password" name="password" type="password" autoComplete="current-password" required />
+      {publicEnv.VITE_DATA_MODE === 'local' ? <>
+        <p role="status">Local backend-connected · synthetic identities · mock AI. Memory resets when the API stops. No hosted services.</p>
+        <Select label="Synthetic role" name="role"><option value="worker">Worker</option><option value="supervisor">Supervisor</option><option value="expert">Expert</option><option value="admin">Administrator</option></Select>
+      </> : <><TextInput label="Email address" name="email" type="email" autoComplete="username" required />
+      <TextInput label="Password" name="password" type="password" autoComplete="current-password" required /></>}
       {error && <ErrorState message={error} />}
     </AuthLayout>
   </form>

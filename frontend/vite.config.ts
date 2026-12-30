@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
       .map((key) => [key, env[key]]),
   )
   const validatedConfig = parsePublicEnv(publicConfig)
-  const browserConfig = validatedConfig.VITE_DATA_MODE === 'live'
+  const browserConfig = validatedConfig.VITE_DATA_MODE !== 'mock'
     ? validatedConfig : { VITE_DATA_MODE: 'mock' }
   return {
     envPrefix: [],

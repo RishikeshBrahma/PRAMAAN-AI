@@ -6,6 +6,7 @@ import { Button, IconButton } from '../../components/controls'
 import { Wordmark } from '../../components/Wordmark'
 import { RouteLoading } from '../../app/RouteLoading'
 import { WorkerShell } from '../../layouts/Layouts'
+import { publicEnv } from '../../config/env'
 import { useLiveContext } from './liveHooks'
 
 const LiveTasks = lazy(() => import('./LiveTasks').then(m => ({ default: m.LiveTasks })))
@@ -16,6 +17,9 @@ export function LiveWorkspace() {
   const { profile, signOut } = useLiveContext()
   const location = useLocation()
   const [menu, setMenu] = useState(false)
+  const modeLabel = publicEnv.VITE_DATA_MODE === 'local'
+    ? 'Local backend-connected · synthetic data · mock AI · resets on API restart'
+    : 'Backend-connected workspace · processing follows backend policy'
   const role = profile.role
   const links = role === 'supervisor' ? [{ label: 'Work orders', path: '' }]
     : role === 'expert' ? [{ label: 'Review queue', path: '' }]
@@ -27,6 +31,7 @@ export function LiveWorkspace() {
       onClick={() => setMenu(false)}>{link.label}</NavLink>)}
   </nav>
   if (role === 'worker') return <WorkerShell>
+    <p role="status" className="muted">{modeLabel}</p>
     <div className="flex items-center justify-between gap-2">
       <span className="eyebrow">Worker workspace</span>
       <Button variant="secondary" onClick={() => void signOut()}>Sign out</Button>
@@ -52,7 +57,7 @@ export function LiveWorkspace() {
         </Dialog.Root></div>
         <span>{role} workspace</span><Button variant="secondary" onClick={() => void signOut()}>Sign out</Button>
       </header>
-      <main className="content stack management-content">
+      <main className="content stack management-content"><p role="status" className="muted">{modeLabel}</p>
         <Suspense fallback={<RouteLoading />}><LiveManagement role={role} view={location.pathname.slice(base.length)} /></Suspense>
       </main>
     </div>
